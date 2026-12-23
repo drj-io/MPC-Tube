@@ -1,0 +1,16 @@
+{
+  "name": "mpc-tube-after-dark",
+  "displayName": "MPC Tube: After Dark",
+  "description": "Hot pink neon on midnight plum. The MPC Tube project theme.",
+  "version": "0.1.0",
+  "publisher": "mpc-tube",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": { "vscode": "^1.80.0" },
+  "categories": ["Themes"],
+  "contributes": {
+    "themes": [
+      { "label": "MPC Tube: After Dark", "uiTheme": "vs-dark", "path": "./themes/after-dark.json" }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.DS_Store
+# Videos stay out of git
+*.mp4
+*.mov
+*.m4v
+player/.build/

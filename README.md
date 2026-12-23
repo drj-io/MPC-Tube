@@ -1,0 +1,37 @@
+<p align="center"><img src="brand/logo.svg" width="380" alt="MPC Tube"></p>
+
+**Play videos on your MPC's screen like you play samples.** Every note is a different MP4, with its own settings and effects. Hit a pad, get a picture.
+
+Notes can come from the pads, external MIDI gear, recorded clips, or another track.
+
+> **Status: early prototype.** An MP4 has played on an MPC XL at 30 fps, over the running MPC app. Notes can't trigger it yet. The [roadmap](docs/roadmap.md) has what's next.
+
+## Start here
+
+| | |
+|---|---|
+| [Vision](docs/vision.md) | What it is, who it's for, and what it feels like to play |
+| [Scenes and notes](docs/scenes.md) | How one note becomes one video, setting by setting |
+| [Effects](docs/effects.md) | The effects list, in build order |
+| [Architecture](docs/architecture.md) | How it should work inside the MPC, with what's proven and what isn't |
+| [Roadmap](docs/roadmap.md) | Milestones, pass marks and open questions |
+| [Player](player/README.md) | The program that plays an MP4 on the screen, and how to run it |
+| [Style guide](style-guide/index.html) | Open it in a browser. The mock screen is playable |
+
+## The look
+
+It's called **After Dark**: hot pink neon on midnight plum, one hot thing per screen. Every color lives in [theme/tokens.json](theme/tokens.json).
+
+```sh
+node theme/build.mjs          # rebuild CSS, logo, icon and VS Code theme from the tokens
+node theme/build.mjs --check  # fail if anything is out of date or unreadable
+scripts/install-theme         # rebuild, then install the VS Code theme
+```
+
+You need Node. Installing the theme also needs the `code` command, and downloads Microsoft's `vsce` packager through `npx`.
+
+## Good to know
+
+- Target devices are the MPC XL first, then the MPC Live III.
+- The bundled fonts (Mr Dafoe, Outfit, JetBrains Mono) are under the SIL Open Font License. The licenses are in `brand/fonts`.
+- This is an independent project, not made or endorsed by Akai Professional or inMusic.

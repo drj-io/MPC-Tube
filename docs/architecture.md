@@ -1,0 +1,100 @@
+# Architecture
+
+How MPC Tube should work inside the MPC. This is a design, not a description of working code.
+
+Each claim about the hardware is marked:
+
+- **Seen**: checked on our own MPC XL and Live III on 2026-12-22, read-only.
+- **Noted**: recorded in our earlier MPC projects, on the device named.
+- **Bet**: we think so, and nobody has tested it here.
+
+## The short version
+
+A normal plugin page can't show video. The MPC draws those pages itself, and one small animated strip at 15 fps used 25 to 55% of a processor core (**Noted**). So the job is split in three:
+
+```mermaid
+flowchart LR
+  A[Pads] --> P
+  B[External MIDI] --> P
+  C[Clips and other tracks] --> P
+  P["<b>Plugin</b><br/>receives notes,<br/>saves the set"] -- "tiny messages,<br/>shared memory" --> V["<b>Player</b><br/>separate process,<br/>decodes and mixes"]
+  V -- "finished frames" --> D["<b>Display add-in</b><br/>inside the MPC app,<br/>puts frames on screen"]
+  D --> S[MPC screen]
+```
+
+| Part | Job | Hard rule |
+|---|---|---|
+| **Plugin** | An instrument. Receives notes, holds the scene map, offers macros to Q-Links | Never opens files, waits or allocates memory on the audio thread |
+| **Player** | Decodes video, applies effects, mixes layers | Runs on its own, so if it crashes the MPC keeps playing |
+| **Display add-in** | Shows the player's frames over the MPC's screen, and gives the screen back | Kept as small as possible, because a crash here takes the MPC down |
+
+## What the hardware has
+
+| | Status |
+|---|---|
+| Both devices run 64-bit Linux 6.18 with a real-time kernel | Seen |
+| A hardware video decoder is available (`rockchip,rk3568-vpu-dec`) | Seen |
+| A second hardware decoder for AV1 is available | Seen |
+| An image scaler and rotator is available (`rockchip-rga`) | Seen |
+| The graphics chip has a driver (`panthor`) and a render device | Seen |
+| The bigger RK3588 decoder is **not** enabled in Akai's kernel | Seen |
+| No FFmpeg or GStreamer libraries turned up in `/usr/lib`, so we'd ship our own decoder software | Seen |
+| About 198 GB free on the XL's internal drive and 79 GB on the Live III's | Seen |
+| Ordinary software decoding is enough for one clip: 190 fps on the XL's three free small cores, with flat artwork | Seen, XL only |
+| The MPC app pins MIDI to core 3 and audio to cores 4 to 7, which leaves cores 0 to 2 for video | Seen, XL only |
+| The spare layer takes the format video decoders produce (NV12), so there's no color conversion to do | Seen, XL only |
+| The hardware decoder handles H.264 up to 1080p, plenty for a 1280 × 800 screen | Bet |
+| The hardware decoder needs extra work from us: FFmpeg 9.0.1 has no support for this kind (V4L2 "stateless") | Seen in its source |
+| The screen chip has 8 layers. The MPC uses only the bottom one, so **7 sit idle above it** | Seen |
+| Both screens are driven as 800 × 1280 portrait. From the reported clock they refresh at about 56 Hz (XL) and 57 Hz (Live III), not exactly 60 | Seen |
+| Memory available while the MPC app was running: 13.1 GB of 16 on the XL, 2.5 GB of 8 on the Live III | Seen |
+| Graphics libraries (EGL, OpenGL ES, GBM, Mesa 24.3.4) are installed | Seen |
+| Those libraries can really drive the graphics chip from our own process | Bet |
+| Picture buffers don't need the small reserved memory pool. Ours took 4 MB each on the XL, where the pool had 1.4 MB free when we checked | Seen, XL only |
+
+## Getting frames on the screen
+
+This is the make-or-break part. There are two routes.
+
+**Route A: a separate display layer (preferred).** Screen chips can stack several images in hardware. The add-in would put video on its own layer, above the MPC's. The MPC's drawing is never touched, and hiding the layer brings its screen straight back. **Seen:** on both devices, seven layers above the MPC's are idle. **Seen, XL only:** we can switch one on. [hello-glass](../spikes/hello-glass/README.md) showed a still picture for five seconds over the running MPC app and removed it cleanly. [moving-glass](../spikes/moving-glass/README.md) then ran at 30 fps for 30 seconds with no dropped frames, while the MPC sat idle. With someone switching screens and playing music, it dropped 4.7% of frames, and the music still sounded good to the person playing. The [player](../player/README.md) has a better update loop, and played a real MP4 for 45 seconds with none dropped while the MPC sat idle. **Bet:** that it also holds up when the MPC is busy. Only the program in charge of the display may do that, and that's the MPC app.
+
+There are two ways to act on its behalf:
+
+- **Borrow its display connection** from a separate root process (`pidfd_getfd`). This needs no restart, so it's how we test. **Seen:** it works on the XL. The borrowed connection is shared, so the tool must not change its settings, and must remove its layer when it exits. Our picture's buffer belongs to our own process, so the system should also remove it if that process dies (**Bet:** we haven't killed it mid-picture yet).
+- **Work from inside the MPC app** as an add-in. This is the sturdier choice for the finished product, but loading it restarts the app.
+
+**Route B: paint over the MPC's picture.** The add-in catches each screen update and paints our frame on top. **Noted:** this works on the MPC Sample. That device has a small 320 × 240 screen on a different kind of connection, so it's encouraging but proves little about the XL.
+
+Lessons already paid for:
+
+- An add-in or tool that opens the display before the MPC does can stop the MPC from starting. It must give up display control straight after opening it (**Noted**).
+- On the MPC Sample, refreshing the full screen 16 times a second made pad hits up to 80 ms late. Sending only what changed fixed it (**Noted**). So we measure pad timing at every step.
+- The MPC draws its screen turned 90° clockwise on the XL (**Seen**). Clips can be turned the same way when they're converted. The Live III still needs checking.
+- Our screen updates and the MPC's go through the same screen output. When both are busy, ours sometimes take two refreshes instead of one. The MPC app kept redrawing normally through a 45-second test (**Seen, XL only**). Longer runs are untested.
+
+## Making it hit on time
+
+Opening a file and finding a frame is too slow for a drum hit, so:
+
+1. **Convert clips first.** A Mac tool turns any MP4 into 1280 × 800 H.264 with a full frame at least every few frames, already rotated for the target device.
+2. **Keep the start of every clip in memory.** The hit shows a ready frame while the decoder catches up.
+3. **Stamp every note with its exact time,** so the player can keep video locked to the beat.
+
+Memory for step 2: one 1280 × 800 frame is 1.5 MB. Eight frames for each of 16 clips is about 197 MB. For all 128 notes it would be about 1.6 GB, so only the current bank is kept ready.
+
+**Target:** the first frame appears within two screen refreshes of the note, about 36 ms at the refresh rates above. That's a goal, not a measurement.
+
+## When things go wrong
+
+| Problem | What should happen |
+|---|---|
+| Video can't keep up | Drop frames, show it in the plugin, leave audio alone |
+| Player crashes | Give the screen back, restart the player, keep the music going |
+| Clip is missing | The pad says "File not found", and other pads still work |
+| You need the MPC's screen mid-show | One gesture always hides the video. Which one is still to be decided |
+| The MPC restarts | On both devices add-ins stop loading after a reboot (**Noted**), so starting MPC Tube needs a clear, safe step |
+
+## Limits we accept
+
+- Add-ins and root access are unofficial. An MPC update could break the display part, and Akai says that changes made this way may void the warranty.
+- Installing or updating the add-in restarts the MPC app, which loses unsaved work. Always ask first.

@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MPC Tube style guide</title>
+<meta name="claude:search" content="The style guide for MPC Tube, a tool that plays MP4 videos on an Akai MPC's screen from MIDI notes. Hot pink neon on dark plum with a light 1980s flavour. Has a playable mockup of the 1280 by 800 MPC screen, the color palette, type, pad states, controls, motion and readability checks.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../brand/icon.svg">
+<link rel="stylesheet" href="../theme/tokens.css">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--plum);color:var(--champagne);font:16.5px/1.55 var(--font-ui);overflow-x:clip}
+h2{font-size:clamp(30px,4.4vw,48px);line-height:1.05;font-weight:650;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+h3{font-size:19px;font-weight:600;margin:0 0 4px}
+p{margin:0 0 16px;max-width:64ch}
+small,.dim{color:var(--orchid)}small{font-size:14px}
+code{font-family:var(--font-mono);font-size:.88em}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+.band{padding:clamp(44px,7vw,96px) max(5vw,16px)}
+.in{max-width:1240px;margin:auto}
+.velvet{background:var(--velvet)}.lacquer{background:var(--lacquer)}
+.grid{display:grid;gap:24px}
+.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+
+/* hero */
+.hero{position:relative;height:min(82vh,760px);min-height:520px;overflow:hidden;background:var(--lacquer)}
+.hero>svg.sky{position:absolute;inset:0;width:100%;height:100%}
+.hero .mark{position:absolute;left:50%;top:7%;width:min(560px,84vw);transform:translateX(-50%)}
+.hero .say{position:absolute;inset:auto 0 0;padding:0 max(5vw,16px) 30px;text-align:center}
+.hero h1{font-size:clamp(20px,2.4vw,27px);font-weight:500;margin:0 0 2px}.hero p{margin:auto;color:var(--orchid)}
+
+/* the MPC screen, drawn at its real 1280 x 800 and scaled to fit */
+.device{background:var(--lacquer);border-radius:22px;padding:clamp(8px,1.6vw,20px);box-shadow:0 0 0 1px var(--mulberry),0 40px 80px -30px #000}
+.fit{position:relative;overflow:hidden;border-radius:6px;aspect-ratio:1280/800}
+.mpc{position:absolute;left:0;top:0;width:1280px;height:800px;transform-origin:0 0;background:var(--plum);font-size:19px;line-height:1.25;user-select:none}
+.mpc header{height:110px;padding:0 24px;display:flex;align-items:center;gap:28px;background:var(--velvet)}
+.mpc header img{height:88px}
+.mpc header b{font-size:26px;font-weight:600;display:block}
+.live{margin-left:auto;display:flex;align-items:center;gap:12px;color:var(--orchid);font-family:var(--font-mono);font-size:18px}
+.live i{width:14px;height:14px;border-radius:50%;background:var(--mulberry)}
+.live.on{color:var(--cyan)}.live.on i{background:var(--cyan)}
+.mpc main{height:628px;padding:16px 24px;display:grid;grid-template-columns:552px 410px 1fr;gap:20px}
+.pads{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:10px}
+.pad{position:relative;padding:0;border:0;border-radius:var(--radius-pad);overflow:hidden;background:var(--velvet);cursor:pointer;text-align:left;transition:box-shadow var(--decay);touch-action:manipulation}
+.pad::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 var(--w,2px) var(--o,var(--mulberry));transition:box-shadow var(--decay)}
+.pad svg{position:absolute;inset:0;width:100%;height:100%;opacity:.5;transition:opacity var(--decay)}
+.pad span{position:absolute;left:0;right:0;bottom:0;padding:16px 9px 7px;font-size:16px;font-weight:550;background:linear-gradient(transparent,#140A1AE6)}
+.pad em{position:absolute;left:9px;top:6px;font:600 15px var(--font-mono);color:var(--champagne);text-shadow:0 0 4px var(--plum),0 0 4px var(--plum)}
+.pad.empty{background:transparent;--o:var(--satin)}.pad.empty em{color:var(--orchid)}
+.pad.sel{--w:3px;--o:var(--blush)}
+.pad.play{--w:5px;--o:var(--pink);box-shadow:0 0 26px -2px var(--pink)}.pad.play,.pad.play::after{transition:none}
+.pad.play svg{opacity:1;transition:none}
+.pad.layer{--w:5px;--o:var(--blush)}.pad.layer svg{opacity:.85}
+.pad.miss{--w:3px;--o:var(--cherry)}
+.stage{position:relative;height:256px;border-radius:8px;overflow:hidden;background:var(--lacquer)}
+.stage svg{width:100%;height:100%;display:block}
+.trim{height:30px;margin:14px 0 6px;border-radius:6px;background:var(--lacquer);position:relative;overflow:hidden}
+.trim u{position:absolute;inset:0 18% 0 9%;background:var(--mulberry)}
+.trim i{position:absolute;top:0;bottom:0;left:9%;width:73%;animation:run 4s linear infinite}
+.trim i::after{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--pink)}
+@keyframes run{to{transform:translateX(100%)}}
+.row{display:flex;justify-content:space-between;gap:10px}
+.knobs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:20px}
+.knob{text-align:center;cursor:ns-resize;touch-action:none;border-radius:10px}
+.knob svg{width:84px;display:block;margin:0 auto 4px}.knob b{font:600 17px var(--font-mono);display:block}.knob span{color:var(--orchid);font-size:16px}
+.props{margin:0;display:grid;align-content:start}
+.props div{padding:11px 0;border-bottom:1px solid var(--mulberry)}
+.props dt{color:var(--orchid);font-size:16px}.props dd{margin:0;font-weight:550;font-size:20px}
+.mpc footer{height:62px;display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+.mpc footer button{border:0;background:var(--velvet);color:var(--orchid);cursor:pointer;font-size:18px}
+.mpc footer button[aria-pressed=true]{color:var(--champagne);box-shadow:inset 0 4px var(--pink);background:var(--satin)}
+.full{position:absolute;inset:0;border:0;padding:0;background:var(--lacquer);display:none;cursor:pointer}.full svg{width:100%;height:100%;display:block}
+.perform .full{display:block}
+.under{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:18px;align-items:center}
+
+/* color */
+.mix{display:flex;height:clamp(150px,22vw,260px);border-radius:16px;overflow:hidden;margin:28px 0 12px}
+.mix div{padding:16px;display:flex;align-items:end;font-weight:600;line-height:1.2}
+.sw{display:flex;flex-wrap:wrap;gap:12px}
+.sw button{flex:1 1 250px;border:0;padding:0;background:var(--velvet);border-radius:12px;overflow:hidden;text-align:left;cursor:pointer;display:flex;flex-direction:column}
+.sw i{display:block;height:88px;flex:none;border-bottom:1px solid var(--mulberry)}.sw div{padding:12px 14px 16px;font-size:15px;line-height:1.4}
+.sw b{display:flex;justify-content:space-between;font-size:17px;font-weight:600;margin-bottom:3px}.sw code{color:var(--orchid);font-weight:400;font-size:14px}
+
+/* type */
+.spec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:12px 40px;align-items:center;padding:26px 0;border-top:1px solid var(--mulberry)}
+.spec p{margin:0}.spec>div:first-child{overflow-wrap:anywhere;line-height:1.1}
+
+/* states, controls, motion */
+.states{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:22px 16px;margin-top:28px}
+.states .pad{width:100%;aspect-ratio:1.1;display:block;cursor:default;margin-bottom:10px}.states p{font-size:15px;line-height:1.4;color:var(--orchid);margin:0}
+.ctl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:20px 0}
+.btn{min-height:48px;padding:0 22px;border-radius:var(--radius-control);border:0;font-weight:600;cursor:pointer;background:var(--satin);transition:background var(--glide)}
+.btn:hover{background:var(--mulberry)}.btn.go{background:var(--pink);color:var(--plum)}.btn.go:hover{background:var(--blush)}
+.btn.line{background:none;box-shadow:inset 0 0 0 2px var(--mulberry)}
+input[type=range]{appearance:none;width:min(340px,100%);height:44px;background:none;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--blush) var(--v,60%),var(--mulberry) 0)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:34px;margin-top:-13px;border-radius:5px;background:var(--champagne)}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--mulberry)}input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:var(--blush)}input[type=range]::-moz-range-thumb{width:18px;height:34px;border:0;border-radius:5px;background:var(--champagne)}
+.msg{border-radius:10px;padding:14px 16px;background:var(--plum);display:flex;gap:12px;margin-bottom:10px}.msg svg{flex:none;width:24px;height:24px}
+.taste figure{margin:0}.taste svg{width:100%;display:block;border-radius:14px}.taste figcaption{margin-top:14px}
+.taste ul{margin:6px 0 0;padding-left:20px;color:var(--orchid)}
+.bars{display:grid;gap:8px;margin-top:26px}.bars div{display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr) 62px;gap:14px;align-items:center;font-size:15px}
+.bars u{display:block;height:34px;border-radius:6px;text-decoration:none;padding:0 12px;line-height:34px;font-weight:600;white-space:nowrap;overflow:hidden;box-shadow:inset 0 0 0 1px var(--mulberry)}
+.bars code{text-align:right}
+@media(max-width:640px){.spec{grid-template-columns:minmax(0,1fr)}.bars div{grid-template-columns:minmax(0,1fr) 56px}.bars span{display:none}.mix div{padding:10px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<section class="hero">
+  <svg class="sky" viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="hs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140A1A"/><stop offset=".62" stop-color="#4A1459"/><stop offset="1" stop-color="#A81C78"/></linearGradient>
+      <linearGradient id="hsun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9E5E"/><stop offset="1" stop-color="#FF1F8F"/></linearGradient>
+      <linearGradient id="hfl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5B1557"/><stop offset=".5" stop-color="#1D0C26"/><stop offset="1" stop-color="#0D0612"/></linearGradient>
+      <clipPath id="hc"><rect width="1200" height="520"/></clipPath>
+    </defs>
+    <rect width="1200" height="520" fill="url(#hs)"/>
+    <circle cx="600" cy="490" r="205" fill="url(#hsun)" clip-path="url(#hc)"/>
+    <g fill="#8A1A70"><rect x="380" y="432" width="440" height="5"/><rect x="380" y="454" width="440" height="8"/><rect x="380" y="480" width="440" height="12"/></g>
+    <path d="M0 520V470H60V440H120V478H170V410H205V395H225V410H262V462H318V436H372V500H430V520ZM1200 520V452H1150V424H1096V466H1040V388H1012V372H1000V388H968V448H905V478H850V430H806V506H770V520Z" fill="#1D0C26"/>
+    <g fill="#FF8AC4" opacity=".75"><path d="M184 425h8v5h-8zM204 440h8v5h-8zM236 425h8v5h-8zM76 455h8v5h-8zM334 452h8v5h-8zM986 404h8v5h-8zM1016 420h8v5h-8zM1112 440h8v5h-8zM822 446h8v5h-8zM924 466h8v5h-8z"/></g>
+    <rect y="520" width="1200" height="240" fill="url(#hfl)"/>
+    <g fill="#FF1F8F"><rect x="410" y="532" width="380" height="7" rx="3" opacity=".8"/><rect x="440" y="552" width="320" height="6" rx="3" opacity=".6"/><rect x="425" y="574" width="350" height="5" rx="2" opacity=".42"/><rect x="480" y="598" width="240" height="4" rx="2" opacity=".3"/><rect x="455" y="624" width="290" height="3" rx="1" opacity=".18"/></g>
+    <g fill="#0D0612"><path d="M92 760C112 640 118 520 98 372L112 370C136 520 134 640 124 760Z"/><path d="M104 374C60 330 14 334-20 372 22 352 62 358 104 380ZM104 374C70 300 24 282-22 292 34 300 70 326 100 380ZM104 374C104 300 78 256 36 236 74 270 88 312 98 378ZM104 374C130 304 170 280 214 286 166 298 138 326 110 380ZM104 374C150 340 196 346 228 388 186 362 146 362 106 382ZM104 374C140 366 176 396 184 444 164 404 136 388 104 384ZM104 374C70 372 40 404 34 446 54 410 78 390 106 384Z"/>
+    <path d="M1120 760C1106 660 1104 560 1122 444L1110 442C1086 560 1084 660 1092 760Z"/><path d="M1116 446C1154 408 1196 410 1226 442 1190 426 1154 430 1116 452ZM1116 446C1144 382 1184 366 1224 374 1176 382 1146 404 1120 452ZM1116 446C1114 384 1136 346 1172 328 1142 358 1130 394 1122 450ZM1116 446C1092 386 1058 366 1020 372 1062 382 1086 404 1110 452ZM1116 446C1076 418 1038 424 1010 458 1046 436 1080 436 1114 454ZM1116 446C1086 440 1056 464 1048 506 1066 472 1090 458 1116 456Z"/></g>
+  </svg>
+  <img class="mark" src="../brand/logo.svg" alt="MPC Tube">
+  <div class="say"><h1>Style guide: After Dark</h1><p>Neon on black lacquer. One hot thing per screen, and everything else keeps its cool.</p></div>
+</section>
+
+<section class="band" id="screen"><div class="in">
+  <h2>Play it</h2>
+  <p>This is the MPC's screen at its real 1280 × 800, scaled to fit. Tap the pads, or press <code>1</code> to <code>8</code>. Drag the knobs. Perform goes full screen; tap to come back.</p>
+  <div class="device"><div class="fit" id="fit"><div class="mpc" id="mpc">
+    <header><img src="../brand/logo.svg" alt=""><div><b id="tn"></b><span class="dim" id="ts"></span></div><div class="live" id="live"><i></i><span id="lt">MIDI</span></div></header>
+    <main>
+      <div class="pads" id="pads"></div>
+      <div><div class="stage" id="stage"></div><div class="trim"><u></u><i id="head"></i></div><div class="row dim" style="font:16px var(--font-mono)"><span>In 00:01.2</span><span>Out 00:05.2</span></div><div class="knobs" id="knobs"></div></div>
+      <dl class="props" id="props"></dl>
+    </main>
+    <footer id="tabs"></footer>
+    <button class="full" id="full" aria-label="Leave perform view"></button>
+  </div></div></div>
+  <p class="under dim"><small>Clip names and scenes are samples. The MPC draws its own top 110 px and bottom 62 px, so those strips show how we'd like them to feel, not something a plugin controls.</small></p>
+</div></section>
+
+<section class="band velvet" id="color"><div class="in">
+  <h2>Hot pink is the soloist</h2>
+  <p>Pink stays hot because it's rare. Mostly dark, some velvet, a little light, and one flash of pink at about 5%.</p>
+  <div class="mix" role="img" aria-label="Rough color balance: 62 percent dark, 22 percent velvet, 11 percent text and cool accents, 5 percent hot pink">
+    <div style="flex:62;background:var(--plum)">Plum and lacquer, 62%</div><div style="flex:22;background:var(--satin)">Velvet and satin, 22%</div><div style="flex:11;background:var(--champagne);color:var(--plum)">Light, 11%</div><div style="flex:5;background:var(--pink)" title="Hot pink, 5%"></div>
+  </div>
+  <p><small id="copied" role="status">Tap a color to copy its hex.</small></p>
+  <div class="sw" id="sw"></div>
+</div></section>
+
+<section class="band" id="type"><div class="in">
+  <h2>Three voices</h2>
+  <div class="spec"><div style="font:clamp(54px,9vw,112px)/1 var(--font-logo);color:var(--pink);padding:8px 6px">After dark</div><div><h3>Mr Dafoe</h3><p class="dim">The lipstick signature. Logo and splash screens only, never for controls or sentences.</p></div></div>
+  <div class="spec"><div style="font-size:clamp(34px,5.6vw,68px);font-weight:650;letter-spacing:-.02em">Neon Drive, pad 6</div><div><h3>Outfit</h3><p class="dim">Everything you read or press. 650 for titles, 550 for labels, 400 for text. At least 16 px on the MPC.</p></div></div>
+  <div class="spec"><div style="font:500 clamp(26px,4.2vw,52px)/1.1 var(--font-mono);color:var(--cyan)">36 · vel 112 · 00:05.2</div><div><h3>JetBrains Mono</h3><p class="dim">Numbers that move, and code. Fixed widths stop values from jittering.</p></div></div>
+</div></section>
+
+<section class="band lacquer" id="pads-states"><div class="in">
+  <h2>What a pad is telling you</h2>
+  <p>Every state changes the outline or the picture as well as the color, so it reads across a dark stage and for color-blind players.</p>
+  <div class="states" id="states"></div>
+</div></section>
+
+<section class="band" id="controls"><div class="in grid two" style="gap:48px">
+  <div><h2>Controls</h2>
+    <p>Touch targets are at least 48 px. Pink buttons carry dark text, because white on hot pink is hard to read.</p>
+    <div class="ctl"><button class="btn go">Load video</button><button class="btn">Set in point</button><button class="btn line">Clear pad</button></div>
+    <label for="fd">Crossfade</label><br><input type="range" id="fd" value="60">
+    <p class="dim">Values fill in blush. Pink is saved for what's playing.</p></div>
+  <div><h2>Messages</h2>
+    <p>Say what happened, then what to do. An icon backs up the color every time.</p>
+    <div id="msgs"></div></div>
+</div></section>
+
+<section class="band velvet" id="motion"><div class="in grid two" style="gap:48px;align-items:center">
+  <div><h2>Hits are instant, exits are smooth</h2>
+    <p>It's an instrument. A note lights its pad on the very next frame with no fade in. When the note ends, the glow falls away like a neon tube cooling down.</p>
+    <p class="dim" id="mot"></p></div>
+  <div><button class="pad" id="demo" style="width:100%;aspect-ratio:1.9;display:block"><span>Hold me</span></button></div>
+</div></section>
+
+<section class="band taste" id="taste"><div class="in">
+  <h2>Sexy cool, not sexy slutty</h2>
+  <p>Confidence is leaving something out. If it looks like it's trying, take one thing away.</p>
+  <div class="grid two" style="margin-top:28px">
+    <figure><svg viewBox="0 0 560 300" role="img" aria-label="Good example: one pink play shape on dark plum"><rect width="560" height="300" fill="#140A1A"/><circle cx="390" cy="150" r="92" fill="url(#hsun)"/><g fill="#140A1A"><rect x="290" y="168" width="200" height="5"/><rect x="290" y="187" width="200" height="8"/><rect x="290" y="210" width="200" height="12"/></g><text x="46" y="144" fill="#FFE9F3" font-family="Outfit" font-size="42" font-weight="650">Neon Drive</text><text x="46" y="178" fill="#BFA3CF" font-family="Outfit" font-size="21">Loops while held</text></svg>
+      <figcaption><h3>Cool</h3><ul><li>One glow, on the thing that's playing</li><li>Thin neon lines and lots of dark</li><li>Sunset gradient on artwork and big shapes</li><li>Scanlines at a whisper, only over video</li></ul></figcaption></figure>
+    <figure><svg viewBox="0 0 560 300" role="img" aria-label="Bad example: everything pink, glowing and outlined"><defs><filter id="gl"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect width="560" height="300" fill="#FF1F8F"/><g fill="#C4006A"><path d="M30 40q20-22 36 0t-10 26-34-6zM120 210q20-22 36 0t-10 26-34-6zM470 40q20-22 36 0t-10 26-34-6zM430 236q20-22 36 0t-10 26-34-6zM250 30q20-22 36 0t-10 26-34-6zM300 230q20-22 36 0t-10 26-34-6z"/></g><g filter="url(#gl)"><text x="280" y="150" text-anchor="middle" fill="#FF8AC4" stroke="#FFF500" stroke-width="2" font-family="Mr Dafoe" font-size="82">Neon Drive!!</text><text x="280" y="200" text-anchor="middle" fill="#2DE2E6" font-family="Mr Dafoe" font-size="32">Loops while held</text></g><rect x="10" y="10" width="540" height="280" fill="none" stroke="#2DE2E6" stroke-width="7"/></svg>
+      <figcaption><h3>Too much</h3><ul><li>Pink backgrounds, pink text, pink everything</li><li>Glow on every edge</li><li>Lips, leopard, hearts, dripping script</li><li>Script lettering for anything you need to read</li></ul></figcaption></figure>
+  </div>
+</div></section>
+
+<section class="band lacquer" id="read"><div class="in">
+  <h2>Readable in a dark club</h2>
+  <p>Measured contrast for each approved pair. The build stops if any pair drops below its minimum: 7 for body text, 4.5 for other text, 3 for shapes and large type.</p>
+  <div class="bars" id="bars"></div>
+  <p style="margin-top:32px"><small>Colors live in <code>theme/tokens.json</code>. Change them there, run <code>node theme/build.mjs</code>, and this page, the logo and the VS Code theme all follow.</small></p>
+</div></section>
+
+<script src="../theme/tokens.js"></script>
+<script>{
+const $=id=>document.getElementById(id),T=window.MPC_TUBE,C=Object.fromEntries(Object.entries(T.color).map(([k,v])=>[k,v.hex]));
+let n=0;
+// Placeholder "videos": flat 16:10 scenes in the palette
+const art=[
+ g=>`<rect width="320" height="200" fill="#2A0F3A"/><circle cx="160" cy="116" r="62" fill="url(#${g})"/><rect y="124" width="320" height="76" fill="#140A1A"/><path d="M160 124L-60 200M160 124L40 200M160 124L120 200M160 124L200 200M160 124L280 200M160 124L380 200M0 134H320M0 150H320M0 174H320" stroke="${C.pink}" stroke-width="2"/>`,
+ g=>`<rect width="320" height="200" fill="url(#${g})"/><path d="M150 200C164 150 166 110 156 74L164 73C178 110 178 150 172 200Z" fill="#1D0C26"/><path d="M160 76C130 44 94 46 70 72 100 60 130 62 160 82ZM160 76C142 28 104 14 74 22 112 30 138 48 156 80ZM160 76C176 28 214 14 246 24 206 32 182 48 164 80ZM160 76C190 46 226 48 250 78 220 62 190 62 160 82ZM160 76C186 74 208 96 212 128 198 102 180 90 160 86ZM160 76C134 74 112 96 108 128 122 102 140 90 160 86Z" fill="#1D0C26"/>`,
+ g=>`<rect width="320" height="200" fill="#1B0A3A"/><circle cx="236" cy="50" r="24" fill="${C.champagne}"/><path d="M0 200V120H36V90H70V132H100V64H134V200ZM134 200V104H170V78H204V140H232V96H270V122H320V200Z" fill="#3B1766"/><path d="M0 200V156H50V130H88V168H140V122H186V176H240V140H284V162H320V200Z" fill="#140A1A"/><path d="M60 142h7v6h-7zM74 154h7v6h-7zM152 134h7v6h-7zM168 148h7v6h-7zM256 152h7v6h-7zM112 80h7v6h-7zM182 92h7v6h-7z" fill="${C.sunset}"/>`,
+ g=>`<rect width="320" height="200" fill="#0D0612"/>${[60,110,84,140,166,120,150,92,128,70,104].map((h,i)=>`<rect x="${18+i*26}" y="${190-h}" width="18" height="${h}" fill="url(#${g})"/>`).join('')}`,
+ g=>`<rect width="320" height="200" fill="#0B2A3E"/><path d="M0 70Q40 40 80 70T160 70 240 70 320 70V200H0Z" fill="#0F6E86"/><path d="M0 110Q40 80 80 110T160 110 240 110 320 110V200H0Z" fill="#1BA7B4"/><path d="M0 152Q40 122 80 152T160 152 240 152 320 152V200H0Z" fill="${C.cyan}"/>`,
+ g=>`<rect width="320" height="200" fill="#1D0C26"/><path d="M0 118H320V200H0Z" fill="#100716"/><path d="M34 146Q36 118 84 114L128 88Q136 82 150 82H206Q218 82 228 92L250 112Q290 116 294 146Z" fill="url(#${g})"/><path d="M116 112L140 93H170V112ZM178 93H206L226 112H178Z" fill="#140A1A"/><circle cx="92" cy="148" r="19" fill="#0D0612"/><circle cx="92" cy="148" r="9" fill="${C.orchid}"/><circle cx="242" cy="148" r="19" fill="#0D0612"/><circle cx="242" cy="148" r="9" fill="${C.orchid}"/><path d="M60 176H290" stroke="${C.pink}" stroke-width="4"/>`,
+ g=>`<rect width="320" height="200" fill="#2B0B45"/><path d="M160 0V38" stroke="${C.orchid}" stroke-width="3"/><circle cx="160" cy="98" r="60" fill="${C.lilac}"/><path d="M100 98H220M107 70H213M107 126H213M124 50H196M124 146H196M160 38V158" stroke="#2B0B45" stroke-width="3"/><ellipse cx="160" cy="98" rx="30" ry="60" fill="none" stroke="#2B0B45" stroke-width="3"/><path d="M178 56h16v12h-16zM136 74h20v20h-20zM194 102h14v20h-14z" fill="${C.champagne}"/><path d="M96 180L20 200H70ZM224 180L300 200H250Z" fill="${C.pink}"/>`,
+ g=>`<rect width="320" height="200" fill="#140A1A"/>${[150,122,96,72,50,30,14].map((r,i)=>`<rect x="${160-r*1.1}" y="${100-r*.68}" width="${r*2.2}" height="${r*1.36}" rx="${r*.12}" fill="none" stroke="${i%2?C.cyan:C.pink}" stroke-width="${6-i*.65}"/>`).join('')}`];
+const pic=i=>{const g='v'+n++;return`<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.sunset}"/><stop offset="1" stop-color="${C.pink}"/></linearGradient></defs>${art[i](g)}</svg>`};
+const clips=[['Night Grid','Loop','Normal'],['Palm Heat','Loop','Normal'],['Downtown','Hold','Normal'],['Levels','Hold','Add'],['Pool Party','Loop','Screen'],['Neon Drive','One-shot','Normal'],['Mirror Ball','Loop','Add'],['Tunnel','Hold','Screen']]
+ .map(([name,trig,blend],i)=>({name,trig,blend,k:[100+i*4,0,100,100]}));
+let cur=5,timer;
+const order=[13,14,15,16,9,10,11,12,5,6,7,8,1,2,3,4];
+$('pads').innerHTML=order.map(p=>clips[p-1]?`<button class="pad" data-p="${p-1}">${pic(p-1)}<em>${p}</em><span>${clips[p-1].name}</span></button>`:`<div class="pad empty"><em>${p}</em></div>`).join('');
+const K=[['Zoom',50,200,'%'],['Hue',-180,180,'°'],['Color',0,200,'%'],['Bright',0,150,'%']];
+$('knobs').innerHTML=K.map(([l,a,b],i)=>`<div class="knob" tabindex="0" role="slider" aria-label="${l}" aria-valuemin="${a}" aria-valuemax="${b}" data-k="${i}"><svg viewBox="0 0 84 84"><path d="M20.8 63.2A30 30 0 1 1 63.2 63.2" fill="none" stroke="${C.mulberry}" stroke-width="7" stroke-linecap="round"/><path class="arc" pathLength="100" d="M20.8 63.2A30 30 0 1 1 63.2 63.2" fill="none" stroke="${C.blush}" stroke-width="7"/><circle cx="42" cy="42" r="21" fill="${C.satin}"/><path class="tick" d="M42 23V34" stroke="${C.champagne}" stroke-width="4" stroke-linecap="round"/></svg><b></b><span>${l}</span></div>`).join('');
+const look=()=>{const k=clips[cur].k;
+ document.querySelectorAll('.knob').forEach((e,i)=>{const [,a,b,u]=K[i],f=(k[i]-a)/(b-a);e.querySelector('.arc').setAttribute('stroke-dasharray',`${f*100} 200`);e.querySelector('.tick').setAttribute('transform',`rotate(${-135+f*270} 42 42)`);e.querySelector('b').textContent=k[i]+u;e.setAttribute('aria-valuenow',k[i])});
+ for(const s of [$('stage'),$('full')]){const v=s.firstElementChild;v.style.transform=`scale(${k[0]/100})`;v.style.filter=`hue-rotate(${k[1]}deg) saturate(${k[2]}%) brightness(${k[3]}%)`}};
+const show=()=>{const c=clips[cur];$('tn').textContent=c.name;$('ts').textContent=`Pad ${cur+1}, note ${36+cur}`;$('stage').innerHTML=pic(cur);$('full').innerHTML=pic(cur);
+ $('props').innerHTML=[['Trigger',c.trig],['Blend',c.blend],['Fit','Fill screen'],['Choke group','A'],['Velocity moves','Brightness'],['Speed','Locked to tempo']].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+ document.querySelectorAll('#pads [data-p]').forEach(p=>p.classList.toggle('play',+p.dataset.p===cur));look()};
+const hit=(i,v)=>{cur=i;show();const h=$('head');h.style.animation='none';h.offsetWidth;h.style.animation='';$('live').classList.add('on');$('lt').textContent=`${36+i} · vel ${v}`;clearTimeout(timer);timer=setTimeout(()=>$('live').classList.remove('on'),240)};
+$('pads').addEventListener('pointerdown',e=>{const p=e.target.closest('[data-p]');if(p){const r=p.getBoundingClientRect();hit(+p.dataset.p,Math.round(127-((e.clientY-r.top)/r.height)*70))}});
+$('pads').addEventListener('click',e=>{const p=e.target.closest('[data-p]');if(p&&e.detail===0)hit(+p.dataset.p,100)});
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;if(+e.key>=1&&+e.key<=8)hit(e.key-1,100);if(e.key==='Escape')tab(0)});
+const set=(i,v)=>{const[,a,b]=K[i];clips[cur].k[i]=Math.round(Math.min(b,Math.max(a,v)));look()};
+document.querySelectorAll('.knob').forEach((e,i)=>{let y,s;const r=K[i][2]-K[i][1];
+ e.onpointerdown=v=>{y=v.clientY;s=clips[cur].k[i];e.setPointerCapture(v.pointerId)};e.onpointermove=v=>{if(e.hasPointerCapture(v.pointerId))set(i,s+(y-v.clientY)*r/180)};
+ e.onkeydown=v=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[v.key];if(d){v.preventDefault();set(i,clips[cur].k[i]+d*r/50)}}});
+const tabs=['Pads','Clip','Effects','Mapping','Perform'];
+$('tabs').innerHTML=tabs.map((t,i)=>`<button data-t="${i}">${t}</button>`).join('');
+function tab(i){$('mpc').classList.toggle('perform',i===4);document.querySelectorAll('#tabs button').forEach((b,j)=>{b.setAttribute('aria-pressed',i===j);b.disabled=j>0&&j<4;if(b.disabled)b.title='Not drawn yet'})}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)tab(+b.dataset.t)};$('full').onclick=()=>tab(0);
+tab(0);show();
+const fit=()=>{$('mpc').style.transform=`scale(${$('fit').clientWidth/1280})`};const fitObs=new ResizeObserver(fit);fitObs.observe($('fit'));fit();
+
+$('sw').innerHTML=Object.entries(T.color).map(([k,v])=>`<button data-h="${v.hex}"><i style="background:${v.hex}"></i><div><b>${v.label}<code>${v.hex}</code></b>${v.job}</div></button>`).join('');
+$('sw').onclick=async e=>{const b=e.target.closest('button');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.h);$('copied').textContent=`Copied ${b.dataset.h}`}catch{$('copied').textContent=`Couldn't copy. The hex is ${b.dataset.h}`}};
+$('states').innerHTML=[['empty','Empty','Faint outline, number only.',-1],['','Loaded','The clip at half light.',1],['sel','Selected','Blush outline. You are editing this one.',2],['play','Playing','Full picture, thick pink outline and the only glow.',5],['layer','Layered','Playing underneath the top video. Blush, no glow.',6],['miss','Missing file','Cherry outline and the words, with no picture.',-1]]
+ .map(([c,t,d,a],i)=>`<div><div class="pad ${c}">${a<0?'':pic(a)}<em>${i+1}</em>${c==='miss'?'<span>File not found</span>':''}</div><h3>${t}</h3><p>${d}</p></div>`).join('');
+const ic={mint:'<path d="M5 13l5 5L19 7"/>',sunset:'<path d="M12 3L22 20H2ZM12 10v4M12 17v.5"/>',cherry:'<circle cx="12" cy="12" r="9"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>'};
+$('msgs').innerHTML=[['mint','8 clips ready.','Hit a pad.'],['sunset','Neon Drive is dropping frames.','Convert it again at 30 fps.'],['cherry',"Can't find Palm Heat.",'Reconnect the drive or pick another file.']].map(([c,a,b])=>`<div class="msg" style="background:var(--velvet)"><svg viewBox="0 0 24 24" fill="none" stroke="${C[c]}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${ic[c]}</svg><div><b>${a}</b> <span class="dim">${b}</span></div></div>`).join('');
+const fd=$('fd'),fv=()=>fd.style.setProperty('--v',fd.value+'%');fd.oninput=fv;fv();
+$('mot').textContent=`Hit ${T.motion.hit.ms} ms. Decay ${T.motion.decay.ms} ms. Page changes ${T.motion.glide.ms} ms.`;
+const d=$('demo');d.insertAdjacentHTML('afterbegin',pic(0));const on=()=>d.classList.add('play'),off=()=>d.classList.remove('play');
+d.onpointerdown=on;for(const e of ['pointerup','pointerleave','pointercancel','blur'])d.addEventListener(e,off);d.onkeydown=e=>{if(e.key===' '||e.key==='Enter')on()};d.onkeyup=off;
+$('bars').innerHTML=T.contrast.map(p=>`<div><span>${T.color[p.fg].label} on ${T.color[p.bg].label}</span><u style="width:${Math.max(24,p.ratio/21*100)}%;background:${C[p.bg]};color:${C[p.fg]}">Neon Drive</u><code>${p.ratio}</code></div>`).join('');
+}</script>
+</body>
+</html>

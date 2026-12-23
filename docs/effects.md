@@ -1,0 +1,51 @@
+# Effects
+
+Grouped by what they probably cost, cheapest first. The groups are estimates until each effect is measured on the MPC.
+
+## 1. Nearly free: change which frame is shown
+
+| Effect | What it does |
+|---|---|
+| **Stutter** | Repeats a short slice in time, from 1/4 to 1/64 |
+| **Freeze** | Holds the current frame |
+| **Reverse** | Runs backwards |
+| **Strobe** | Blanks the picture in time. See the safety note below |
+| **Frame crush** | Lowers the frame rate to 15, 8 or 4 fps |
+
+These are the most musical effects, so they come first.
+
+## 2. Cheap: move or fade the whole picture
+
+| Effect | What it does |
+|---|---|
+| **Punch** | A quick zoom on each hit, sized by velocity |
+| **Shake** | A jolt that settles |
+| **Fade and dip** | To black, white or hot pink |
+| **Mirror** | Flips left to right or top to bottom |
+
+## 3. Needs the graphics chip: change every pixel
+
+| Effect | What it does |
+|---|---|
+| **After Dark** | Our signature: maps shadows to plum, mids to hot pink, highlights to sunset |
+| **Hue, color, contrast** | The basics |
+| **Trails** | Ghosts of earlier frames |
+| **Tape** | Color bleed, wobble and tracking lines |
+| **Scanlines** | Subtle by default |
+| **RGB split** | Pulls the colors apart on a hit |
+| **Pixelate** | Big blocks, tied to a knob |
+| **Kaleidoscope** | Mirrored wedges |
+
+If the graphics chip can't be used, After Dark, hue and scanlines can be baked in when the clip is converted. They'd look the same but couldn't move live.
+
+## What can drive an effect
+
+Velocity, a Q-Link, MPC automation, a tempo-locked LFO, or an envelope started by the note.
+
+## Strobe safety
+
+Flashing images can trigger seizures in people with photosensitive epilepsy. Accessibility guidance (WCAG 2.3.1) sets a limit of three flashes in any one second.
+
+- Strobe and stutter default to three flashes a second or fewer.
+- Going faster takes a deliberate setting, with a plain warning.
+- The warning also belongs in the user manual, because the audience can't opt out.

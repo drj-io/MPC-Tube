@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="MPC Tube icon">
+  <defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9E5E"/><stop offset="0.5" stop-color="#FF1F8F"/><stop offset="1" stop-color="#7A1FA8"/></linearGradient></defs>
+  <rect width="256" height="256" rx="56" fill="#140A1A"/>
+  <rect x="30" y="30" width="196" height="196" rx="34" fill="#24122E" stroke="#432354" stroke-width="4"/>
+  <path d="M98 74Q98 60 111 67L190 117Q202 128 190 139L111 189Q98 196 98 182Z" fill="url(#s)"/>
+  <g fill="#24122E"><rect x="90" y="140" width="116" height="5"/><rect x="90" y="154" width="116" height="7"/><rect x="90" y="170" width="116" height="9"/></g>
+</svg>

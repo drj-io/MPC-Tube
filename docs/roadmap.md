@@ -1,0 +1,70 @@
+# Roadmap
+
+Each step has a pass mark. We don't start the next one until it's met.
+
+## 0. The look. Done
+
+Style guide, VS Code theme and these docs.
+
+## 1. One video on the glass
+
+**The make-or-break test.** If this fails, the plan changes.
+
+1. ~~Check the display layers on the XL and Live III, read-only.~~ Done 2026-12-22: both have seven idle layers above the MPC's own.
+2. ~~On the XL, put a still picture on a spare layer for a few seconds, then take it away again.~~ Done 2026-12-22 without restarting the MPC app. See [hello-glass](../spikes/hello-glass/README.md).
+3. ~~Loop ready-made frames at up to 30 fps with the MPC idle.~~ Done 2026-12-22 on the XL: no dropped frames. See [moving-glass](../spikes/moving-glass/README.md).
+4. ~~Run the same loop while someone uses the MPC's screen and plays a project.~~ Done 2026-12-22 on the XL: music fine, 4.7% of frames dropped.
+5. ~~Play one looping MP4 with ordinary software decoding.~~ Done 2026-12-22 on the XL with the MPC idle: no dropped frames. See the [player](../player/README.md).
+6. Repeat with someone using the MPC, then with a heavy project and real camera footage.
+7. Run for 10 minutes and measure pad timing.
+8. Repeat on the Live III.
+
+The hardware decoder can wait. Software decoding used about 40% of one small core for one clip, so we only need it if two clips at once, or real footage, prove too much.
+
+**Pass:** 30 fps for 10 minutes, no audio dropouts, no measurable delay to pad hits, and the MPC's own screen comes back cleanly.
+
+**If the separate layer fails:** paint over the MPC's picture (Route B in [architecture](architecture.md)). **If both fail:** use the same player on a second screen or a computer, with the MPC still sending the notes.
+
+Before each test: save the open project. These tests shouldn't restart the MPC app, but they share its display connection, and a mistake could crash it.
+
+## 2. Hit a pad, get a picture
+
+- The instrument plugin, talking to the player
+- Two clips on two notes, cutting instantly
+- All four note sources: pads, external gear, a recorded clip, another track
+
+**Pass:** the first frame shows within about 36 ms of the note, filmed in slow motion with the pad in shot.
+
+## 3. The full map
+
+- The Mac converter: drop in MP4s, get a ready folder
+- 16 pads and banks, with trigger modes, in and out points, choke groups and velocity
+- Sets saved with the project
+
+**Pass:** build a 16-video set from scratch in under 10 minutes, reboot, and it all comes back.
+
+## 4. Make it move
+
+- The nearly free effects: stutter, freeze, reverse, frame crush, strobe
+- Two layers with blending
+- 16 macros on Q-Links, with automation
+
+**Pass:** play a whole song's visuals live, using only the MPC.
+
+## 5. Make it gorgeous
+
+- After Dark, trails, tape and the other graphics-chip effects
+- The editing pages from the style guide
+- An installer, an uninstaller and a short manual
+
+## Open questions
+
+| Question | Settled by |
+|---|---|
+| Can a better update loop stop the dropped frames when the MPC is busy? | Step 1 |
+| Can software decoding run two clips at once? If not, can the hardware decoder? | Step 4 |
+| How much memory is free with a big project open? | Step 1 |
+| Which gesture always brings back the MPC's screen? | Before step 2 |
+| Can the player use the graphics chip? | Before step 5 |
+| Should a video's own sound ever play, perhaps as a sample on the same note? | After step 3 |
+| Do the older 32-bit MPCs matter? They're much slower and would need their own build | After step 4 |
