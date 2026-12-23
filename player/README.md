@@ -1,8 +1,9 @@
-# mpctube-player
+# Player
 
-Loops one MP4 on the MPC's screen, over the running MPC app. It's a single file with everything built in. Nothing is installed, and the MPC app isn't restarted.
+Two programs that put video on the MPC's screen, over the running MPC app. Each is a single file with everything built in. Nothing is installed, and the MPC app isn't restarted.
 
-It can't be triggered by notes yet. That's the next milestone in the [roadmap](../docs/roadmap.md).
+- **mpctube-player** loops one MP4.
+- **mpctube-pads** is the prototype for "hit a pad, get a picture". It cuts one MP4 into equal scenes and plays them from notes.
 
 ## Use it
 
@@ -21,13 +22,44 @@ Copy `player/.build/mpctube-player` and the converted clip to `/tmp` on the MPC.
 
 Save the MPC project first. The player stops by itself on a display error, on an update slower than 250 ms, or if the MPC app goes away.
 
+## Play it from pads
+
+```sh
+# Wait up to 300 seconds for the first hit, then run for 60. Cut the clip into 4 scenes
+./mpctube-pads show PID 300 60 ready.mp4 4
+
+# Rehearse with the screen untouched, and send 24 test hits, 330 ms apart, from a second shell
+./mpctube-pads dry PID 20 10 ready.mp4 4
+./mpctube-pads tap 24 330
+```
+
+While it runs, the MPC lists a MIDI device called **MPC Tube MIDI In**. Set a MIDI track's output to it and play. The first new note gets scene 1, the next new note scene 2, and so on. Each hit plays its scene once, and a new hit cuts to its own. Between scenes the MPC's own screen comes back.
+
+Every frame is unpacked into memory first, at 1.5 MB each, so the 8-second test clip takes 369 MB. That's fine for a prototype on the XL, but it isn't the final design.
+
 ## How it works
 
 - One thread decodes ahead into a pool of eight pictures, and another shows each one when it's due. A slow screen update uses up the pool instead of costing a frame.
 - It runs on processor cores 0 to 2. On the XL, the MPC app keeps MIDI on core 3 and audio on cores 4 to 7.
 - `src/display.c` borrows the MPC app's display connection for one thing only: switching our layer. Our pictures belong to our own process.
 
-## Results
+## Results: pads
+
+MPC XL, 2026-12-22, about a minute of someone playing pads through a MIDI track:
+
+| | |
+|---|---|
+| Hits | 82 on 8 pads, and every one showed its picture |
+| Note received to picture on screen | 30.5 ms on average, 53 ms at worst |
+| Within the 36 ms goal | 55 of 82 (67%) |
+| Frames | 791 shown, 2 dropped |
+| Audio | The stream never restarted |
+
+The clock starts when the note reaches our program and stops when the screen chip has switched to the picture. It leaves out the time from finger to note and the time the panel takes to draw, so the real delay is longer. Nobody has filmed it yet.
+
+The slow hits are probably waiting behind other screen updates, ours and the MPC's: we saw 615 MPC redraws during the session. An idea to try: when the video layer is already on, copy the first picture of a new scene straight into the buffer on screen, instead of waiting for a turn to switch.
+
+## Results: looping one clip
 
 MPC XL, 2026-12-22, with the 8-second [Neon Night](../clips/neon-night) clip and ordinary software decoding:
 

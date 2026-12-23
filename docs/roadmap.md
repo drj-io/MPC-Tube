@@ -29,6 +29,8 @@ Before each test: save the open project. These tests shouldn't restart the MPC a
 
 ## 2. Hit a pad, get a picture
 
+- ~~Prototype: four scenes from pads, through a MIDI track.~~ Done 2026-12-22 on the XL: 82 hits, all shown. See the [player](../player/README.md)
+- Get slow hits under the goal: the prototype averaged 30.5 ms, but only 67% were within 36 ms
 - The instrument plugin, talking to the player
 - Two clips on two notes, cutting instantly
 - All four note sources: pads, external gear, a recorded clip, another track

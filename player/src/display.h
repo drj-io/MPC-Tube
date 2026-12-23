@@ -19,5 +19,6 @@ struct surface {          /* one NV12 picture, in the direction the MPC draws it
 int display_open(struct display *d, int mpc_pid);                 /* 0, or -1 with a message on stderr */
 int display_surface(struct display *d, struct surface *s);        /* allocate one picture */
 int display_show(struct display *d, const struct surface *s);     /* returns once it's on screen */
+int display_hide(struct display *d);                              /* layer off, MPC's screen visible; can show again */
 int display_mpc_redrew(struct display *d);                        /* 1 if the MPC swapped its own screen since last asked */
 void display_close(struct display *d);                            /* layer off, MPC's screen back */

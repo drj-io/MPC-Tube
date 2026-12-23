@@ -34,7 +34,7 @@ With the defaults every pad cuts to its own video, which is what most people wil
 
 ## Notes and pads
 
-- Pad 1 to pad 16 use notes 36 to 51 in the mockup. This needs checking against the MPC's plugin tracks.
+- **Pads don't have fixed notes.** The mockup uses 36 to 51, but in our first pad test on the XL a MIDI track sent 28, 30, 31, 33, 35, 36, 38 and 40, which looks like a scale setting. Scenes belong to notes, and we need an easy "hit the pad you want" way to assign them.
 - Banks reach the rest of the 128 notes.
 - **MIDI channel can't pick the bank on the normal route.** The MPC hands a plugin every note-on on channel 1, whatever channel it was sent on. Our plugin notes traced this on hardware. A separate MIDI port owned by MPC Tube would keep the channels, and is a possible later addition.
 

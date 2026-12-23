@@ -10,9 +10,8 @@
  * Runs on cores 0-2. On the MPC XL the app keeps MIDI on core 3 and audio on 4-7. */
 #define _GNU_SOURCE
 #include "display.h"
+#include "film.h"
 #include <errno.h>
-#include <libavcodec/avcodec.h>
-#include <libavformat/avformat.h>
 #include <pthread.h>
 #include <sched.h>
 #include <signal.h>
@@ -53,105 +52,25 @@ static struct surface *take(struct line *l) { /* call with mu held */
     return s;
 }
 
-struct film {
-    AVFormatContext *fmt;
-    AVCodecContext *dec;
-    AVPacket *pkt;
-    AVFrame *pic;
-    int vs;
-    double tick, frame_ms, base, last;
-    long decoded;
-    struct display *d;
-};
-
-static int film_open(struct film *f, const char *path, struct display *d) {
-    memset(f, 0, sizeof *f);
-    f->d = d;
-    int e = avformat_open_input(&f->fmt, path, 0, 0);
-    if (e < 0) { fprintf(stderr, "can't open %s: %s\n", path, av_err2str(e)); return -1; }
-    if ((e = avformat_find_stream_info(f->fmt, 0)) < 0) { fprintf(stderr, "can't read %s: %s\n", path, av_err2str(e)); return -1; }
-    const AVCodec *codec = 0;
-    f->vs = av_find_best_stream(f->fmt, AVMEDIA_TYPE_VIDEO, -1, -1, &codec, 0);
-    if (f->vs < 0 || !codec) { fprintf(stderr, "no H.264 video in %s\n", path); return -1; }
-    AVStream *st = f->fmt->streams[f->vs];
-    if (st->codecpar->width != (int)d->w || st->codecpar->height != (int)d->h) {
-        fprintf(stderr, "%s is %dx%d and the screen needs %ux%u. Run player/convert.sh on it first\n", path, st->codecpar->width, st->codecpar->height, d->w, d->h);
-        return -1;
-    }
-    f->tick = av_q2d(st->time_base) * 1e3;
-    f->frame_ms = st->avg_frame_rate.num ? 1e3 / av_q2d(st->avg_frame_rate) : 1e3 / 30;
-    f->dec = avcodec_alloc_context3(codec);
-    avcodec_parameters_to_context(f->dec, st->codecpar);
-    f->dec->thread_count = 3;
-    if ((e = avcodec_open2(f->dec, codec, 0)) < 0) { fprintf(stderr, "decoder: %s\n", av_err2str(e)); return -1; }
-    f->pkt = av_packet_alloc();
-    f->pic = av_frame_alloc();
-    return 0;
-}
-
-static void copy_picture(struct surface *s, const AVFrame *p, uint32_t w, uint32_t h) {
-    for (uint32_t y = 0; y < h; y++) memcpy(s->y + (size_t)y * s->pitch, p->data[0] + (ptrdiff_t)y * p->linesize[0], w);
-    for (uint32_t y = 0; y < h / 2; y++) {
-        uint8_t *restrict o = s->uv + (size_t)y * s->pitch;
-        const uint8_t *restrict u = p->data[1] + (ptrdiff_t)y * p->linesize[1], *restrict v = p->data[2] + (ptrdiff_t)y * p->linesize[2];
-        for (uint32_t x = 0; x < w / 2; x++) { o[2 * x] = u[x]; o[2 * x + 1] = v[x]; }
-    }
-}
-
-/* hand every finished frame to `sink`; returns 0 to go on, -1 on error, 1 when told to stop */
-static int drain(struct film *f, int (*sink)(struct film *)) {
-    for (;;) {
-        int e = avcodec_receive_frame(f->dec, f->pic);
-        if (e == AVERROR(EAGAIN) || e == AVERROR_EOF) return 0;
-        if (e < 0) { fprintf(stderr, "decode: %s\n", av_err2str(e)); return -1; }
-        if (f->pic->format != AV_PIX_FMT_YUV420P) { fprintf(stderr, "unsupported pixel format. Run player/convert.sh first\n"); return -1; }
-        f->last = f->base + (f->pic->best_effort_timestamp - f->fmt->streams[f->vs]->start_time) * f->tick;
-        f->decoded++;
-        int r = sink(f);
-        av_frame_unref(f->pic);
-        if (r) return r;
-    }
-}
-static int one_pass(struct film *f, int (*sink)(struct film *)) {
-    int e, r;
-    long before = f->decoded;
-    while ((e = av_read_frame(f->fmt, f->pkt)) >= 0) {
-        if (f->pkt->stream_index == f->vs) {
-            e = avcodec_send_packet(f->dec, f->pkt);
-            av_packet_unref(f->pkt);
-            if (e < 0) { fprintf(stderr, "decode: %s\n", av_err2str(e)); return -1; }
-            if ((r = drain(f, sink))) return r;
-        } else av_packet_unref(f->pkt);
-    }
-    if (e != AVERROR_EOF) { fprintf(stderr, "read: %s\n", av_err2str(e)); return -1; }
-    avcodec_send_packet(f->dec, 0);
-    if ((r = drain(f, sink))) return r;
-    if (f->decoded == before) { fprintf(stderr, "no frames decoded\n"); return -1; }
-    avcodec_flush_buffers(f->dec);
-    f->base = f->last + f->frame_ms; /* the next loop follows on without a gap */
-    e = avformat_seek_file(f->fmt, f->vs, INT64_MIN, f->fmt->streams[f->vs]->start_time, INT64_MAX, 0);
-    if (e < 0) { fprintf(stderr, "rewind: %s\n", av_err2str(e)); return -1; }
-    return 0;
-}
-
-static int to_pool(struct film *f) {
+static int to_pool(struct film *f, void *ctx) {
+    (void)ctx;
     pthread_mutex_lock(&mu);
     while (!idle.n && !stop) pthread_cond_wait(&cv, &mu);
     if (stop) { pthread_mutex_unlock(&mu); return 1; }
     struct surface *s = take(&idle);
     pthread_mutex_unlock(&mu);
-    copy_picture(s, f->pic, f->d->w, f->d->h);
+    film_copy(f, s);
     s->due = f->last;
     push(&ready, s);
     return 0;
 }
 static struct surface scrap;
-static int to_scrap(struct film *f) { copy_picture(&scrap, f->pic, f->d->w, f->d->h); return stop; }
+static int to_scrap(struct film *f, void *ctx) { (void)ctx; film_copy(f, &scrap); return stop; }
 
 static void *decode_thread(void *arg) {
     setpriority(PRIO_PROCESS, syscall(SYS_gettid), 10);
     int r;
-    while (!(r = one_pass(arg, to_pool)) && !stop) {}
+    while (!(r = film_pass(arg, to_pool, 0)) && !stop) {}
     pthread_mutex_lock(&mu);
     if (r < 0) broken = 1;
     pthread_cond_broadcast(&cv);
@@ -235,20 +154,19 @@ int main(int argc, char **argv) {
     if (sched_setaffinity(0, sizeof set, &set)) perror("sched_setaffinity");
     struct sigaction sa = {.sa_handler = on_sig};
     sigaction(SIGINT, &sa, 0); sigaction(SIGTERM, &sa, 0); sigaction(SIGHUP, &sa, 0); sigaction(SIGPIPE, &sa, 0);
-    av_log_set_level(AV_LOG_WARNING);
 
     struct display d;
     if (display_open(&d, pid)) return 1;
     static struct surface pool[POOL];
     struct film f;
-    if (film_open(&f, argv[argc - 1], &d)) return 1;
+    if (film_open(&f, argv[argc - 1], d.w, d.h)) return 1;
     fprintf(stderr, "%s: %ux%u screen at %.1f Hz, layer %u over %u, film %.2f fps\n", argv[1], d.w, d.h, 1e3 / d.refresh_ms, d.plane, d.base, 1e3 / f.frame_ms);
 
     if (bench) {
         setpriority(PRIO_PROCESS, 0, 10);
         if (display_surface(&d, &scrap)) return 1;
         double t = now(), c = cpu_ms();
-        for (int i = 0; i < 2 && !stop; i++) if (one_pass(&f, to_scrap)) return 1;
+        for (int i = 0; i < 2 && !stop; i++) if (film_pass(&f, to_scrap, 0)) return 1;
         t = now() - t; c = cpu_ms() - c;
         fprintf(stderr, "%ld frames in %.1f s: %.0f fps, %.1f ms of processor time each\n", f.decoded, t / 1e3, f.decoded / t * 1e3, c / f.decoded);
         display_close(&d);

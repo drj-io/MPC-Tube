@@ -108,13 +108,16 @@ int display_mpc_redrew(struct display *d) {
     return 1;
 }
 
+int display_hide(struct display *d) {
+    if (!d->lit) return 0;
+    struct drm_mode_set_plane off = {.plane_id = d->plane};
+    if (xioctl(d->mpc, DRM_IOCTL_MODE_SETPLANE, &off)) return fail("SETPLANE off (exiting removes it)");
+    d->lit = 0;
+    return 0;
+}
+
 void display_close(struct display *d) {
-    if (d->lit) {
-        struct drm_mode_set_plane off = {.plane_id = d->plane};
-        if (xioctl(d->mpc, DRM_IOCTL_MODE_SETPLANE, &off)) fail("SETPLANE off (exiting removes it)");
-        else fprintf(stderr, "layer off\n");
-        d->lit = 0;
-    }
+    if (d->lit && !display_hide(d)) fprintf(stderr, "layer off\n");
     if (d->mpc >= 0) close(d->mpc);
     if (d->fd >= 0) close(d->fd);
     d->mpc = d->fd = -1;

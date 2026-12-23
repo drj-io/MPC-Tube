@@ -82,7 +82,7 @@ Opening a file and finding a frame is too slow for a drum hit, so:
 
 Memory for step 2: one 1280 × 800 frame is 1.5 MB. Eight frames for each of 16 clips is about 197 MB. For all 128 notes it would be about 1.6 GB, so only the current bank is kept ready.
 
-**Target:** the first frame appears within two screen refreshes of the note, about 36 ms at the refresh rates above. That's a goal, not a measurement.
+**Target:** the first frame appears within two screen refreshes of the note, about 36 ms at the refresh rates above. The first prototype averaged 30.5 ms from receiving the note, with 67% of hits inside the goal and 53 ms at worst (**Seen, XL only**). That leaves out the time from finger to note.
 
 ## When things go wrong
 

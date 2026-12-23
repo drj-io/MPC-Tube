@@ -4,7 +4,7 @@
 
 Notes can come from the pads, external MIDI gear, recorded clips, or another track.
 
-> **Status: early prototype.** An MP4 has played on an MPC XL at 30 fps, over the running MPC app. Notes can't trigger it yet. The [roadmap](docs/roadmap.md) has what's next.
+> **Status: early prototype.** Pads on an MPC XL trigger video scenes over the running MPC app, using a prototype that runs from temporary files. There's no plugin or installer yet. The [roadmap](docs/roadmap.md) has what's next.
 
 ## Start here
 
@@ -15,7 +15,7 @@ Notes can come from the pads, external MIDI gear, recorded clips, or another tra
 | [Effects](docs/effects.md) | The effects list, in build order |
 | [Architecture](docs/architecture.md) | How it should work inside the MPC, with what's proven and what isn't |
 | [Roadmap](docs/roadmap.md) | Milestones, pass marks and open questions |
-| [Player](player/README.md) | The program that plays an MP4 on the screen, and how to run it |
+| [Player](player/README.md) | The programs that play an MP4 on the screen, looped or from pads, and how to run them |
 | [Style guide](style-guide/index.html) | Open it in a browser. The mock screen is playable |
 
 ## The look
