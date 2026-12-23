@@ -39,6 +39,16 @@ MPC XL, 2026-12-22, with the 8-second [Neon Night](../clips/neon-night) clip and
 | Audio | The stream never restarted, normal rate |
 | MPC app | Kept running, logged nothing |
 
-**Not tested with the MPC busy.** It redrew its own screen zero times during that run. The earlier test program dropped 4.7% of frames when someone was switching screens, and this player is built to avoid that, but it hasn't been proven. Also untested: real camera footage, which is harder to decode than flat artwork, long runs, and the Live III.
+The MPC redrew its own screen zero times during that run, so we repeated it with someone switching screens on the MPC:
+
+| 45 s at 30 fps, MPC busy | First test program | This player |
+|---|---|---|
+| Dropped | 64 of 1,350 (4.7%) | 5 of 1,350 (0.4%) |
+| MPC redraws seen | 619 | 886 |
+| Slowest update | 35 ms | 35 ms |
+
+All five drops came in the first 15 seconds, and we don't know why. After that, 899 frames in a row were shown. Pictures reached the screen 15 to 20 ms after they were due on average, and 50 ms at worst. The audio stream never restarted, and the MPC's screen redrew normally afterwards.
+
+**Not tested yet:** pad timing, heavy projects, real camera footage, which is harder to decode than flat artwork, long runs, and the Live III.
 
 FFmpeg is under the LGPL 2.1 or later. Sharing the built player with others means following its terms. `build.sh` checks the download against a fixed checksum, but that checksum came from our own first download, not from a signature check.

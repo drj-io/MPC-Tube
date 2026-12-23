@@ -15,7 +15,7 @@ Style guide, VS Code theme and these docs.
 3. ~~Loop ready-made frames at up to 30 fps with the MPC idle.~~ Done 2026-12-22 on the XL: no dropped frames. See [moving-glass](../spikes/moving-glass/README.md).
 4. ~~Run the same loop while someone uses the MPC's screen and plays a project.~~ Done 2026-12-22 on the XL: music fine, 4.7% of frames dropped.
 5. ~~Play one looping MP4 with ordinary software decoding.~~ Done 2026-12-22 on the XL with the MPC idle: no dropped frames. See the [player](../player/README.md).
-6. Repeat with someone using the MPC, then with a heavy project and real camera footage.
+6. ~~Repeat with someone using the MPC.~~ Done 2026-12-22 on the XL: 0.4% of frames dropped. Still to do: a heavy project and real camera footage.
 7. Run for 10 minutes and measure pad timing.
 8. Repeat on the Live III.
 
@@ -61,7 +61,7 @@ Before each test: save the open project. These tests shouldn't restart the MPC a
 
 | Question | Settled by |
 |---|---|
-| Can a better update loop stop the dropped frames when the MPC is busy? | Step 1 |
+| What caused the five dropped frames at the start of the busy test? | Step 1 |
 | Can software decoding run two clips at once? If not, can the hardware decoder? | Step 4 |
 | How much memory is free with a big project open? | Step 1 |
 | Which gesture always brings back the MPC's screen? | Before step 2 |
