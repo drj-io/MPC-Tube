@@ -141,7 +141,8 @@ static void scenes(void* lib)
             check(cardName(other, "C#1").rfind("Levels", 0) == 0, "or the one shown on the pad you hit");
             other.tap(Card); other.run(30); other.tap(Card + 7); other.run(60);
             check(cardName(other, "G1").rfind("Mirror Ball", 0) == 0 && other.get(Card + 7) == 1 && !covered(), "tapping an empty pad puts the chosen scene there");
-            other.tap(Card + 9); other.run(30); check(other.text(CardName + 9) == " " && other.get(Card + 9) == 0 && other.get(Card + 7) == 1, "with nothing chosen, an empty pad stays empty");
+            other.tap(Card + 9); other.run(30); check(other.text(CardName + 9) == " " && other.get(Card + 9) == 1 && other.get(Card + 7) == 0 && other.text(PadPlace) == "A10 A1" && other.text(PadName) == "Nothing on it yet", "with nothing chosen, an empty pad is just selected");
+            other.tap(Card + 9); other.run(30); check(other.get(Card + 9) == 0 && other.text(PadPlace) == "Hit a pad", "and tapping it again lets go");
             cell(other, "C-2"); cell(other, "B0"); cell(other, "G8"); cell(other, "C1");
         }
         const int pads[4] = { 28, 33, 31, 40 };   // an odd scale, as on the XL
@@ -387,6 +388,21 @@ static void styles(void* lib)   // copy and paste, the play styles, and everythi
         // copy, paste, reset
         pad(37); m.tap(Copy); m.run(30); check(m.text(Status) == "Copied. Hit a pad, then Paste", "copies a pad's settings");
         pad(46); m.tap(Paste); m.run(60); check(m.get(FlipX) == 1 && cardName(m, "A#1") == "clip 1", "and pastes them on another");
+        check(m.text(Status) == "Settings pasted", "and says so");
+        m.set(Start, .25f); m.run(400); const std::string from = m.text(Start);
+        m.tap(Copy); m.run(30); m.block(40); m.run(60);   // an empty pad: hit it, or tap it on the page
+        check(m.get(Card + 4) == 1 && card(m, "E1") < 0 && m.text(Status) == "Empty. Tap Paste to fill it" && m.text(PadPlace) == "A05 E1", "hitting an empty pad selects it");
+        m.tap(Reset); m.tap(Copy); m.run(30); check(m.text(Status) == "Nothing on that pad yet", "there's nothing to copy or reset on it");
+        m.tap(Paste); m.run(60); check(cardName(m, "E1") == "clip 1" && m.get(Card + 4) == 1 && m.text(Status) == "Pasted on A05", "Paste puts the video there");
+        check(ready(m, "E1"), "ready"); m.run(400); check(m.get(FlipX) == 1 && from != "-" && m.text(Start) == from, "with its settings, start and stop too");
+        m.run(1500); m.block(40); m.run(150); check(covered(), "and it plays"); playing = true; m.run(10); playing = false; m.run(60);
+        m.tap(Card + 5); m.run(30); check(m.get(Card + 5) == 1 && m.get(Card + 4) == 0, "tapping one on the page selects it");
+        m.call(effMainsChanged, 0); m.call(effMainsChanged, 1); m.run(60); check(m.get(Card + 5) == 1, "it stays selected when the MPC restarts its plugins");
+        m.tap(Paste); m.run(60); check(cardName(m, "F1") == "clip 1", "and Paste works there too");
+        m.tap(Clear); m.run(60); check(card(m, "F1") < 0 && m.get(Card + 5) == 1, "a cleared pad stays selected");
+        m.tap(Paste); m.run(60); check(cardName(m, "F1") == "clip 1", "so Clear and then Paste replaces its video");
+        for (int c : { 5, 4 }) { if (m.get(Card + c) < .5f) { m.tap(Card + c); m.run(30); } m.tap(Clear); m.run(60); }
+        pad(46); m.set(Start, 0); m.run(400);
         m.tap(Reset); m.run(30); check(m.get(FlipX) == 1 && m.text(Status) == "Tap again to reset it", "Reset asks first");
         m.tap(Reset); m.run(60); check(m.get(FlipX) == 0, "and resets");
         m.run(1500);
@@ -546,7 +562,7 @@ static void wheel(void* lib)   // the whole way from no folder to a video on a p
         m.block(36); m.run(60);
         check(m.text(PadPlace) == "A01 C1" && m.text(PadName) == "clip 1" && m.text(PadMore) == " ", "the card shows the selected pad");
         check(ready(m, "C1") && wait(m, 1000, [&] { return m.text(PadInfo) == "0:01"; }), "and how long its video is");
-        m.tap(Clear); m.run(60); check(m.text(PadPlace) == "Hit a pad" && m.text(PadInfo) == " ", "or asks for one");
+        m.tap(Clear); m.run(60); check(m.text(PadPlace) != "Hit a pad" && m.text(PadName) == "Nothing on it yet" && m.text(PadInfo) == " ", "or that it's empty");
         tapRow(m, "clip 1"); m.block(36); m.block(37); m.run(60); tapRow(m, "clip 1");
         saved = save(m);
         std::printf("      slowest audio block %.0f us, of which %.0f its own work\n", m.worst, m.work);

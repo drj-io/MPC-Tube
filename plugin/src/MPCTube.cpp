@@ -318,7 +318,7 @@ public:
         if (i == kTitle)
         {
             const int note = selectedShown_.load(std::memory_order_relaxed);
-            out = note < 0 ? std::string("Hit a pad to change it") : place(note) + "  " + shorten(padName(note), 21);
+            out = note < 0 ? std::string("Hit a pad to change it") : place(note) + "  " + (empty(note) ? "Empty" : shorten(padName(note), 21));
             return true;
         }
         if (i >= kPadPlace && i <= kPadInfo)
@@ -326,6 +326,7 @@ public:
             const int note = selectedShown_.load(std::memory_order_relaxed);
             if (note < 0) out = i == kPadPlace ? "Hit a pad" : i == kPadName ? "to change its settings" : " ";
             else if (i == kPadPlace) out = place(note);
+            else if (empty(note)) out = i == kPadName ? "Nothing on it yet" : " ";
             else if (i != kPadInfo) out = wrap(padName(note), i == kPadNameMore, 24);
             else
             {
@@ -362,7 +363,7 @@ private:
         i.name = "MPC Tube";
         i.vendor = "Slow Ops";
         i.uniqueId = MPC_FOURCC('S', 'M', 't', 'b');
-        i.version = 600;
+        i.version = 601;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -495,7 +496,7 @@ private:
         const int there = lit < 0 ? -1 : cards_[lit].load(std::memory_order_relaxed);
         if (there >= 0 && selected_ == -2) selected_ = there;   // from before 0.3
         else if (there <= kSpare) want_ = kSpare - there;
-        if (selected_ < 0 || !has(selected_)) selected_ = -1;
+        if (selected_ < 0) selected_ = -1;   // an empty pad can be selected too: Paste fills it
         for (int i = 0; i < kCards; ++i) put(kCard0 + i, lamp(i));
         modeShown_ = mode();
         put(kShow0, modeShown_ == TUBE_VIDEO_FULL); put(kShow0 + 1, modeShown_ == TUBE_VIDEO_PREVIEW); put(kShow0 + 2, modeShown_ == TUBE_VIDEO_OFF);
@@ -670,8 +671,9 @@ private:
         }
         if (tapped(kClear))
         {
-            if (selected_ >= 0 && has(selected_)) { clearPad(selected_); say(kCleared); select(-1); }
-            else say(kPickOne);
+            if (selected_ < 0) say(kPickOne);
+            else if (!has(selected_)) say(kNothing);
+            else { clearPad(selected_); say(kCleared); if (spareScenes()) select(-1); }   // it stays selected, ready for Paste, unless a scene waits there now
         }
         if (tapped(kForget) && used_ > 0)
         {
@@ -809,12 +811,22 @@ private:
         if (tapped(kCopy))
         {
             if (some) { copied_ = how; std::memcpy(copiedPath_, pads_[selected_].path, sizeof copiedPath_); say(kCopied); }
-            else say(kPickFirst);
+            else say(selected_ < 0 ? kPickFirst : kNothing);
         }
         if (tapped(kPaste))
         {
             if (!copiedPath_[0]) say(kCopyFirst);
-            else if (!some) say(kPickFirst);
+            else if (selected_ < 0) say(kPickFirst);
+            else if (!some)   // an empty pad gets the video too
+            {
+                tube_pad p = {};
+                p.how = copied_;
+                std::memcpy(p.path, copiedPath_, sizeof p.path);
+                setPad(selected_, p);
+                want_ = -1;
+                saidNote_.store(selected_, std::memory_order_relaxed);
+                say(kPastedAll);
+            }
             else   // start and stop only make sense in the same video
             {
                 takeSettings(how, copied_, std::strcmp(copiedPath_, pads_[selected_].path) == 0 && how.scene == copied_.scene);
@@ -823,7 +835,7 @@ private:
         }
         if (tapped(kReset))
         {
-            if (!some) say(kPickFirst);
+            if (!some) say(selected_ < 0 ? kPickFirst : kNothing);
             else if (said_ != kSureReset || sayFrames_ <= 0) say(kSureReset);
             else
             {
@@ -893,7 +905,7 @@ private:
         if (chosen || !has(note))
         {
             int scene = chosen ? want_ : 0;
-            if (!spare) { say(kNothing); if (!wasPlaying_) turnTo(note); return; }
+            if (!spare) { sayEmpty(); if (!wasPlaying_) select(note); return; }
             for (int i = 0; i < kCards && !chosen; ++i)   // the scene the page shows on this pad, or the next one
                 if (noteAt(cardsAt_, i) == note && cards_[i].load(std::memory_order_relaxed) <= kSpare) scene = kSpare - cards_[i].load(std::memory_order_relaxed);
             if (!(spare >> scene & 1u)) scene = 0;
@@ -933,15 +945,23 @@ private:
     }
     void bank(int b) { if (b != cardsAt_) { cardsAt_ = b; put(kCardsPage, 2 * kBanks + b); relist_ = true; } }
     void turnTo(int note) { bank(padOf(note) / kCards); }
-    void putHere(int note)   // an empty pad was tapped on the page: it gets the chosen video or scene, without playing it
+    void sayEmpty() { say(copiedPath_[0] ? kPasteHere : kNothing); }
+    void putHere(int note)   // an empty pad was tapped on the page: it gets the chosen video or scene, without playing it. With none chosen it's selected
     {
         if (pick_[0]) { noteOn(note); return; }
-        if (want_ < 0 || !(spareScenes() >> want_ & 1u)) { say(kNothing); return; }
+        if (want_ < 0 || !(spareScenes() >> want_ & 1u)) 
+        {
+            want_ = -1;
+            if (note == selected_) { select(-1); return; }
+            select(note);
+            sayEmpty();
+            return;
+        }
         setPad(note, demoPad(want_));
         want_ = -1; sayFrames_ = 0;
         select(note);
     }
-    bool lamp(int card) const { const int n = cards_[card].load(std::memory_order_relaxed); return n >= 0 ? n == selected_ : n <= kSpare && kSpare - n == want_; }
+    bool lamp(int card) const { const int n = cards_[card].load(std::memory_order_relaxed); return n >= 0 ? n == selected_ : n <= kSpare ? kSpare - n == want_ : selected_ >= 0 && noteAt(cardsAt_, card) == selected_; }
     void select(int note)   // or -1
     {
         if (note >= 0) turnTo(note);
@@ -953,7 +973,7 @@ private:
     void showSelected()
     {
         editing_ = false;
-        selectedShown_.store(selected_ >= 0 && has(selected_) ? selected_ : -1, std::memory_order_relaxed);
+        selectedShown_.store(selected_, std::memory_order_relaxed);
         for (int i = kPadPlace; i <= kPadInfo; ++i) nudge(i);
         showEdits();
         nudge(kTitle); redraw(kStart); redraw(kStop);
@@ -1034,6 +1054,7 @@ private:
         if (n - next <= kLine) return s.substr(at[next]);
         return "..." + s.substr(at[n - (kLine - 2)]);
     }
+    bool empty(int note) const { tube_pad p = {}; copyOut(&p, &pads_[note], sizeof p, false); return !p.path[0]; }   // for the UI thread
     std::string padName(int note) const
     {
         tube_pad p = {};
@@ -1046,7 +1067,7 @@ private:
     }
 
     // ----- the status line. A code goes to formatValue, and nudging the parameter makes the MPC read the words again
-    enum { kArmed = 100, kOff, kPutOn, kNothing, kNotYet, kCleared, kPickOne, kNoPads, kScenesSoon, kSure, kSceneFor, kCopying, kCopied, kPasted, kCopyFirst, kPickFirst, kSureReset, kHitA1, kA1Set, kStopFirst };
+    enum { kArmed = 100, kOff, kPutOn, kNothing, kNotYet, kCleared, kPickOne, kNoPads, kScenesSoon, kSure, kSceneFor, kCopying, kCopied, kPasted, kCopyFirst, kPickFirst, kSureReset, kHitA1, kA1Set, kStopFirst, kPasteHere, kPastedAll };
     void say(int what) { said_ = what; sayFrames_ = rate_ * 5 / 2; ++saidCount_; }
     void showStatus(int frames)
     {
@@ -1087,8 +1108,10 @@ private:
             case kPickOne:                 return "Tap a pad here first";
             case kCopying:                 return "Loading " + std::to_string(std::max(0, copying_.load(std::memory_order_relaxed))) + "%. Then it can play";
             case kCopied:                  return "Copied. Hit a pad, then Paste";
-            case kPasted:                  return "Pasted";
-            case kCopyFirst:               return "Copy a pad's settings first";
+            case kPasted:                  return "Settings pasted";
+            case kPastedAll:               return "Pasted on " + place(saidNote_.load(std::memory_order_relaxed)).substr(0, 3);
+            case kPasteHere:               return "Empty. Tap Paste to fill it";
+            case kCopyFirst:               return "Copy a pad first";
             case kPickFirst:               return "Hit a pad first";
             case kSureReset:               return "Tap again to reset it";
             case kSceneFor:                return "Now hit the pad for it";
