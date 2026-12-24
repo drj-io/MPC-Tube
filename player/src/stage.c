@@ -165,7 +165,7 @@ static struct side *side_for(int note, int group) {
     struct side *s = 0;
     for (int i = 0; i < 2; i++) {
         if (!running(&up[i])) { drop(&up[i]); continue; }
-        if (up[i].v.note != note && !(group && up[i].v.cue.group == group)) continue;
+        if (TUBE_NOTE(up[i].v.note) != TUBE_NOTE(note) && !(group && up[i].v.cue.group == group)) continue;
         if (s) drop(&up[i]); else s = &up[i];
     }
     for (int i = 0; i < 2 && !s; i++) if (!up[i].v.cue.reel) s = &up[i];
@@ -258,6 +258,7 @@ int main(int argc, char **argv) {
     for (int i = 0; i < HELPERS; i++) bad |= pthread_create(&t, 0, helper, 0);
     if (bad) { fprintf(stderr, "can't start a thread\n"); return TUBE_EXIT_MEMORY; }
     fprintf(stderr, "ready. %ld MB free, screen turned %d\n", mb, setup.turn);
+    if (!access(dry ? "listen" : "/tmp/mpc-tube-listen", F_OK)) { fprintf(stderr, "listening: every MIDI message goes in this log\n"); tube_set(&l->listen, 1); }
     tube_set(&l->state, TUBE_READY);
 
     up[0].k = up[1].k = NONE;
@@ -269,7 +270,7 @@ int main(int argc, char **argv) {
     uint32_t drawn[2] = {0, 0};               /* which videos the last picture was made of, bottom first */
     int redo = 0;                             /* draw again, even if no video moved on */
     long dropped = 0;
-    int slow = 0, stops = 0;
+    int slow = 0, stops = 0, told = 0;
     double struck = 0, opened = 0, slowest = 0, lacking = 0;
     int peek = NONE, let_go = 0;              /* the pad being edited. let_go: it was released before it could start */
     double peek_until = 0;
@@ -305,11 +306,12 @@ int main(int argc, char **argv) {
         struct tube_event e;
         int hit = NONE;
         while (tube_pop(l, &e)) {
+            if (e.kind == TUBE_HEARD) { if (++told <= 3000) fprintf(stderr, "midi %.1f: %02x %d %d\n", e.at_ns / 1e6, e.n >> 16, e.n >> 8 & 255, e.n & 255); continue; }
             if (e.kind == TUBE_PEEK) { if (!running(&up[0]) && !running(&up[1])) { peek = (int)e.n; peek_until = now() + 400; } continue; }
             if (e.kind >= TUBE_BROWSE) { library_event(&e); continue; }
             if (e.kind == TUBE_OFF) {
-                if ((int)e.n == hit || (int)e.n == waiting) let_go = 1;
-                else for (int i = 0; i < 2; i++) if (running(&up[i]) && up[i].v.cue.style == TUBE_STYLE_HELD && (int)e.n == up[i].v.note) drop(&up[i]);
+                if ((hit != NONE && (int)e.n == TUBE_NOTE(hit)) || (waiting != NONE && (int)e.n == TUBE_NOTE(waiting))) let_go = 1;
+                else for (int i = 0; i < 2; i++) if (running(&up[i]) && up[i].v.cue.style == TUBE_STYLE_HELD && (int)e.n == TUBE_NOTE(up[i].v.note)) drop(&up[i]);
                 continue;
             }
             peek = NONE; let_go = 0;
@@ -341,12 +343,12 @@ int main(int argc, char **argv) {
         }
         /* the pad's settings changed: while it plays, or to show what they do. The shelf passes them on within a few ms */
         if (peek != NONE) {
-            int note = peek & 127;
+            int note = peek & 0xffff;
             int ok = !library_cue(note, &c);
             if (ok && c.seq == tube_get(&l->pads[note].seq)) {
                 drop(&up[1]); drop(&up[0]);
                 voice_start(&up[0].v, &c, note, now(), TUBE_AFTER_HOLD, (int)d.w, (int)d.h);
-                up[0].v.still = peek >> 8;
+                up[0].v.still = peek >> 16;
                 fresh = 0; peek = NONE;
                 peek_until = now() + 1300;
             } else { if (ok) library_done(&c); if (now() > peek_until) peek = NONE; }
@@ -410,7 +412,7 @@ int main(int argc, char **argv) {
                     paint(first, second, in, pic, n, clear);
                     if (dry && second != NONE && CLEAR(first) == CLEAR(second) && !alike(first, second)) fprintf(stderr, "FAIL: the picture on screen and the next one differ\n");
                     double took = display_next_refresh(&d, now()) - struck;
-                    if (took > 25 && ++slow <= 40) fprintf(stderr, "slow hit %d, note %d: %.1f ms. Opened after %.1f, %d drawn in %.1f, first picture %s\n", hits, fresh->v.note, took, opened - struck, n, paint_ms, fresh->v.cue.head[0] ? "kept ready" : "not kept yet");
+                    if (took > 25 && ++slow <= 40) fprintf(stderr, "slow hit %d, note %d video %d: %.1f ms. Opened after %.1f, %d drawn in %.1f, first picture %s\n", hits, TUBE_NOTE(fresh->v.note), TUBE_TAKE(fresh->v.note) + 1, took, opened - struck, n, paint_ms, fresh->v.cue.head[0] ? "kept ready" : "not kept yet");
                     if (nlat[0] < KEEP_LAT) lat[0][nlat[0]++] = took;
                     if (dry) save(front != NONE ? front : coming, hits, fresh->v.note);
                     tube_set(&l->last_us, (uint32_t)(took * 1e3));

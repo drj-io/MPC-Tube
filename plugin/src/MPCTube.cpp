@@ -42,6 +42,10 @@ enum
     kLayer, kGroup, kAmount, kSoft, kKey, kBehind,   // more settings of the selected pad, on the LAYER page
     kStep0,                                // a step down and a step up for each of the first four
     kStepEnd = kStep0 + 7,
+    kTake,                                 // which of the pad's videos PLAY, LOOK and LAYER change
+    kPutAs,                                // on the VIDEOS page: which of a pad's videos the next one becomes
+    kHits,                                 // which of its videos a hit plays: TUBE_MODE_...
+    kRemove,                               // takes the selected video off its pad
     kCount
 };
 constexpr int kEdits1 = kFit - kStart + 1, kEdits = kEdits1 + kBehind - kLayer + 1, kSliders1 = 6, kSliders = kSliders1 + 4;
@@ -126,9 +130,15 @@ public:
         hidden(mpc::choiceParam("key", "Key", { "Off", "Green", "Blue", "Black", "White" }, 0));
         hidden(mpc::choiceParam("behind", "Behind", { "Black", "White", "Pink", "MPC" }, 0));
         many(2 * (kSliders - kSliders1), "step", "Step ", button);
+        hidden(mpc::choiceParam("take", "Video Number", { "1", "2", "3", "4" }, 0));
+        hidden(mpc::choiceParam("putas", "Goes In As", { "1", "2", "3", "4" }, 0));
+        hidden(mpc::choiceParam("hits", "Each Hit", { "Cycle", "Velocity", "Random" }, 0));
+        hidden(button("remove", "Remove Video"));
         for (tube_pad& p : pads_) p = {};
         for (uint32_t& i : infoSeen_) i = 0;
         for (auto& c : cards_) c.store(-1, std::memory_order_relaxed);
+        for (auto& c : counts_) c.store(0, std::memory_order_relaxed);
+        rewind();
     }
 
     void prepare(double sampleRate, int) override
@@ -147,6 +157,7 @@ public:
 
         // STOP always gives the MPC's screen back.
         if (wasPlaying_ && !ctx.transport.playing) stage_.clear();
+        if (wasPlaying_ != ctx.transport.playing) rewind();   // so a sequence plays the same videos every time
         // With nothing running there's no such change to see. But a Live II was seen restarting its plugins on every STOP,
         // and a second STOP sends the song back to the start.
         const bool fresh = fresh_.exchange(false, std::memory_order_acq_rel);
@@ -163,9 +174,12 @@ public:
         if (publish_) publishAll();
         followStage();
         readButtons();
+        const bool listen = stage_.listening();
+        if (listen && (heardFrames_ += ctx.numFrames) >= rate_ / 10) { heardFrames_ = 0; heard_ = 0; }
         for (int i = 0; i < ctx.numMidiEvents; ++i)
         {
-            if (ctx.midi[i].isNoteOn()) noteOn(ctx.midi[i].note());
+            if (listen && heard_ < 16) { ++heard_; stage_.heard(ctx.midi[i].data); }   // 16 in a tenth of a second at most, so hits always get through
+            if (ctx.midi[i].isNoteOn()) noteOn(ctx.midi[i].note(), ctx.midi[i].velocity());
             else if (ctx.midi[i].isAllNotesOff()) { if (!ctx.transport.playing) stage_.clear(1); }
             else if (ctx.midi[i].isNoteOff()) { if (has(ctx.midi[i].note())) stage_.off(ctx.midi[i].note()); }
         }
@@ -177,23 +191,27 @@ public:
     }
 
     // ----- the project ----------------------------------------------------------------------
-    // "TUBE", version, folder, then for each pad: note, size of `how`, `how`, path. Last, the selected pad's note plus 1, and pad A1's note. Sizes in front, so a later version can
+    // "TUBE", version, folder, then for each pad: note, size of `how`, `how`, path. Then the selected pad's note plus 1, and pad A1's note.
+    // Since 0.5 also the videos after the first on each pad: how many, then for each its number (1 to 3) and the same as above. Sizes in front, so a later version can
     // add settings and an older one can still read the rest.
     void saveExtraState(std::vector<uint8_t>& out) override
     {
         tube_pad pad = {};
         std::vector<uint8_t> pads;
         char folder[TUBE_PATH];
-        uint32_t n = 0;
+        uint32_t n = 0, more = 0;
+        size_t others = 0;
         // A project that was just loaded may not have reached the audio thread yet: save that one
         const bool waiting = stagedSeq_.load(std::memory_order_acquire) != takenSeq_.load(std::memory_order_acquire);
         copyOut(folder, waiting ? staged_->folder : folder_, sizeof folder, waiting);
-        for (int note = 0; note < TUBE_NOTES; ++note)
+        for (int slot = 0; slot < TUBE_SLOTS; ++slot)
         {
-            copyOut(&pad, waiting ? &staged_->pads[note] : &pads_[note], sizeof pad, waiting);
+            if (slot == TUBE_NOTES) others = pads.size();
+            copyOut(&pad, waiting ? &staged_->pads[slot] : &pads_[slot], sizeof pad, waiting);
             if (!pad.path[0]) continue;
-            ++n;
-            pads.push_back((uint8_t)note);
+            ++(slot < TUBE_NOTES ? n : more);
+            if (slot >= TUBE_NOTES) pads.push_back((uint8_t)TUBE_TAKE(slot));
+            pads.push_back((uint8_t)TUBE_NOTE(slot));
             put16(pads, sizeof pad.how);
             const uint8_t* h = reinterpret_cast<const uint8_t*>(&pad.how);
             pads.insert(pads.end(), h, h + sizeof pad.how);
@@ -204,10 +222,13 @@ public:
         put16(out, 2);
         putText(out, folder);
         put16(out, n);
-        out.insert(out.end(), pads.begin(), pads.end());
-        const int chosen = waiting ? staged_->selected : selectedShown_.load(std::memory_order_relaxed);
+        out.insert(out.end(), pads.begin(), pads.begin() + (long)others);
+        int chosen = waiting ? staged_->selected : selectedShown_.load(std::memory_order_relaxed);
+        if (chosen >= 0) chosen = TUBE_NOTE(chosen);
         out.push_back((uint8_t)(chosen >= -1 ? chosen + 1 : 255));   // 255: we don't know
         out.push_back((uint8_t)(waiting ? staged_->first : a01_.load(std::memory_order_relaxed)));
+        put16(out, more);
+        out.insert(out.end(), pads.begin() + (long)others, pads.end());
     }
 
     void loadExtraState(const uint8_t* d, size_t size) override
@@ -223,19 +244,19 @@ public:
         std::unique_ptr<Project> p(new Project());
         uint32_t version = 0, n = 0;
         if (size < 4 || std::memcmp(d, "TUBE", 4) != 0 || !get16(version) || !getText(p->folder) || !get16(n)) return;
-        for (uint32_t i = 0; i < n; ++i)
-        {
+        auto getPad = [&](int take) {
             uint32_t howSize = 0;
-            if (at >= size) return;
-            const int note = d[at++] & 127;
-            tube_pad& pad = p->pads[note];
+            if (at >= size) return false;
+            tube_pad& pad = p->pads[take * TUBE_NOTES + (d[at++] & 127)];
             pad.how = tube_how_plain();
-            if (!get16(howSize) || at + howSize > size) return;
+            if (!get16(howSize) || at + howSize > size) return false;
             std::memcpy(&pad.how, d + at, std::min<size_t>(howSize, sizeof pad.how));
             at += howSize;
-            if (!getText(pad.path)) return;
+            if (!getText(pad.path)) return false;
             if (isDemo(pad) && pad.how.scene == 0) pad.how.scene = (uint8_t)(1 + (pad.how.in_ms / kSceneMs) % kScenes);   // before 0.3 the start said which scene it was
-        }
+            return true;
+        };
+        for (uint32_t i = 0; i < n; ++i) if (!getPad(0)) return;
         if (at < size && d[at] <= TUBE_NOTES) p->selected = (int)d[at] - 1;
         if (at + 1 < size) p->first = d[at + 1] & 127;
         if (version == 1 && at < size)   // 0.3.1 and 0.3.2 had A01 an octave above the drum pads: keep the page, bring the notes down
@@ -248,6 +269,18 @@ public:
                 std::rotate(p->pads, p->pads + 12, p->pads + TUBE_NOTES);
                 if (p->selected >= 12) p->selected -= 12;
             }
+        }
+        at += 2;
+        if (at < size)   // since 0.5: the other videos
+        {
+            if (!get16(n)) return;
+            for (uint32_t i = 0; i < n; ++i)
+            {
+                if (at >= size) return;
+                const int take = d[at++];
+                if (take < 1 || take >= TUBE_TAKES || !getPad(take)) return;
+            }
+            for (int slot = TUBE_NOTES; slot < TUBE_SLOTS; ++slot) if (!p->pads[slot - TUBE_NOTES].path[0]) p->pads[slot].path[0] = 0;   // no gaps
         }
         // The audio thread may still be copying the previous one. It never waits, so we do, for a block or two at most.
         for (int i = 0; i < 200 && taking_.load(std::memory_order_acquire); ++i) usleep(500);
@@ -291,13 +324,16 @@ public:
             const int note = cards_[(i - (more ? kCardMore0 : kCardNote0)) % kCards].load(std::memory_order_relaxed);
             if (!more && i < kCardName0) out = place(noteAt(getInt(kCardsPage) % kBanks, i - kCardNote0));
             else if (note <= kSpare) out = more ? copyState(stage_.demo(), "Hit a pad") : kSceneNames[kSpare - note];
-            else out = note < 0 ? std::string(" ") : more ? cardMore(note) : wrap(padName(note), false);
+            else out = note < 0 ? std::string(" ") : more ? cardMore(note, counts_[i - kCardMore0].load(std::memory_order_relaxed)) : wrap(padName(note), false);
             return true;
         }
         if (i == kTitle)
         {
             const int note = selectedShown_.load(std::memory_order_relaxed);
-            out = note < 0 ? "Hit a pad to change it" : place(note) + "  " + shorten(padName(note), 21);
+            const int videos = videos_.load(std::memory_order_relaxed);
+            if (note < 0) out = "Hit a pad to change it";
+            else if (videos < 2) out = place(note) + "  " + shorten(padName(note), 21);
+            else out = place(note).substr(0, 3) + " " + std::to_string(TUBE_TAKE(note) + 1) + "/" + std::to_string(videos) + "  " + shorten(padName(note), 21);
             return true;
         }
         if (i == kStart || i == kStop)
@@ -317,7 +353,8 @@ public:
     }
 
 private:
-    struct Project { char folder[TUBE_PATH]; tube_pad pads[TUBE_NOTES]; int selected /* -1 none, -2 the project doesn't say */, first /* pad A1's note */; Project() { std::memset(static_cast<void*>(this), 0, sizeof *this); selected = -2; first = kFirst; } };
+    int heard_ = 0, heardFrames_ = 0;   // MIDI messages passed to the log lately
+    struct Project { char folder[TUBE_PATH]; tube_pad pads[TUBE_SLOTS]; int selected /* -1 none, -2 the project doesn't say */, first /* pad A1's note */; Project() { std::memset(static_cast<void*>(this), 0, sizeof *this); selected = -2; first = kFirst; } };
 
     static mpc::PluginInfo makeInfo()
     {
@@ -325,7 +362,7 @@ private:
         i.name = "MPC Tube";
         i.vendor = "Slow Ops";
         i.uniqueId = MPC_FOURCC('S', 'M', 't', 'b');
-        i.version = 402;
+        i.version = 500;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -384,13 +421,57 @@ private:
             if (i > 100) usleep(100);
         }
     }
-    bool has(int note) const { return pads_[note].path[0] != 0; }
+    // A pad has up to four videos, each in a slot: the note, plus 128 for each video before it. There are never gaps, so a
+    // pad with a first video isn't empty, and a loop over TUBE_NOTES sees every pad.
+    bool has(int slot) const { return pads_[slot].path[0] != 0; }
+    int count(int note) const { int n = 0; while (n < TUBE_TAKES && has(note + n * TUBE_NOTES)) ++n; return n; }
+    int selectedNote() const { return selected_ < 0 ? -1 : TUBE_NOTE(selected_); }
+    void setMode(int note, int mode) { tube_pad p = pads_[note]; p.how.mode = (uint8_t)mode; setPad(note, p); }
+    void clearPad(int note)
+    {
+        const tube_pad none = {};
+        for (int slot = note + (TUBE_TAKES - 1) * TUBE_NOTES; slot >= 0; slot -= TUBE_NOTES) if (has(slot)) setPad(slot, none);
+    }
+    void removeVideo(int slot)   // the ones after it move up
+    {
+        const uint8_t mode = pads_[TUBE_NOTE(slot)].how.mode;
+        for (; slot < TUBE_SLOTS && has(slot); slot += TUBE_NOTES)
+        {
+            tube_pad next = {};
+            if (slot + TUBE_NOTES < TUBE_SLOTS) next = pads_[slot + TUBE_NOTES];
+            setPad(slot, next);
+        }
+        if (has(TUBE_NOTE(slot))) setMode(TUBE_NOTE(slot), mode);
+    }
+    // ----- which video a hit plays -------------------------------------------------------------
+    void rewind() { std::memset(next_, 0, sizeof next_); }   // Cycle starts at video 1 again
+    uint32_t dice() { dice_ ^= dice_ << 13; dice_ ^= dice_ >> 17; return dice_ ^= dice_ << 5; }
+    bool ready(int slot) const { const uint32_t s = stage_.info(slot) & 255u; return s == TUBE_PAD_READY || s == TUBE_PAD_NONE || s == TUBE_PAD_LOOKING; }
+    int choose(int note, int velocity)   // a slot, or -1 if none of them can play yet
+    {
+        int can[TUBE_TAKES], n = 0;
+        for (int slot = note; slot < TUBE_SLOTS && has(slot); slot += TUBE_NOTES) if (ready(slot)) can[n++] = slot;
+        if (n < 2) return n ? can[0] : -1;
+        int i = 0;
+        switch (pads_[note].how.mode)
+        {
+            case TUBE_MODE_VELOCITY: i = std::min(n - 1, std::max(0, velocity - 1) * n / 127); break;
+            case TUBE_MODE_RANDOM:
+                i = (int)(dice() % (unsigned)n);
+                if (n > 2 && can[i] == last_[note]) i = (i + 1 + (int)(dice() % (unsigned)(n - 1))) % n;   // not twice in a row. With two that would just be taking turns
+                break;
+            default: i = next_[note] % n; next_[note] = (uint8_t)((i + 1) % n);
+        }
+        last_[note] = (int16_t)can[i];
+        return can[i];
+    }
     static bool isDemo(const tube_pad& p) { return std::strncmp(p.path, TUBE_DEMO, sizeof TUBE_DEMO - 1) == 0; }
-    void setPad(int note, const tube_pad& p)
+    void setPad(int note, const tube_pad& p)   // note: or any other slot
     {
         settled_ = true;
         change(&pads_[note], &p, sizeof p);
         stage_.pad(note, p);
+        sent_[note] = has(note);
         relist_ = true;
     }
     static int sceneOf(const tube_pad& p) { return p.how.scene ? (p.how.scene - 1) % kScenes : (int)(p.how.in_ms / kSceneMs) % kScenes; }
@@ -407,7 +488,9 @@ private:
     void publishAll()
     {
         publish_ = false;
-        for (int n = 0; n < TUBE_NOTES; ++n) stage_.pad(n, pads_[n]);
+        for (int n = 0; n < TUBE_SLOTS; ++n)   // most pads have one video: don't write the empty places over and over
+            if (n < TUBE_NOTES || has(n) || sent_[n]) stage_.pad(n, pads_[n]);
+        for (int n = 0; n < TUBE_SLOTS; ++n) sent_[n] = has(n);
         stage_.folder(folder_);
     }
 
@@ -426,6 +509,7 @@ private:
                 takenSeq_.store(s, std::memory_order_release);
                 publish_ = relist_ = settled_ = true;
                 selected_ = staged_->selected;
+                rewind(); putAs_ = 0;
                 want_ = -1; sayFrames_ = 0;   // whatever was tapped belonged to the other project
                 a01_.store(staged_->first, std::memory_order_relaxed);
             }
@@ -454,7 +538,7 @@ private:
         relist_ = true;
         showCards();
         const int there = lit < 0 ? -1 : cards_[lit].load(std::memory_order_relaxed);
-        if (there >= 0 && selected_ == -2) selected_ = there;   // from before 0.3
+        if (there >= 0 && selected_ == -2) selected_ = TUBE_NOTE(there);   // from before 0.3
         else if (there <= kSpare) want_ = kSpare - there;
         if (selected_ < 0 || !has(selected_)) selected_ = -1;
         for (int i = 0; i < kCards; ++i) put(kCard0 + i, lamp(i));
@@ -462,6 +546,7 @@ private:
         put(kShow0, modeShown_ == TUBE_VIDEO_FULL); put(kShow0 + 1, modeShown_ == TUBE_VIDEO_PREVIEW); put(kShow0 + 2, modeShown_ == TUBE_VIDEO_OFF);
         for (int i = kNudge0; i <= kSetA1; ++i) put(i, 0);
         for (int i = kStep0; i <= kStepEnd; ++i) put(i, 0);
+        put(kRemove, 0); put(kPutAs, putAs_);
         touchSeen_ = touches_.load(std::memory_order_relaxed); touching_ = false;
         for (int i = 0; i < kEdits; ++i) editSeen_[i] = get(editAt(i));
         showSelected();
@@ -555,7 +640,7 @@ private:
             if (tapped(kCard0 + i, lamp(i)))
             {
                 const int note = cards_[i].load(std::memory_order_relaxed);
-                if (note >= 0) { want_ = -1; select(note == selected_ ? -1 : note); }
+                if (note >= 0) { want_ = -1; select(note == selectedNote() ? -1 : sameTake(note)); }
                 else if (note <= kSpare)   // choose which built-in scene the next pad gets
                 {
                     want_ = want_ == kSpare - note ? -1 : kSpare - note;
@@ -576,22 +661,56 @@ private:
             else if (settingA1()) sayFrames_ = 0;
             else { say(kHitA1); sayFrames_ = rate_ * 30; }
         }
-        const tube_pad none = {};
         if (tapped(kClear))
         {
-            if (selected_ >= 0 && has(selected_)) { setPad(selected_, none); say(kCleared); select(-1); }
+            if (selected_ >= 0 && has(selected_)) { clearPad(selectedNote()); say(kCleared); select(-1); }
             else say(kPickOne);
         }
         if (tapped(kForget) && used_ > 0)
         {
             if (said_ != kSure || sayFrames_ <= 0) { say(kSure); return; }
             sayFrames_ = 0;
-            for (int n = 0; n < TUBE_NOTES; ++n) if (has(n)) setPad(n, none);
+            for (int n = 0; n < TUBE_NOTES; ++n) clearPad(n);
             if (pick_[0]) stage_.tap(TUBE_UNPICK);
             want_ = -1;
             select(-1);
         }
+        readTakes();
     }
+    void readTakes()   // the four numbers, what a hit plays, and Remove
+    {
+        const bool some = selected_ >= 0 && has(selected_);
+        const int note = selectedNote();
+        if (getInt(kPutAs) != putAs_) { putAs_ = getInt(kPutAs); if (putAs_ > 0) say(kGoesInAs); }
+        const int take = getInt(kTake), mode = getInt(kHits);
+        if (take != takeShown_)
+        {
+            if (!some) say(kPickFirst);
+            else if (!has(note + take * TUBE_NOTES)) say(kAddIt);
+            else { select(note + take * TUBE_NOTES); stage_.tap(TUBE_PEEK, selected_ | TUBE_STILL_MIDDLE << 16); }
+            showTake();
+        }
+        if (mode != modeOf(note))
+        {
+            if (some) setMode(note, mode); else say(kPickFirst);
+            showTake();
+        }
+        if (tapped(kRemove))
+        {
+            if (!some) say(kPickFirst);
+            else
+            {
+                const int slot = selected_;
+                removeVideo(slot);
+                selected_ = has(slot) ? slot : has(note) ? slot - TUBE_NOTES : -1;
+                next_[note] = 0;
+                say(kRemoved);
+                showSelected();
+            }
+        }
+    }
+    int modeOf(int note) const { return note >= 0 && has(note) ? std::min<int>(pads_[note].how.mode, TUBE_MODE_RANDOM) : 0; }
+    void showTake() { takeShown_ = selected_ < 0 ? 0 : TUBE_TAKE(selected_); put(kTake, takeShown_); put(kHits, modeOf(selectedNote())); }
 
     // ----- the PLAY and LOOK pages: settings of the selected pad ---------------------------------
     // The controls belong to the finger while they move. We only write them when another pad is selected, or a moment after.
@@ -672,10 +791,10 @@ private:
     }
     static void takeSettings(tube_how& to, const tube_how& from, bool range)   // everything but which built-in scene it is
     {
-        const uint8_t scene = to.scene;
+        const uint8_t scene = to.scene, mode = to.mode;
         const uint32_t in = to.in_ms, out = to.out_ms;
         to = from;
-        to.scene = scene;
+        to.scene = scene; to.mode = mode;
         if (!range) { to.in_ms = in; to.out_ms = out; }
     }
     void readEdits(int frames)
@@ -745,7 +864,7 @@ private:
         if (changed)
         {
             setHow(how);
-            if (still != TUBE_STILL_NO) stage_.tap(TUBE_PEEK, selected_ | still << 8);
+            if (still != TUBE_STILL_NO) stage_.tap(TUBE_PEEK, selected_ | still << 16);
             editing_ = true; editIdle_ = 0;
         }
         if (buttons || (editing_ && (editIdle_ += frames) > rate_ * 3 / 10)) { editing_ = false; showEdits(); }   // where it really ended up
@@ -760,7 +879,7 @@ private:
     }
 
     bool settingA1() const { return said_ == kHitA1 && sayFrames_ > 0; }
-    void noteOn(int note)
+    void noteOn(int note, int velocity = 100)
     {
         if (settingA1() && !wasPlaying_)
         {
@@ -768,11 +887,12 @@ private:
             const int by = (note - a01_.load(std::memory_order_relaxed) + TUBE_NOTES) % TUBE_NOTES;
             if (by)
             {
-                for (int n = 0; n < TUBE_NOTES; ++n) moved_[(n + by) % TUBE_NOTES] = pads_[n];
+                for (int n = 0; n < TUBE_SLOTS; ++n) moved_[n - TUBE_NOTE(n) + (n + by) % TUBE_NOTES] = pads_[n];
                 stage_.clear();
                 change(pads_, moved_, sizeof pads_);
                 a01_.store(note, std::memory_order_relaxed);
-                if (selected_ >= 0) selected_ = (selected_ + by) % TUBE_NOTES;
+                if (selected_ >= 0) selected_ = selected_ - TUBE_NOTE(selected_) + (selected_ + by) % TUBE_NOTES;
+                rewind();
                 settled_ = true;
                 publishAll();
             }
@@ -784,17 +904,19 @@ private:
         }
         // Putting a video on pads. A pad that already has it plays it, and while a sequence plays nothing gets replaced:
         // those notes may not come from your fingers.
-        if (pick_[0] && std::strcmp(pads_[note].path, pick_) != 0 && !(wasPlaying_ && has(note)))
+        const int slot = note + putAs_ * TUBE_NOTES;
+        if (pick_[0] && std::strcmp(pads_[slot].path, pick_) != 0 && !(wasPlaying_ && has(slot)))
         {
             pickLeft_ = rate_ * 4;
-            tube_pad p = pads_[note];
-            if (!has(note)) p.how = tube_how_plain();
+            saidNote_.store(note, std::memory_order_relaxed);
+            if (count(note) < putAs_) { saidTake_.store(count(note) + 1, std::memory_order_relaxed); say(kFirstThis); return; }   // no gaps
+            tube_pad p = pads_[slot];
+            if (!has(slot)) p.how = tube_how_plain();
             p.how.in_ms = p.how.out_ms = 0;   // another video: its own start and end, same look
             p.how.scene = 0;
             std::memcpy(p.path, pick_, sizeof p.path);
-            setPad(note, p);
-            select(note);
-            saidNote_.store(note, std::memory_order_relaxed);
+            setPad(slot, p);
+            select(slot);
             say(kPutOn);
             return;
         }
@@ -812,10 +934,10 @@ private:
             sayFrames_ = 0;
         }
         want_ = -1;
-        if (!wasPlaying_ || selected_ < 0) select(note);   // a running sequence doesn't take the page away from you
+        if (!wasPlaying_ || selected_ < 0) select(sameTake(note));   // a running sequence doesn't take the page away from you
         if (!getBool(kVideo)) return;
-        const uint32_t state = stage_.info(note) & 255u;
-        if (state == TUBE_PAD_READY || state == TUBE_PAD_NONE || state == TUBE_PAD_LOOKING) stage_.hit(note, !wasPlaying_);
+        const int play = choose(note, velocity);
+        if (play >= 0) stage_.hit(play, !wasPlaying_ && count(note) == 1);   // with more videos, a second hit is for the next one
         else say(kNotYet);
     }
     unsigned spareScenes() const   // a brand new MPC Tube gives its four built-in scenes to the first four notes. A bit for each one left
@@ -836,6 +958,7 @@ private:
     int padOf(int note) const { return (note - a01_.load(std::memory_order_relaxed) + TUBE_NOTES) % TUBE_NOTES; }   // 0 is A01, 127 is H16
     std::string place(int note) const   // "A01 C2"
     {
+        note = TUBE_NOTE(note);
         char b[16];
         std::snprintf(b, sizeof b, "%c%02d ", 'A' + padOf(note) / kCards, padOf(note) % kCards + 1);
         return b + noteName(note);
@@ -850,10 +973,11 @@ private:
         want_ = -1; sayFrames_ = 0;
         select(note);
     }
-    bool lamp(int card) const { const int n = cards_[card].load(std::memory_order_relaxed); return n >= 0 ? n == selected_ : n <= kSpare && kSpare - n == want_; }
-    void select(int note)
+    bool lamp(int card) const { const int n = cards_[card].load(std::memory_order_relaxed); return n >= 0 ? n == selectedNote() : n <= kSpare && kSpare - n == want_; }
+    int sameTake(int note) const { const int slot = note + takeShown_ * TUBE_NOTES; return has(slot) ? slot : note; }   // stay on video 2 when another pad has one too
+    void select(int note)   // a slot, or -1
     {
-        if (note >= 0) turnTo(note);
+        if (note >= 0) turnTo(TUBE_NOTE(note));
         if (note == selected_) return;
         selected_ = note;
         for (int i = 0; i < kCards; ++i) put(kCard0 + i, lamp(i));
@@ -863,6 +987,8 @@ private:
     {
         editing_ = false;
         selectedShown_.store(selected_ >= 0 && has(selected_) ? selected_ : -1, std::memory_order_relaxed);
+        videos_.store(selected_ < 0 ? 0 : count(selectedNote()), std::memory_order_relaxed);
+        showTake();
         showEdits();
         nudge(kTitle); redraw(kStart); redraw(kStop);
     }
@@ -886,6 +1012,7 @@ private:
             for (int i = 0; i < kCards; ++i)
             {
                 cards_[i].store(list[i], std::memory_order_relaxed);
+                counts_[i].store(list[i] < 0 ? 0 : count(list[i]), std::memory_order_relaxed);
                 nudge(kCardNote0 + i); nudge(kCardName0 + i); nudge(kCardMore0 + i);
                 put(kCard0 + i, lamp(i));
             }
@@ -894,7 +1021,7 @@ private:
         for (int i = 0; i < kCards; ++i)
         {
             const int n = cards_[i].load(std::memory_order_relaxed);
-            const uint32_t v = n <= kSpare ? stage_.demo() : n < 0 ? 0u : stage_.info(n);
+            const uint32_t v = n <= kSpare ? stage_.demo() : n < 0 ? 0u : padInfo(n);
             if (v != infoSeen_[i]) { infoSeen_[i] = v; nudge(kCardMore0 + i); }
             if ((v & 255u) == TUBE_PAD_COPYING && n >= 0) copying = (int)(v >> 8);
         }
@@ -912,7 +1039,18 @@ private:
         static const char* const names[12] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
         return names[n % 12] + std::to_string(n / 12 - 2);
     }
-    std::string cardMore(int note) const { return copyState(stage_.info(note), wrap(padName(note), true)); }
+    uint32_t padInfo(int note) const   // how a pad's copies are doing: the one that still needs the longest, or has a problem
+    {
+        uint32_t worst = stage_.info(note);
+        for (int slot = note + TUBE_NOTES; slot < TUBE_SLOTS; slot += TUBE_NOTES)
+        {
+            static const uint8_t rank[8] = { 0, 1, 6, 7, 0, 5, 4, 3 };   // TUBE_PAD_NONE, LOOKING, QUEUED, COPYING, READY, MISSING, FAILED, FULL
+            const uint32_t v = stage_.info(slot);
+            if (rank[v & 7u] > rank[worst & 7u]) worst = v;
+        }
+        return worst;
+    }
+    std::string cardMore(int note, int videos) const { return copyState(padInfo(note), videos > 1 ? std::to_string(videos) + " videos" : wrap(padName(note), true)); }
     static std::string copyState(uint32_t v, const std::string& otherwise)   // about 12 characters fit
     {
         switch (v & 255u)
@@ -954,7 +1092,7 @@ private:
     }
 
     // ----- the status line. A code goes to formatValue, and nudging the parameter makes the MPC read the words again
-    enum { kArmed = 100, kOff, kPutOn, kNothing, kNotYet, kCleared, kPickOne, kNoPads, kScenesSoon, kSure, kSceneFor, kCopying, kCopied, kPasted, kCopyFirst, kPickFirst, kSureReset, kHitA1, kA1Set, kStopFirst };
+    enum { kArmed = 100, kOff, kPutOn, kNothing, kNotYet, kCleared, kPickOne, kNoPads, kScenesSoon, kSure, kSceneFor, kCopying, kCopied, kPasted, kCopyFirst, kPickFirst, kSureReset, kHitA1, kA1Set, kStopFirst, kGoesInAs, kAddIt, kFirstThis, kRemoved };
     void say(int what) { said_ = what; sayFrames_ = rate_ * 5 / 2; ++saidCount_; }
     void showStatus(int frames)
     {
@@ -989,6 +1127,10 @@ private:
         {
             case kArmed:                   return "Now hit the pads to put it on";
             case kPutOn:                   return "It's on " + place(saidNote_.load(std::memory_order_relaxed)).substr(0, 3) + ". Hit more pads";
+            case kGoesInAs:                return "Goes in as video " + std::to_string(getInt(kPutAs) + 1);
+            case kAddIt:                   return "Add it on the VIDEOS page";
+            case kFirstThis:               return place(saidNote_.load(std::memory_order_relaxed)).substr(0, 3) + " needs a video " + std::to_string(saidTake_.load(std::memory_order_relaxed)) + " first";
+            case kRemoved:                 return "Video removed";
             case kNothing:                 return "Nothing on that pad yet";
             case kNotYet:                  return "Not ready yet. See PADS";
             case kCleared:                 return "Pad cleared";
@@ -998,7 +1140,7 @@ private:
             case kPasted:                  return "Pasted";
             case kCopyFirst:               return "Copy a pad's settings first";
             case kPickFirst:               return "Hit a pad first";
-            case kSureReset:               return "Tap again to reset this pad";
+            case kSureReset:               return "Tap again to reset it";
             case kSceneFor:                return "Now hit the pad for it";
             case kHitA1:                   return "Now hit pad A1";
             case kA1Set:                   return "Lined up. A1 is " + noteName(saidNote_.load(std::memory_order_relaxed));
@@ -1024,7 +1166,7 @@ private:
     StageLink stage_;
     // audio thread, copied out by the UI thread (seq_)
     uint32_t seq_ = 0;
-    tube_pad pads_[TUBE_NOTES];
+    tube_pad pads_[TUBE_SLOTS];
     char folder_[TUBE_PATH] = {};
     // a loaded project on its way to the audio thread
     std::unique_ptr<Project> staged_;
@@ -1034,7 +1176,12 @@ private:
     bool settled_ = false;   // we have pads of our own: version 0.1's notes no longer count
     bool told_ = false, publish_ = false, relist_ = true, wasPlaying_ = false, statusSent_ = false;
     std::atomic<int> a01_{kFirst};   // the note pad A1 plays
-    tube_pad moved_[TUBE_NOTES];     // room for Set A1 to move the pads
+    tube_pad moved_[TUBE_SLOTS];     // room for Set A1 to move the pads
+    bool sent_[TUBE_SLOTS] = {};     // slots the stage knows something about
+    uint8_t next_[TUBE_NOTES];       // Cycle: the next video
+    int16_t last_[TUBE_NOTES] = {};  // Random: the slot that played last
+    uint32_t dice_ = 0x54554245;
+    int takeShown_ = 0, putAs_ = 0;
     double beat_ = 0;   // where the song was, in quarter notes
     int rate_ = 44100, selected_ = -1, picked_ = -1, cardsAt_ = 0 /* the bank on the page */, used_ = 0;
     int said_ = 0, sayFrames_ = 0, saidCount_ = 0, saidShown_ = 0, sinceInfo_ = 0;
@@ -1058,7 +1205,7 @@ private:
     char pick_[TUBE_PATH] = {}, incoming_[TUBE_PATH] = {};
     tube_row rows_[TUBE_ROWS] = {};
     // written by the audio thread, read for the words
-    std::atomic<int> cards_[kCards];
+    std::atomic<int> cards_[kCards], counts_[kCards], videos_{0}, saidTake_{1};
     std::atomic<int> selectedShown_{-1}, copying_{-1},  saidNote_{0}, statusShown_{0}, infoShown_{0};
 };
 

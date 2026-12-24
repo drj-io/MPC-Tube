@@ -29,6 +29,6 @@ struct library_setup {
 int library_open(const struct library_setup *s);
 void library_event(const struct tube_event *e);   /* a tap on the VIDEOS page */
 void library_playing(int yes);                    /* copying pauses while a video plays */
-int library_cue(int note, struct cue *c);         /* 0 if it can be played. c->seq is set either way */
+int library_cue(int slot, struct cue *c);         /* 0 if it can be played. c->seq is set either way */
 void library_done(struct cue *c);
 long library_free_mb(void);

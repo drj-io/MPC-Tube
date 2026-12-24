@@ -1,5 +1,5 @@
 // Plays the real plugin like the MPC would, with the real stage program on a pretend screen. Run it with test.sh.
-//   pads_test PLUGIN.dylib scenes|folders|looks|layers|old
+//   pads_test PLUGIN.dylib scenes|folders|looks|layers|takes|old
 #include "mpc_plugin.h"
 #include "tube_link.h"
 #include <chrono>
@@ -25,12 +25,13 @@ enum { Video = 1, After = 2, Note = 3, Forget = 11, Status = 12, Info = 13, Row 
        Browsing = 48, Change = 49, Up = 50, Use = 51, Prev = 52, Next = 53, Card = 54, CardNote = 70, CardName = 86, CardsPage = 102, CardsPrev = 103, CardsNext = 104, Clear = 105,
        Preview = 106, ShowFull = 107, ShowPreview = 108, ShowOff = 109, Scroll = 110, Scrolls = 111, CardMore = 112,
        TouchY = 129, Title = 130, Start = 131, Stop = 132, Speed = 133, Color = 134, Dark = 135, Zoom = 136, PosX = 137, PosY = 138, Style = 139, Reverse = 140,
-       FlipX = 141, FlipY = 142, Invert = 143, Fit = 144, Nudge = 145, Copy = 157, Paste = 158, Reset = 159, Center = 160, SetA1 = 161, Layer = 162, Group = 163, Amount = 164, Soft = 165, Key = 166, Behind = 167, Step = 168 };
+       FlipX = 141, FlipY = 142, Invert = 143, Fit = 144, Nudge = 145, Copy = 157, Paste = 158, Reset = 159, Center = 160, SetA1 = 161, Layer = 162, Group = 163, Amount = 164, Soft = 165, Key = 166, Behind = 167, Step = 168, Take = 176, PutAs = 177, Hits = 178, Remove = 179 };
 enum { Dim = 1, Folder = 2, Film = 3, UpRow = 4 };
 
 struct Mpc
 {
     AEffect* e;
+    int velocity = 100;
     double worst = 0, work = 0;   // the slowest block: by the clock, and the plugin's own work without waiting for a busy Mac
     static double cpu() { timespec t; clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t); return t.tv_sec * 1e6 + t.tv_nsec / 1e3; }
     explicit Mpc(void* lib)
@@ -54,7 +55,7 @@ struct Mpc
         if (note >= 0)
         {
             VstMidiEvent m{}; m.type = kVstMidiType; m.byteSize = sizeof m;
-            m.midiData[0] = (char)(controller ? 0xB0 : off ? 0x80 : 0x90); m.midiData[1] = (char)note; m.midiData[2] = 100;
+            m.midiData[0] = (char)(controller ? 0xB0 : off ? 0x80 : 0x90); m.midiData[1] = (char)note; m.midiData[2] = (char)velocity;
             VstEvents ev{}; ev.numEvents = 1; ev.events[0] = (VstEvent*)&m;
             call(effProcessEvents, 0, &ev);
         }
@@ -123,7 +124,8 @@ static void scenes(void* lib, bool full)
             check(other.text(CardNote) == "A01 D4", "but never takes it from a sequence");
             Mpc third(lib);   // a project from 0.3.2
             third.run(30); third.block(48); third.run(20); third.block(50); third.run(60);
-            s = save(third); const std::string t(s.begin(), s.end()); s[t.rfind("TUBE") + 4] = 1; s.back() = 48;
+            s = save(third); const std::string t(s.begin(), s.end()); const size_t at = t.rfind("TUBE"); s[at + 4] = 1;
+            s.resize(s.size() - 2); s.back() = 48; s[at - 4] = (uint8_t)(s.size() - at); s[at - 3] = (uint8_t)((s.size() - at) >> 8);   // without the list of second videos, which came with 0.5
             load(again, s); again.run(60);
             check(again.text(CardsPage) == "Bank A" && cardName(again, "C1").rfind("Night Drive", 0) == 0 && cardName(again, "D1").rfind("Mirror Ball", 0) == 0 && again.get(Card + 2) == 1, "a project from version 0.3.2 comes down to the drum pads");
         }
@@ -353,7 +355,7 @@ static void looks(void* lib)
         // copy, paste, reset
         pad(37); m.tap(Copy); m.run(30); check(m.text(Status) == "Copied. Hit a pad, then Paste", "copies a pad's settings");
         pad(46); m.tap(Paste); m.run(60); check(m.get(FlipX) == 1 && cardName(m, "A#1") == "clip 1", "and pastes them on another");
-        m.tap(Reset); m.run(30); check(m.get(FlipX) == 1 && m.text(Status) == "Tap again to reset this pad", "Reset asks first");
+        m.tap(Reset); m.run(30); check(m.get(FlipX) == 1 && m.text(Status) == "Tap again to reset it", "Reset asks first");
         m.tap(Reset); m.run(60); check(m.get(FlipX) == 0, "and resets");
         m.run(1500);
 
@@ -463,6 +465,66 @@ static void layers(void* lib)   // two videos at once. test.sh compares the pict
     check(m.text(Group) == "1" && m.text(Layer) == "Auto" && std::lround(m.get(Key) * 4) == 1, "the project remembers");
 }
 
+static void takes(void* lib)   // several videos on one pad, and which one a hit plays
+{
+    std::vector<uint8_t> saved;
+    auto which = [](Mpc& m, int velocity = 100) {   // hit pad A1, and see which of its videos came up. The number in the picture's name is the slot
+        m.velocity = velocity; m.block(36); m.velocity = 100; m.run(110);
+        const std::string f = newest(); const size_t at = f.find("note-");
+        return at == std::string::npos ? 0 : (std::atoi(f.c_str() + at + 5) - 36) / 128 + 1;
+    };
+    auto stop = [](Mpc& m) { playing = true; m.run(10); playing = false; m.run(60); };
+    auto four = [&](Mpc& m, int velocity = 100) { std::string s; for (int i = 0; i < 8; ++i) s += (char)('0' + which(m, velocity)); return s; };
+    {
+        Mpc m(lib);
+        m.until("Ready. Hit a pad", 30000);
+        m.tap(Change); m.run(60); tapRow(m, "CARD"); tapRow(m, "Videos"); m.tap(Use); m.run(100);
+        wait(m, 3000, [&] { return m.kind(row(m, "clip 1")) == Film && m.kind(row(m, "clip 3")) == Film; });
+        tapRow(m, "clip 1"); m.set(PutAs, 1); m.run(30); check(m.text(Status) == "Goes in as video 4", "says where it goes");
+        m.block(36); m.run(30); check(m.text(Status) == "A01 needs a video 1 first" && card(m, "C1") < 0, "no gaps: the first video comes first");
+        m.set(PutAs, 0); m.run(30); m.block(36); m.block(37); m.run(60);
+        m.set(PutAs, 1 / 3.f); m.run(30); tapRow(m, "clip 1"); tapRow(m, "clip 2"); m.block(36); m.run(60);
+        check(m.text(Title) == "A01 2/2  clip 2" && std::lround(m.get(Take) * 3) == 1, "a second video");
+        m.set(PutAs, 2 / 3.f); m.run(30); tapRow(m, "clip 2"); tapRow(m, "clip 3"); m.block(36); m.run(60);
+        m.set(PutAs, 1); m.run(30); tapRow(m, "clip 3"); tapRow(m, "clip 4"); m.block(36); m.run(60); tapRow(m, "clip 4");
+        check(m.text(Title) == "A01 4/4  clip 4", "and four of them");
+        check(wait(m, 20000, [&] { return m.text(CardMore) == "4 videos"; }) && cardName(m, "C1") == "clip 1 4 videos", "the PADS page counts them");
+        m.run(300);
+        const std::string round = four(m); check(round == "12341234", ("Cycle takes turns: " + round).c_str());
+        which(m); stop(m); check(which(m) == 1, "and starts again after STOP"); stop(m);
+        m.set(Hits, .5f); m.run(60);
+        const int soft = which(m, 1), low = which(m, 40), high = which(m, 90), hard = which(m, 127); check(soft == 1 && low == 2 && high == 3 && hard == 4, "Velocity: the harder, the higher");
+        check(which(m, 127) == 4 && covered(), "the same one again plays, it doesn't stop"); stop(m);
+        m.set(Hits, 1); m.run(60);
+        std::string any; for (int i = 0; i < 4; ++i) any += four(m); stop(m);
+        bool twice = false; for (size_t i = 1; i < any.size(); ++i) twice |= any[i] == any[i - 1];
+        check(!twice && any.find('1') != any.npos && any.find('2') != any.npos && any.find('3') != any.npos && any.find('4') != any.npos, ("Random: all of them, never twice in a row: " + any).c_str());
+        m.run(100);
+        m.set(Take, 1 / 3.f); m.run(60); check(m.text(Title) == "A01 2/4  clip 2", "picking video 2");
+        m.set(Zoom, 1); m.run(400); check(m.text(Zoom) == "400%", "its own zoom");
+        m.set(Take, 0); m.run(60); check(m.text(Title) == "A01 1/4  clip 1" && m.text(Zoom) == "100%", "and not video 1's");
+        m.block(37); m.run(60); check(m.text(Title) == "A02 C#1  clip 1", "a pad with one video looks as it did"); m.set(Take, 1); m.run(60); check(m.text(Status) == "Add it on the VIDEOS page" && m.get(Take) == 0, "it has no video 4"); stop(m);
+        m.block(36); m.run(60); stop(m); m.set(Take, 1 / 3.f); m.run(60);
+        saved = save(m);
+        m.tap(Remove); m.run(60); check(m.text(Title) == "A01 2/3  clip 3" && m.text(Zoom) == "100%", "removing video 2 moves the others up");
+        check(std::lround(m.get(Hits) * 2) == 2, "and keeps the mode");
+        m.set(Take, 0); m.run(60); m.tap(Remove); m.run(60); check(m.text(Title) == "A01 1/2  clip 3" && std::lround(m.get(Hits) * 2) == 2, "removing the first one too");
+        m.tap(Remove); m.run(30); m.tap(Remove); m.run(60); check(m.text(Title) == "Hit a pad to change it" && card(m, "C1") < 0, "removing them all empties the pad");
+        std::printf("      slowest audio block %.0f us, of which %.0f its own work\n", m.worst, m.work);
+    }
+    Mpc m(lib);
+    check(load(m, saved), "saved and loaded"); m.run(100);
+    check(m.text(Title) == "A01 1/4  clip 1" && std::lround(m.get(Hits) * 2) == 2, "the project remembers the mode");
+    m.set(Take, 1 / 3.f); m.run(60); check(m.text(Title) == "A01 2/4  clip 2" && m.text(Zoom) == "400%", "and every video's settings");
+    m.until("Ready. Hit a pad", 10000); check(wait(m, 5000, [&] { return m.text(CardMore) == "4 videos"; }), "four again"); m.set(Hits, 0); m.run(1500);
+    const std::string round = four(m); check(round == "12341234", ("and they all play: " + round).c_str());
+    m.tap(Clear); m.run(60); check(card(m, "C1") < 0, "Clear pad takes them all");
+    std::vector<uint8_t> now = saved;
+    for (size_t cut = 0; cut < now.size(); cut += 11) { std::vector<uint8_t> part(now.begin(), now.begin() + (long)cut); load(m, part); }
+    m.run(50); check(true, "survives damaged projects");
+    std::printf("      slowest audio block %.0f us, of which %.0f its own work\n", m.worst, m.work);
+}
+
 static void put32(std::vector<uint8_t>& o, uint32_t v) { for (int i = 0; i < 4; ++i) o.push_back((uint8_t)(v >> (8 * i))); }
 static void old(void* lib)   // a project saved by version 0.1: parameters only
 {
@@ -494,7 +556,7 @@ int main(int argc, char** argv)
     void* lib = dlopen(argv[1], RTLD_NOW);
     if (!lib) { std::printf("%s\n", dlerror()); return 2; }
     const std::string part = argv[2];
-    if (part == "scenes") scenes(lib, true); else if (part == "folders") folders(lib); else if (part == "looks") looks(lib); else if (part == "layers") layers(lib); else if (part == "old") old(lib); else return 2;
+    if (part == "scenes") scenes(lib, true); else if (part == "folders") folders(lib); else if (part == "looks") looks(lib); else if (part == "layers") layers(lib); else if (part == "takes") takes(lib); else if (part == "old") old(lib); else return 2;
     std::printf(bad ? "%d FAILED\n" : "all good\n", bad);
     return bad != 0;
 }

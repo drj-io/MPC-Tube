@@ -65,8 +65,8 @@ struct reel {
     char copy[PATHS];
     double again;                 /* when to look for a missing file once more */
 };
-static struct reel *reels[TUBE_NOTES + 8];
-static struct { struct tube_pad pad; uint32_t seq; struct reel *reel; AVFrame *head[HEAD]; int tried; } slots[TUBE_NOTES];
+static struct reel *reels[TUBE_SLOTS + 8];
+static struct { struct tube_pad pad; uint32_t seq; struct reel *reel; AVFrame *head[HEAD]; int tried; } slots[TUBE_SLOTS];
 static int heads_mb;
 
 static void heads_drop(int n) {
@@ -106,7 +106,7 @@ static void range(const struct tube_how *h, const struct ready *r, uint32_t *in,
 static struct reel *demo;
 static void tell_pads(void) { /* mu held */
     if (demo) tube_set(&L->demo, (uint32_t)demo->state);
-    for (int n = 0; n < TUBE_NOTES; n++) {
+    for (int n = 0; n < TUBE_SLOTS; n++) {
         struct reel *r = slots[n].reel;
         uint32_t v = !r ? TUBE_PAD_NONE : (uint32_t)r->state | (uint32_t)(r->state == TUBE_PAD_COPYING ? r->percent : 0) << 8;
         if (r && r->state == TUBE_PAD_READY) {
@@ -121,7 +121,7 @@ static int same_start(const struct tube_how *a, const struct tube_how *b) {
 }
 static void take_pads(void) { /* what changed in the plugin */
     static struct tube_pad p; /* only this thread */
-    for (int n = 0; n < TUBE_NOTES; n++) {
+    for (int n = 0; n < TUBE_SLOTS; n++) {
         uint32_t seq;
         if (tube_get(&L->pads[n].seq) == slots[n].seq || !tube_read(&L->pads[n].seq, &p, &L->pads[n].pad, sizeof p, &seq)) continue;
         p.path[TUBE_PATH - 1] = 0;
@@ -134,7 +134,7 @@ static void take_pads(void) { /* what changed in the plugin */
     }
     pthread_mutex_lock(&mu);
     for (unsigned i = 0; i < sizeof reels / sizeof *reels; i++) if (reels[i]) reels[i]->wanted = reels[i]->always;
-    for (int n = 0; n < TUBE_NOTES; n++) if (slots[n].reel) slots[n].reel->wanted = 1;
+    for (int n = 0; n < TUBE_SLOTS; n++) if (slots[n].reel) slots[n].reel->wanted = 1;
     reel_sweep();
     tell_pads();
     pthread_mutex_unlock(&mu);
@@ -249,7 +249,7 @@ static void *shelf(void *x) {
             settle(r);
             pthread_mutex_lock(&mu); r->refs--; pthread_mutex_unlock(&mu);
         }
-        if (can) for (int n = 0; n < TUBE_NOTES; n++) first_pictures(&u, n);
+        if (can) for (int n = 0; n < TUBE_SLOTS; n++) first_pictures(&u, n);
         if (!tidy && tube_get(&L->demo) == TUBE_PAD_READY) { tidy = 1; drop_twins(); }
     }
     return 0;
@@ -341,7 +341,7 @@ static void *copier(void *x) {
 
 int library_cue(int note, struct cue *c) {
     memset(c, 0, sizeof *c);
-    if (note < 0 || note >= TUBE_NOTES) return -1;
+    if (note < 0 || note >= TUBE_SLOTS) return -1;
     pthread_mutex_lock(&mu);
     struct reel *r = slots[note].reel;
     const struct tube_how *h = &slots[note].pad.how;
@@ -664,7 +664,7 @@ int library_open(const struct library_setup *s) {
         if (is_copy(name)) unlink(path);
     }
     if (d) closedir(d);
-    for (int n = 0; n < TUBE_NOTES; n++) tube_set(&L->info[n], TUBE_PAD_NONE);
+    for (int n = 0; n < TUBE_SLOTS; n++) tube_set(&L->info[n], TUBE_PAD_NONE);
     demo = reel_for(TUBE_DEMO "neon-night.mp4");
     if (demo) demo->always = demo->wanted = 1;
     pthread_t t;

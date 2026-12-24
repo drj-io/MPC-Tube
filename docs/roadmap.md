@@ -46,7 +46,8 @@ Before each test: save the open project. These tests shouldn't restart the MPC a
 - The PADS page follows the MPC's pads, in banks A to H. **Set A1** lines it up. Works on the Live III
 - STOP with nothing running stops every video. Works on the Live III (2026-12-23)
 - Two videos at once, layers, chroma key, and **mute groups** as on the MPC's drum pads. Works on the Live III (2026-12-23). With small portrait clips, keyed and layered, 0.4.1 dropped about 5% of its frames there, because enlarging and keying were slow. 0.4.2 does both 2 to 3 times faster, and dropped 1 frame in 81 hits there
-- Velocity
+- Up to four videos on a pad, picked by **cycle, velocity or random**. Built and tested 2026-12-23, next is trying it on an MPC
+- Picking by where you hit the pad (X/Y). The MPC doesn't pass that on by itself: see [architecture](architecture.md)
 - Sets saved with the project
 
 **Pass:** build a 16-video set from scratch in under 10 minutes, reboot, and it all comes back.

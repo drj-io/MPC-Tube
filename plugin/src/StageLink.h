@@ -88,10 +88,12 @@ public:
         tube_set(&link_->pads_rev, link_->pads_rev + 1);
     }
     void folder(const char (&path)[TUBE_PATH]) { if (link_ != nullptr) tube_write(&link_->folder_seq, link_->folder, path, sizeof path); }
+    bool listening() const { return link_ != nullptr && tube_get(&link_->listen) != 0; }
+    void heard(const uint8_t* m) { send(TUBE_HEARD, m[0] << 16 | m[1] << 8 | m[2]); }
     bool linked() const { return link_ != nullptr; }
 
     // ----- any thread ---------------------------------------------------------------------
-    uint32_t info(int note) const { return link_ ? tube_get(&link_->info[note]) : 0u; }
+    uint32_t info(int slot) const { return link_ ? tube_get(&link_->info[slot]) : 0u; }
     uint32_t lengthMs(int note) const { return link_ && note >= 0 ? tube_get(&link_->length_ms[note]) : 0u; }   // 0: not known yet
     double frameMs(int note) const { return link_ && note >= 0 ? tube_get(&link_->frame_us[note]) / 1e3 : 0; }
     uint32_t demo() const { return link_ ? tube_get(&link_->demo) : 0u; }

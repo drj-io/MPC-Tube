@@ -109,6 +109,32 @@
     ]
    },
    {
+    "key": "Parameter 176",
+    "value": [
+     "1",
+     "2",
+     "3",
+     "4"
+    ]
+   },
+   {
+    "key": "Parameter 177",
+    "value": [
+     "1",
+     "2",
+     "3",
+     "4"
+    ]
+   },
+   {
+    "key": "Parameter 178",
+    "value": [
+     "Cycle",
+     "Velocity",
+     "Random"
+    ]
+   },
+   {
     "key": "Parameter 166",
     "value": [
      "Off",
@@ -5233,6 +5259,122 @@
        "version": 2,
        "componentData": {
         "version": 1,
+        "name": "videos_take0",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "videos_take0_on.png",
+         "offImage": "videos_take0_off.png",
+         "buttonId": 0,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 177",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "428 372 110 54"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "videos_take1",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "videos_take1_on.png",
+         "offImage": "videos_take1_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 177",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "428 434 110 54"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "videos_take2",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "videos_take2_on.png",
+         "offImage": "videos_take2_off.png",
+         "buttonId": 2,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 177",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "428 496 110 54"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "videos_take3",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "videos_take3_on.png",
+         "offImage": "videos_take3_off.png",
+         "buttonId": 3,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 177",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "428 558 110 54"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
         "name": "videos_change",
         "type": "Button",
         "data": {
@@ -6035,6 +6177,93 @@
        "version": 2,
        "componentData": {
         "version": 1,
+        "name": "play_hits0",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "play_hits0_on.png",
+         "offImage": "play_hits0_off.png",
+         "buttonId": 0,
+         "numButtonsInGroup": 3,
+         "handleName": "Parameter 178",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "650 538 193 72"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "play_hits1",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "play_hits1_on.png",
+         "offImage": "play_hits1_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 3,
+         "handleName": "Parameter 178",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "853 538 192 72"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "play_hits2",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "play_hits2_on.png",
+         "offImage": "play_hits2_off.png",
+         "buttonId": 2,
+         "numButtonsInGroup": 3,
+         "handleName": "Parameter 178",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "1055 538 193 72"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
         "name": "play_show0",
         "type": "Button",
         "data": {
@@ -6202,7 +6431,152 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "32 286 506 72"
+        "bounds": "32 286 248 72"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "play_remove",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "play_remove_on.png",
+         "offImage": "play_remove_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 179",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "290 286 248 72"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "play_take0",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "play_take0_on.png",
+         "offImage": "play_take0_off.png",
+         "buttonId": 0,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "428 372 110 54"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "play_take1",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "play_take1_on.png",
+         "offImage": "play_take1_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "428 434 110 54"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "play_take2",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "play_take2_on.png",
+         "offImage": "play_take2_off.png",
+         "buttonId": 2,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "428 496 110 54"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "play_take3",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "play_take3_on.png",
+         "offImage": "play_take3_off.png",
+         "buttonId": 3,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "428 558 110 54"
        }
       }
      ]
@@ -6995,7 +7369,152 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "32 286 506 72"
+        "bounds": "32 286 248 72"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "look_remove",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "look_remove_on.png",
+         "offImage": "look_remove_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 179",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "290 286 248 72"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "look_take0",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "look_take0_on.png",
+         "offImage": "look_take0_off.png",
+         "buttonId": 0,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "428 372 110 54"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "look_take1",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "look_take1_on.png",
+         "offImage": "look_take1_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "428 434 110 54"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "look_take2",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "look_take2_on.png",
+         "offImage": "look_take2_off.png",
+         "buttonId": 2,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "428 496 110 54"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "look_take3",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "look_take3_on.png",
+         "offImage": "look_take3_off.png",
+         "buttonId": 3,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "428 558 110 54"
        }
       },
       {
@@ -8054,7 +8573,152 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "32 286 506 72"
+        "bounds": "32 286 248 72"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "layer_remove",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "layer_remove_on.png",
+         "offImage": "layer_remove_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 179",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "290 286 248 72"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "layer_take0",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "layer_take0_on.png",
+         "offImage": "layer_take0_off.png",
+         "buttonId": 0,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "428 372 110 54"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "layer_take1",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "layer_take1_on.png",
+         "offImage": "layer_take1_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "428 434 110 54"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "layer_take2",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "layer_take2_on.png",
+         "offImage": "layer_take2_off.png",
+         "buttonId": 2,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "428 496 110 54"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "layer_take3",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "layer_take3_on.png",
+         "offImage": "layer_take3_off.png",
+         "buttonId": 3,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "428 558 110 54"
        }
       }
      ]

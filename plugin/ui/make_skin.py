@@ -149,7 +149,8 @@ onoff = [{'key': P(n), 'value': ['Off', 'On']} for n in ['Video', 'Browsing', 'S
 kinds = [{'key': P('Row Kind %d' % (i + 1)), 'value': ['Empty', 'Dim', 'Folder', 'Video', 'Up']} for i in range(r['count'])]
 page = {'version': 1, 'componentDefinitions': {'version': 2, 'importFiles': [], 'localComponentDefinitions': []},
         'replacementStrings': onoff + [{'key': P('Scene Ends'), 'value': ['MPC screen', 'Loop', 'Hold']}, {'key': P('Play Style'), 'value': ['One shot', 'Loop', 'Freeze', 'While held']},
-                                         {'key': P('Key'), 'value': ['Off', 'Green', 'Blue', 'Black', 'White']}, {'key': P('Behind'), 'value': ['Black', 'White', 'Pink', 'MPC']}] + kinds,
+                                         {'key': P('Video Number'), 'value': ['1', '2', '3', '4']}, {'key': P('Goes In As'), 'value': ['1', '2', '3', '4']},
+                                         {'key': P('Each Hit'), 'value': ['Cycle', 'Velocity', 'Random']}, {'key': P('Key'), 'value': ['Off', 'Green', 'Blue', 'Black', 'White']}, {'key': P('Behind'), 'value': ['Black', 'White', 'Pink', 'MPC']}] + kinds,
         'info': {'version': 1, 'type': 'CompleteDescription'}, 'tabs': [tab('PADS', 0, pads, 'pads.png'), tab('VIDEOS', 1, videos, 'videos.png'),
                                                                          tab('PLAY', 2, play, 'play.png'), tab('LOOK', 3, look, 'look.png'), tab('LAYER', 4, layer, 'layer.png')]}
 json.dump({'pageData': page}, open(os.path.join(OUT, 'TUI.json'), 'w'), indent=1)

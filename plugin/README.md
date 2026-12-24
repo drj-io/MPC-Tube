@@ -2,7 +2,7 @@
 
 An instrument for the MPC. Put it on a plugin track, hit a pad, and a video covers the screen. It makes no sound.
 
-**Status, 2026-12-23:** version 0.1, with four built-in scenes, runs on an MPC XL. Version 0.2.0 adds your own videos and is installed on an MPC Live III. Version 0.2.1 adds the corner preview and the new page layout, and runs there too. Version 0.2.2 shows the built-in scenes before the first hit, and plays real screen recordings there. Version 0.3.0 adds settings for each pad. It runs on the Live III, except that STOP with nothing running didn't clear the video. Version 0.3.1 fixed that, and works there. Version 0.3.3 lines the pad page up with a drum program's pads, and runs there too. Version 0.4.0 adds layers, mute groups and a chroma key. It runs on the Live III. Version 0.4.2 draws enlarged, keyed and layered videos 2 to 3 times faster on the Live III, where all 74 fast cuts in a test session were within 36 ms.
+**Status, 2026-12-23:** version 0.1, with four built-in scenes, runs on an MPC XL. Version 0.2.0 adds your own videos and is installed on an MPC Live III. Version 0.2.1 adds the corner preview and the new page layout, and runs there too. Version 0.2.2 shows the built-in scenes before the first hit, and plays real screen recordings there. Version 0.3.0 adds settings for each pad. It runs on the Live III, except that STOP with nothing running didn't clear the video. Version 0.3.1 fixed that, and works there. Version 0.3.3 lines the pad page up with a drum program's pads, and runs there too. Version 0.4.0 adds layers, mute groups and a chroma key. It runs on the Live III. Version 0.4.2 draws enlarged, keyed and layered videos 2 to 3 times faster on the Live III, where all 74 fast cuts in a test session were within 36 ms. Version 0.5.0 puts up to four videos on a pad. It passes its tests on a Mac, and is loaded on the Live III.
 
 ## Playing it
 
@@ -27,6 +27,21 @@ It plays MP4, MOV and M4V files with H.264, HEVC, ProRes or MPEG-4 video. Subfol
 - **Video** has three settings. **Full** covers the screen. **Preview** plays in the bottom left corner, so you can keep using the MPC. **Off** shows nothing. None of them change your pads.
 - **Get the MPC's screen back:** press STOP, whether the sequence is running or not.
 - While a sequence is running, tapping a video and hitting pads fills empty pads, but never replaces a video.
+
+**Several videos on one pad.** A pad can hold four, and each has its own settings.
+
+1. On VIDEOS, tap **Video 2**, then the video, then the pad. The same goes for 3 and 4. A pad's first video has to be there first.
+2. On PLAY, **Each hit** says which one plays:
+
+| Each hit | |
+|---|---|
+| Cycle | They take turns. It starts at video 1 again when the sequence starts or stops |
+| Velocity | The harder the hit, the higher the video. With four, each covers about a quarter of the range |
+| Random | Any of them. With three or more, never the same one twice in a row |
+
+- On PLAY, LOOK and LAYER, **Video 1** to **Video 4** pick the one you're changing. **Remove video** takes it off, and the ones after it move up.
+- A pad with several videos plays one on every hit, so a second hit doesn't stop a loop. STOP does.
+- Videos that aren't copied yet are left out until they are.
 
 **Each pad's settings.** Hit a pad, then open PLAY or LOOK. Changes show in the bottom left corner for a moment, or straight away if the video is playing. The first Q-Links on each page follow its sliders.
 
@@ -57,7 +72,7 @@ It plays MP4, MOV and M4V files with H.264, HEVC, ProRes or MPEG-4 video. Subfol
 
 **Two videos can play at once.** A third replaces the oldest. When the top one ends or stops, the one below is still running. A full-screen video hides whatever is below it, so use a key, or **Fit** with a video of another shape, to see both. If there's no video below, you see what **Behind** says.
 
-**Copy settings** and **Paste settings** move everything to another pad. Start and stop only go along if it's the same video. **Reset this pad** needs a second tap.
+**Copy settings** and **Paste settings** move everything to another pad. Start and stop only go along if it's the same video. **Reset video** needs a second tap.
 
 Notes can come from pads, a recorded clip, another track or external gear, as with any instrument. The folder and the pads are saved with the project. If a file has moved, its pad says "File not found" and the others keep working. MPC Tube also looks for it by name in the folder you're using.
 
@@ -77,7 +92,7 @@ It needs Akai's plugin SDK next to this project as `../mpc-chess` (or set `MPC_S
 - `src/MPCTube.cpp` holds the pads and saves them. Its audio code only writes to shared memory.
 - `src/StageLink.h` starts the video program from `Content/`, restarts it if it crashes (three tries), and stops it when the plugin is removed. If the MPC app itself dies, the video program notices and leaves too.
 - `src/tube_link.h` is the shared memory they talk through. `src/look.h` is how one pad's video looks.
-- `../player/src/stage.c` is the video program. `library.c` handles folders and copies, `ready.c` makes a copy, `voice.c` unpacks pictures in time and `mixer.c` draws them. On the MPC it adds to a short log in `/tmp/mpc-tube.log`, one part per session.
+- `../player/src/stage.c` is the video program. `library.c` handles folders and copies, `ready.c` makes a copy, `voice.c` unpacks pictures in time and `mixer.c` draws them. On the MPC it adds to a short log in `/tmp/mpc-tube.log`, one part per session. Make an empty file `/tmp/mpc-tube-listen` and load the project again, and the log also shows every MIDI message the plugin gets.
 
 **Ready copies.** Ordinary videos only store a full picture now and then, so starting in the middle or playing backwards means decoding everything in between. A copy has only full pictures, already the right size and turned for that MPC's screen.
 

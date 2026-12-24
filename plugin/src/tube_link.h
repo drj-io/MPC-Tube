@@ -7,8 +7,12 @@
 #include <string.h>
 
 #define TUBE_MAGIC 0x45425554u /* "TUBE" */
-#define TUBE_VERSION 4u
+#define TUBE_VERSION 6u
 #define TUBE_NOTES 128
+#define TUBE_TAKES 4           /* videos on one pad. A hit plays one of them: see TUBE_MODE_... */
+#define TUBE_SLOTS (TUBE_NOTES * TUBE_TAKES) /* a slot is one video on one pad: its note, plus 128 for each video before it */
+#define TUBE_NOTE(slot) ((slot) & (TUBE_NOTES - 1))
+#define TUBE_TAKE(slot) ((slot) / TUBE_NOTES)
 #define TUBE_RING 64u          /* a power of two */
 #define TUBE_PATH 512
 #define TUBE_ROWS 8            /* videos or folders you see at once in the list */
@@ -18,22 +22,25 @@
  * function keys. make_skin.py checks that the frame drawn on our pages is in the same place. */
 #define TUBE_PREVIEW 32, 482, 384, 240
 
-enum { TUBE_HIT = 1,           /* play this pad from the top */
+enum { TUBE_HIT = 1,           /* play this slot from the top */
        TUBE_HIT_OR_STOP = 2,   /* the same, unless it's already looping or holding: then give the screen back */
        TUBE_CLEAR = 3,         /* give the screen back. n: how we know STOP was pressed with nothing running.
                                    1 all notes off, 2 the MPC restarted us, 3 back to the start */
-       TUBE_OFF = 4,           /* the pad was let go */
+       TUBE_OFF = 4,           /* the pad was let go. n: its note */
        TUBE_BROWSE = 5, TUBE_UP = 6, TUBE_USE = 7, /* Change folder (again: cancel), up one folder, use this folder */
        TUBE_ROW = 8,           /* a tap on a row of the list */
        TUBE_SCROLL = 9,        /* n: which video or folder is on the top row */
        TUBE_UNPICK = 10,
-       TUBE_PEEK = 11 };       /* show one picture of a pad in the preview's place, while its settings change. n: the note, plus TUBE_STILL_... << 8 */
+       TUBE_HEARD = 12,        /* only while `listen` is set. n: a MIDI message as it arrived, first byte highest */
+       TUBE_PEEK = 11 };       /* show one picture of a pad in the preview's place, while its settings change. n: the slot, plus TUBE_STILL_... << 16 */
 enum { TUBE_STILL_NO = 0, TUBE_STILL_START = 1, TUBE_STILL_STOP = 2, TUBE_STILL_MIDDLE = 3 };
 enum { TUBE_VIDEO_OFF = 0, TUBE_VIDEO_FULL = 1, TUBE_VIDEO_PREVIEW = 2 };
 enum { TUBE_AFTER_MPC = 0, TUBE_AFTER_LOOP = 1, TUBE_AFTER_HOLD = 2 };
 enum { TUBE_STARTING = 0, TUBE_LOADING = 1, TUBE_READY = 2 };
 /* What a pad does. PAGE: whatever the setting "Scene Ends" says, as every pad did before 0.3 */
 enum { TUBE_STYLE_PAGE = 0, TUBE_STYLE_ONCE = 1, TUBE_STYLE_LOOP = 2, TUBE_STYLE_FREEZE = 3, TUBE_STYLE_HELD = 4 };
+/* Which of a pad's videos a hit plays. Kept with the first one */
+enum { TUBE_MODE_CYCLE = 0, TUBE_MODE_VELOCITY = 1, TUBE_MODE_RANDOM = 2 };
 
 /* why the stage stopped (its exit code) */
 enum { TUBE_EXIT_OK = 0, TUBE_EXIT_BUSY = 10, TUBE_EXIT_NO_SCREEN = 11, TUBE_EXIT_SCREEN = 12, TUBE_EXIT_MEMORY = 14, TUBE_EXIT_LINK = 15 };
@@ -49,7 +56,8 @@ struct tube_how {
     struct look look;
     uint8_t scene;             /* 1 to 4: a built-in scene */
     uint8_t group;             /* mute group: a pad cuts off the others in its group. 0 is none */
-    uint16_t spare;
+    uint8_t mode;              /* TUBE_MODE_... Only counts in a pad's first video */
+    uint8_t spare;
 };
 struct tube_pad { struct tube_how how; char path[TUBE_PATH]; }; /* no path: nothing on this pad */
 struct tube_shared_pad { uint32_t seq; struct tube_pad pad; };
@@ -79,15 +87,16 @@ struct tube_link {
     uint32_t shown;            /* stage: hits that reached the screen */
     uint32_t last_us;          /* stage: how long the last one took */
     uint32_t pads_rev;         /* plugin: goes up after any pad changes */
+    uint32_t listen;           /* stage: 1 while the log should show every MIDI message */
     uint32_t folder_seq;       /* plugin: `folder` changed because a project was loaded */
     char folder[TUBE_PATH];
     uint32_t view_seq;         /* stage */
     struct tube_view view;
-    uint32_t info[TUBE_NOTES]; /* stage: TUBE_PAD_... */
+    uint32_t info[TUBE_SLOTS]; /* stage: TUBE_PAD_... */
     uint32_t demo;             /* stage: the same, for the built-in scenes */
-    uint32_t length_ms[TUBE_NOTES], frame_us[TUBE_NOTES]; /* stage: the whole video, and one picture of it. 0: not known yet */
+    uint32_t length_ms[TUBE_SLOTS], frame_us[TUBE_SLOTS]; /* stage: the whole video, and one picture of it. 0: not known yet */
     struct tube_event ring[TUBE_RING];
-    struct tube_shared_pad pads[TUBE_NOTES];
+    struct tube_shared_pad pads[TUBE_SLOTS];
 };
 
 static inline uint32_t tube_get(const uint32_t *p) { return __atomic_load_n(p, __ATOMIC_ACQUIRE); }
