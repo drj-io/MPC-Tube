@@ -4,7 +4,7 @@
 #include <pthread.h>
 #include <string.h>
 
-enum { WORKERS = 2, KEEP = AHEAD + 4 };
+enum { WORKERS = 2, KEEP = 2 * AHEAD + 4 };
 static struct slot { const struct ready *from; uint32_t serial, frame; int state; double due; AVFrame *pic; } keep[KEEP]; /* state: 0 free, 1 wanted, 2 being unpacked, 3 there, 4 failed */
 static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t work = PTHREAD_COND_INITIALIZER, idle = PTHREAD_COND_INITIALIZER;
@@ -73,7 +73,7 @@ int voice_follow(struct voice *v, struct cue *c, double t, int w, int h) {
     if (c->reel != o->reel) { voice_stop(v); library_done(c); return 0; } /* another video */
     if (c->in == o->in && c->out == o->out && c->speed == o->speed && c->backwards == o->backwards) {
         int other = memcmp(&c->look, &o->look, sizeof c->look) != 0;
-        o->look = c->look; o->style = c->style; o->layer = c->layer; o->seq = c->seq;
+        o->look = c->look; o->style = c->style; o->layer = c->layer; o->group = c->group; o->seq = c->seq;
         if (other) lens_make(&v->lens, &o->look, (int)o->ready->head.w, (int)o->ready->head.h, w, h);
         library_done(c);
         return other;
@@ -117,7 +117,7 @@ AVFrame *voice_picture(struct voice *v, double t, long *step) {
             struct slot *s = &keep[j];
             if (s->state && s->serial == v->serial && s->frame == f) { have = 1; s->due = t + a * each; break; }
             if (s->state == 2) continue;
-            int busy = 0;
+            int busy = s->state && s->serial != v->serial && s->due > t - 50; /* the other video still needs it */
             if (s->state && s->serial == v->serial) for (int b = 0; b < nwant; b++) busy |= s->frame == frame_of(v, want[b]);
             /* a free one, or else the one that was due longest ago */
             if (!busy && (!spare || (spare->state && (!s->state || s->due < spare->due)))) spare = s;

@@ -16,9 +16,9 @@ OUT = os.path.join(HERE, '..', 'skins')
 sys.path.insert(0, os.path.join(sys.argv[1], 'tools'))
 L = json.load(open(os.path.join(HERE, 'layout.json')))
 T = json.load(open(os.path.join(HERE, '..', '..', 'theme', 'tokens.json')))
-for page in ('pads', 'videos', 'play', 'look'):
+for page in ('pads', 'videos', 'play', 'look', 'layer'):
     L[page]['buttons'] += L['both']['buttons']
-for page in ('play', 'look'):
+for page in ('play', 'look', 'layer'):
     L[page]['buttons'] += L['pad']['buttons']
 INDEX = {p['name']: p['index'] for p in json.load(open(os.path.join(HERE, '..', 'build', 'params.json')))['params']}
 
@@ -121,18 +121,20 @@ videos += [picture('hint', L['videos']['hint'], 'IndexedEnabling/0/2/' + P('Brow
            value('List Page', L['videos']['page'][:4], L['videos']['page'][4], 'orchid', side='right')] + buttons('videos')
 
 
-# PLAY and LOOK: the settings of the pad that was hit last
+# PLAY, LOOK and LAYER: the settings of the pad that was hit last
 def settings(page):
     s, parts = L['sliders'], [value('Pad Title', L['status'][:4], L['status'][4], 'champagne'), value('Status', L['line2'][:4], L['line2'][4], 'orchid')]
+    step = L[page].get('step', 'Nudge')
     for param, _, nudge, y in L[page]['sliders']:
-        parts += [button('less', 'Nudge %d' % nudge, (s['less'][0], y, s['less'][1], s['h'])), slider(param, (s['bar'][0], y, s['bar'][1], s['h']), across=True),
-                  button('more', 'Nudge %d' % (nudge + 1), (s['more'][0], y, s['more'][1], s['h'])),
+        parts += [button('less', '%s %d' % (step, nudge), (s['less'][0], y, s['less'][1], s['h'])), slider(param, (s['bar'][0], y, s['bar'][1], s['h']), across=True),
+                  button('more', '%s %d' % (step, nudge + 1), (s['more'][0], y, s['more'][1], s['h'])),
                   value(param, (s['value'][0], y, s['value'][1], s['h']), s['value'][2], 'champagne', side='right')]
     return parts + buttons(page)
 
 
 play = settings('play')
 look = settings('look') + [pad('position', 'Position X', 'Position Y', L['look']['position'], 'puck')]
+layer = settings('layer')
 
 
 def tab(name, key, parts, art):
@@ -146,9 +148,10 @@ def tab(name, key, parts, art):
 onoff = [{'key': P(n), 'value': ['Off', 'On']} for n in ['Video', 'Browsing', 'Scrolls', 'Preview'] + ['Row %d' % (i + 1) for i in range(r['count'])]]
 kinds = [{'key': P('Row Kind %d' % (i + 1)), 'value': ['Empty', 'Dim', 'Folder', 'Video', 'Up']} for i in range(r['count'])]
 page = {'version': 1, 'componentDefinitions': {'version': 2, 'importFiles': [], 'localComponentDefinitions': []},
-        'replacementStrings': onoff + [{'key': P('Scene Ends'), 'value': ['MPC screen', 'Loop', 'Hold']}, {'key': P('Play Style'), 'value': ['One shot', 'Loop', 'Freeze', 'While held']}] + kinds,
+        'replacementStrings': onoff + [{'key': P('Scene Ends'), 'value': ['MPC screen', 'Loop', 'Hold']}, {'key': P('Play Style'), 'value': ['One shot', 'Loop', 'Freeze', 'While held']},
+                                         {'key': P('Key'), 'value': ['Off', 'Green', 'Blue', 'Black', 'White']}, {'key': P('Behind'), 'value': ['Black', 'White', 'Pink', 'MPC']}] + kinds,
         'info': {'version': 1, 'type': 'CompleteDescription'}, 'tabs': [tab('PADS', 0, pads, 'pads.png'), tab('VIDEOS', 1, videos, 'videos.png'),
-                                                                         tab('PLAY', 2, play, 'play.png'), tab('LOOK', 3, look, 'look.png')]}
+                                                                         tab('PLAY', 2, play, 'play.png'), tab('LOOK', 3, look, 'look.png'), tab('LAYER', 4, layer, 'layer.png')]}
 json.dump({'pageData': page}, open(os.path.join(OUT, 'TUI.json'), 'w'), indent=1)
 
 # Physical knobs 1 and 2 are "Q-Link 13" and "Q-Link 9" in this file (checked on the XL, 2026-11-24).
@@ -159,7 +162,8 @@ def knobs(*names):   # down the first column, then the second
     return k
 
 
-tabs = [knobs('Video', 'Preview'), knobs('Video', 'Preview'), knobs('Start', 'Stop', 'Speed', 'Play Style'), knobs('Color', 'After Dark', 'Zoom', 'Position X', 'Position Y')]
+tabs = [knobs('Video', 'Preview'), knobs('Video', 'Preview'), knobs('Start', 'Stop', 'Speed', 'Play Style'), knobs('Color', 'After Dark', 'Zoom', 'Position X', 'Position Y'),
+        knobs('Layer', 'Mute Group', 'Key', 'Key Amount', 'Key Softness', 'Behind')]
 json.dump({'version': 4, 'info': {'version': 1, 'type': 'CompleteDescription'},
            'Screen Mode Q-Links': {'version': 4, 'map': [{'Tab': t, 'SubTab': 1, 'Bank Direction': 'RowTopDown', 'Q-Links': k} for t, k in enumerate(tabs, 1)]},
            'Program Mode Q-Links': tabs[0]}, open(os.path.join(OUT, 'Q-Links.json'), 'w'), indent=1)
@@ -172,4 +176,4 @@ try:
     skin_art.track_edit_icon(ball, os.path.join(HERE, '..', 'browser_images', 'trackedit.png'))
 except ImportError:
     print('Pillow is missing: the Track Edit picture was not redrawn')
-print('skin: %d parts' % (len(pads) + len(videos) + len(play) + len(look)))
+print('skin: %d parts' % (len(pads) + len(videos) + len(play) + len(look) + len(layer)))

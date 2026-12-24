@@ -7,14 +7,14 @@ import { fileURLToPath } from 'node:url';
 const puppeteer = createRequire(process.env.PUPPETEER_FROM || import.meta.url)('puppeteer-core');
 const at = (p) => fileURLToPath(new URL(p, import.meta.url));
 const L = JSON.parse(readFileSync(at('layout.json')));
-const pages = ['pads', 'videos', 'play', 'look'];
+const pages = ['pads', 'videos', 'play', 'look', 'layer'];
 for (const page of pages) L[page].buttons.push(...L.both.buttons);
-for (const page of ['play', 'look']) L[page].buttons.push(...L.pad.buttons);
+for (const page of ['play', 'look', 'layer']) L[page].buttons.push(...L.pad.buttons);
 const skins = at('../skins/'), tiles = at('../browser_images/');
 mkdirSync(skins, { recursive: true }); mkdirSync(tiles, { recursive: true });
 const b = await puppeteer.launch({ headless: true, executablePath: process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
 const p = await b.newPage();
-await p.setViewport({ width: 1280, height: 3400 });
+await p.setViewport({ width: 1280, height: 4100 });
 await p.goto(new URL('page.html', import.meta.url).href);
 await p.evaluate((L, pages) => {
   const put = (page, cls, box, html = '', id) => {
@@ -38,7 +38,7 @@ await p.evaluate((L, pages) => {
     }
   }
   const s = L.sliders;
-  for (const page of ['play', 'look']) for (const [, text, , y] of L[page].sliders) {
+  for (const page of ['play', 'look', 'layer']) for (const [, text, , y] of L[page].sliders) {
     put(page, 'cap', [s.caption[0], y, s.caption[1], s.h], text);
     put(page, 'bar', [s.bar[0], y, s.bar[1], s.h]);
   }
@@ -77,7 +77,7 @@ for (const [id, at] of [['less', L.sliders.less], ['more', L.sliders.more]]) for
   await shot(`${skins}${id}_${on ? 'on' : 'off'}.png`, 'play', at[0], 202, at[1], L.sliders.h, true);
 }
 for (const id of ['hint', 'folder', 'film', 'up', 'track', 'thumb', 'grip', 'puck', 'nib']) {
-  await p.evaluate((id) => { const e = document.getElementById(id); Object.assign(e.style, { left: '0', top: '2700px' }); document.querySelectorAll('#hint,.icon,.part').forEach((o) => (o.style.visibility = o === e ? 'visible' : 'hidden')); }, id);
+  await p.evaluate((id) => { const e = document.getElementById(id); Object.assign(e.style, { left: '0', top: '3330px' }); document.querySelectorAll('#hint,.icon,.part').forEach((o) => (o.style.visibility = o === e ? 'visible' : 'hidden')); }, id);
   await (await p.$('#' + id)).screenshot({ path: `${skins}${id}.png`, omitBackground: true });
 }
 await p.evaluate(() => { document.querySelectorAll('#hint,.icon,.part').forEach((o) => (o.style.visibility = 'hidden')); document.getElementById('tile').style.visibility = 'visible'; });

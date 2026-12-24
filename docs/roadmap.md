@@ -43,10 +43,9 @@ Before each test: save the open project. These tests shouldn't restart the MPC a
 - Browse to a folder, put its videos on pads. Works on the Live III (2026-12-23). The plugin makes its own copies, so there's no Mac converter
 - Settings for each pad: start and stop, play style, speed, flips, color, zoom. Works on the Live III (2026-12-23)
 - Drag the video list to scroll. Works on the Live III
-- The PADS page follows the MPC's pads, in banks A to H. **Set A1** lines it up. Built, next is trying it on an MPC
+- The PADS page follows the MPC's pads, in banks A to H. **Set A1** lines it up. Works on the Live III
 - STOP with nothing running stops every video. Works on the Live III (2026-12-23)
-- Two videos at once, layers and chroma key
-- **Mute groups**, as on the MPC's drum pads: a pad cuts off the others in its group, so they never overlap
+- Two videos at once, layers, chroma key, and **mute groups** as on the MPC's drum pads. Built and tested 2026-12-23, next is trying it on an MPC
 - Velocity
 - Sets saved with the project
 

@@ -1,5 +1,5 @@
 {
-  "comment": "Where everything sits on the four 1280 x 628 pages. art.mjs draws it, make_skin.py wires it to the plugin. box: x, y, width, height",
+  "comment": "Where everything sits on the five 1280 x 628 pages. art.mjs draws it, make_skin.py wires it to the plugin. box: x, y, width, height",
   "status": [330, 12, 900, 52, 40],
   "line2": [330, 62, 620, 36, 28],
   "preview": [32, 372, 384, 240],
@@ -60,6 +60,22 @@
       {"id": "flipy", "param": "Flip Y", "text": "Flip", "box": [910, 118, 164, 72]},
       {"id": "invert", "param": "Invert", "text": "Invert", "box": [1084, 118, 164, 72]},
       {"id": "center", "param": "Center", "text": "Center", "box": [986, 454, 164, 72]}
+    ]
+  },
+  "layer": {
+    "captions": [["Key", 562, 286, 84, 72], ["Behind", 562, 538, 84, 72]],
+    "sliders": [["Layer", "Layer", 1, 118], ["Mute Group", "Mute<br>group", 3, 202], ["Key Amount", "Amount", 5, 370], ["Key Softness", "Soft<br>edge", 7, 454]],
+    "step": "Step",
+    "buttons": [
+      {"id": "key0", "param": "Key", "of": 5, "at": 0, "text": "Off", "box": [650, 286, 112, 72]},
+      {"id": "key1", "param": "Key", "of": 5, "at": 1, "text": "Green", "box": [772, 286, 111, 72]},
+      {"id": "key2", "param": "Key", "of": 5, "at": 2, "text": "Blue", "box": [893, 286, 112, 72]},
+      {"id": "key3", "param": "Key", "of": 5, "at": 3, "text": "Black", "box": [1015, 286, 111, 72]},
+      {"id": "key4", "param": "Key", "of": 5, "at": 4, "text": "White", "box": [1136, 286, 112, 72]},
+      {"id": "behind0", "param": "Behind", "of": 4, "at": 0, "text": "Black", "box": [650, 538, 142, 72]},
+      {"id": "behind1", "param": "Behind", "of": 4, "at": 1, "text": "White", "box": [802, 538, 142, 72]},
+      {"id": "behind2", "param": "Behind", "of": 4, "at": 2, "text": "Pink", "box": [954, 538, 142, 72]},
+      {"id": "behind3", "param": "Behind", "of": 4, "at": 3, "text": "MPC", "box": [1106, 538, 142, 72]}
     ]
   },
   "pad": {

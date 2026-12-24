@@ -14,18 +14,22 @@ V=$B/drives/CARD/Videos
 mk() { ffmpeg -v error -y -f lavfi -i "testsrc2=s=$2:r=$3:d=$4" -vf "$5,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:v libx264 -preset ultrafast -crf 12 "$V/$1"; }
 mk "clip 1.mp4" 1280x800 30 1 "hue=h=0" & mk "clip 2.mp4" 1280x800 30 1.5 "hflip" & mk "clip 10.mov" 640x400 25 1 "vflip" &
 mk "Ünïversal vidéo with a really long file name.mp4" 1280x800 60 1 "transpose=1,scale=1280:800" &
+S=$B/drives/STICK
+mk "../../STICK/base.mp4" 1280x800 30 1 "null" &
+ffmpeg -v error -y -f lavfi -i "color=c=0x10d030:s=1280x800:r=30:d=1" -vf "drawbox=x=400:y=200:w=480:h=400:color=white:t=fill,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
+  -c:v libx264 -preset ultrafast -crf 12 "$S/key.mp4" &
 wait $A1 && wait $A2 || exit 1
 wait
 for i in 3 4 5 6 7; do cp "$V/clip 1.mp4" "$V/clip $i.mp4"; done
 cp "$V/clip 1.mp4" "$V/More/inside.mp4"; echo "not a video" > "$V/broken.mp4"; echo x > "$V/._clip 1.mp4"; echo x > "$V/notes.txt"
 export MPC_PLUGIN_FOLDER=$B MPCTUBE_CARD=$B/drives/CARD MPCTUBE_DRIVES=$B/drives/CARD:$B/drives/STICK
-for t in scenes folders looks old; do
+for t in scenes folders looks layers old; do
   mkdir -p "$B/$t"
   (MPCTUBE_DRY=$B/$t MPCTUBE_COPIES=$B/$t/copies "$B/pads_test" "$PWD/build/native/mpc-tube.dylib" $t > "$B/$t.txt" 2>&1; echo $? > "$B/$t.code") 2>/dev/null &
 done
 wait
 BAD=0
-for t in scenes folders looks old; do
+for t in scenes folders looks layers old; do
   echo "--- $t"; cat "$B/$t.txt"
   c=$(cat "$B/$t.code"); [ "$c" = 0 ] || { [ $t = old ] && [ "$c" = 137 ]; } || { echo "FAIL  $t stopped with $c"; BAD=1; }
 done
@@ -58,8 +62,9 @@ for n in 36 37 38 39 40 41 42 43 44 45; do
   line=$(grep "note-$n.gray" "$B/looks.list" | sort | sed -n '$p'); [ -n "$line" ] || { echo "FAIL  no picture of pad $n"; BAD=1; continue; }
   f=${line%%|*}; rest=${line#*|}; judge "$f" "$V/clip 1.mp4" "${rest%%|*}" "${rest#*|}"
 done
-[ $N -ge 40 ] || { echo "FAIL  only $N pictures"; BAD=1; }
+while IFS='|' read -r f k; do judge "$f" "$S/base.mp4" 0 "$k" </dev/null; done < "$B/layers/expected"
+[ $N -ge 48 ] || { echo "FAIL  only $N pictures"; BAD=1; }
 echo "      $N pictures compared, least alike $LOW dB (28 or more is the same picture)"
-for t in scenes folders looks old; do sed "s/^/      $t: /" "$B/$t/mpc-tube.log" 2>/dev/null; cat "$B/$t"/stage-*.log | grep -E "hits,|cut while|first picture" | sed "s/^/      $t: /"; done
+for t in scenes folders looks layers old; do sed "s/^/      $t: /" "$B/$t/mpc-tube.log" 2>/dev/null; cat "$B/$t"/stage-*.log | grep -E "hits,|cut while|first picture" | sed "s/^/      $t: /"; done
 if grep -hE "failed|bad|can.t" "$B"/*/stage-*.log; then BAD=1; fi
 [ $BAD = 0 ] && echo "ALL GOOD" || { echo "SOMETHING FAILED"; exit 1; }

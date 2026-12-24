@@ -2,7 +2,7 @@
 
 An instrument for the MPC. Put it on a plugin track, hit a pad, and a video covers the screen. It makes no sound.
 
-**Status, 2026-12-23:** version 0.1, with four built-in scenes, runs on an MPC XL. Version 0.2.0 adds your own videos and is installed on an MPC Live III. Version 0.2.1 adds the corner preview and the new page layout, and runs there too. Version 0.2.2 shows the built-in scenes before the first hit, and plays real screen recordings there. Version 0.3.0 adds settings for each pad. It runs on the Live III, except that STOP with nothing running didn't clear the video. Version 0.3.1 fixed that, and works there. Version 0.3.3 lines the pad page up with a drum program's pads. It runs on the Live III.
+**Status, 2026-12-23:** version 0.1, with four built-in scenes, runs on an MPC XL. Version 0.2.0 adds your own videos and is installed on an MPC Live III. Version 0.2.1 adds the corner preview and the new page layout, and runs there too. Version 0.2.2 shows the built-in scenes before the first hit, and plays real screen recordings there. Version 0.3.0 adds settings for each pad. It runs on the Live III, except that STOP with nothing running didn't clear the video. Version 0.3.1 fixed that, and works there. Version 0.3.3 lines the pad page up with a drum program's pads, and runs there too. Version 0.4.0 adds layers, mute groups and a chroma key. It passes its tests on a Mac, and hasn't been on an MPC yet.
 
 ## Playing it
 
@@ -46,6 +46,16 @@ It plays MP4, MOV and M4V files with H.264, HEVC, ProRes or MPEG-4 video. Subfol
 | Color | 0% is black and white, 200% is strong |
 | After Dark | Fades to our plum, pink and champagne colors |
 | Zoom, Position | Zoom in, then drag the dot to choose which part you see |
+
+| LAYER | |
+|---|---|
+| Layer | 1 to 9, the higher one is on top. **Auto** counts as 5. In the same layer, the newest is on top |
+| Mute group | Pads in the same group cut each other off, so they never overlap |
+| Key | Makes one color see-through: green, blue, black or white |
+| Amount, Soft edge | How much around that color goes too, and how gently it fades |
+| Behind | What shows where nothing covers the screen: black, white, pink or the MPC's own screen |
+
+**Two videos can play at once.** A third replaces the oldest. When the top one ends or stops, the one below is still running. A full-screen video hides whatever is below it, so use a key, or **Fit** with a video of another shape, to see both. If there's no video below, you see what **Behind** says.
 
 **Copy settings** and **Paste settings** move everything to another pad. Start and stop only go along if it's the same video. **Reset this pad** needs a second tap.
 
@@ -93,7 +103,7 @@ Times start when the plugin gets the note, so they leave out the time from finge
 
 ## Limits of this version
 
-- One video at a time. Layers, mute groups and chroma key come next.
+- Two videos at once, at most.
 - One MPC Tube at a time. A second one says "Already on another track" and takes over when the first is removed.
 - Only 64-bit MPCs, and only the XL and Live III have been tried. On 32-bit models the page says it needs a 64-bit MPC.
 - iPhone HDR videos may look a bit flat.

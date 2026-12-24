@@ -1,5 +1,5 @@
 // Plays the real plugin like the MPC would, with the real stage program on a pretend screen. Run it with test.sh.
-//   pads_test PLUGIN.dylib scenes|folders|looks|old
+//   pads_test PLUGIN.dylib scenes|folders|looks|layers|old
 #include "mpc_plugin.h"
 #include "tube_link.h"
 #include <chrono>
@@ -25,7 +25,7 @@ enum { Video = 1, After = 2, Note = 3, Forget = 11, Status = 12, Info = 13, Row 
        Browsing = 48, Change = 49, Up = 50, Use = 51, Prev = 52, Next = 53, Card = 54, CardNote = 70, CardName = 86, CardsPage = 102, CardsPrev = 103, CardsNext = 104, Clear = 105,
        Preview = 106, ShowFull = 107, ShowPreview = 108, ShowOff = 109, Scroll = 110, Scrolls = 111, CardMore = 112,
        TouchY = 129, Title = 130, Start = 131, Stop = 132, Speed = 133, Color = 134, Dark = 135, Zoom = 136, PosX = 137, PosY = 138, Style = 139, Reverse = 140,
-       FlipX = 141, FlipY = 142, Invert = 143, Fit = 144, Nudge = 145, Copy = 157, Paste = 158, Reset = 159, Center = 160, SetA1 = 161 };
+       FlipX = 141, FlipY = 142, Invert = 143, Fit = 144, Nudge = 145, Copy = 157, Paste = 158, Reset = 159, Center = 160, SetA1 = 161, Layer = 162, Group = 163, Amount = 164, Soft = 165, Key = 166, Behind = 167, Step = 168 };
 enum { Dim = 1, Folder = 2, Film = 3, UpRow = 4 };
 
 struct Mpc
@@ -369,7 +369,8 @@ static void looks(void* lib)
         m.set(Speed, 1); m.run(100); check(m.text(Speed) == "400%" && where() == whole, "speed too");
         m.block(46); m.run(150); check(!covered(), "the same pad stops a loop");
         m.set(Style, 2 / 3.f); m.run(60); m.block(46); m.run(800); check(covered(), "Freeze keeps the last picture");
-        m.block(47); m.run(1300); check(!covered(), "another pad still does its own thing");
+        m.block(47); m.run(1300); check(covered(), "and is still there when another pad has come and gone");
+        m.block(46); m.run(150); check(!covered(), "until its own pad is hit again");
         m.block(47); m.run(30); m.set(Style, 1); m.run(30); m.block(47); m.run(1300); check(covered(), "While held keeps going");
         m.off(47); m.run(100); check(!covered(), "until you let go");
         m.block(47); m.off(47); m.run(200); check(!covered(), "even right away");
@@ -383,6 +384,83 @@ static void looks(void* lib)
     check(load(m, saved), "loads the project");
     check(ready(m, "D1") && m.text(Title) == "A08 G1  clip 1" && m.text(Zoom) == "200%", "with the selected pad's settings");
     m.block(41); m.run(150); check(m.text(Start) == "0:00.50", "and the others'");
+}
+
+static std::string newest()   // the picture saved after the last hit
+{
+    char b[512] = "";
+    FILE* p = popen(("ls -t '" + std::string(std::getenv("MPCTUBE_DRY")) + "'/hit-* | sed -n 1p").c_str(), "r");
+    if (!fgets(b, sizeof b, p)) b[0] = 0;
+    pclose(p);
+    std::string s = b; if (!s.empty()) s.pop_back();
+    return s;
+}
+static void expect(const char* filter)   // what ffmpeg has to do to the base picture to get the same. test.sh compares them
+{
+    if (FILE* f = fopen((std::string(std::getenv("MPCTUBE_DRY")) + "/expected").c_str(), "a")) { fprintf(f, "%s|%s\n", newest().c_str(), filter); fclose(f); }
+}
+#define BOX "drawbox=x=400:y=200:w=480:h=400:color=white:t=fill"
+#define PLAIN(c) "drawbox=color=" c ":t=fill:w=iw:h=ih," BOX
+static void layers(void* lib)   // two videos at once. test.sh compares the pictures: base has a test picture, key is a white box on green
+{
+    std::vector<uint8_t> saved;
+    {
+        Mpc m(lib);
+        m.until("Ready. Hit a pad", 30000);
+        m.tap(Change); m.run(60); tapRow(m, "STICK"); m.tap(Use); m.run(100);
+        wait(m, 3000, [&] { return m.kind(row(m, "base")) == Film && m.kind(row(m, "key")) == Film; });
+        auto on = [&](const char* video, std::initializer_list<int> pads) { tapRow(m, video); for (int n : pads) { m.block(n); m.run(20); } tapRow(m, video); m.run(60); };
+        on("base", { 36, 37 }); on("key", { 38, 39, 40, 41 });
+        check(ready(m, "C1") && ready(m, "D1"), "ready");
+        auto stop = [&] { playing = true; m.run(10); playing = false; m.run(60); };
+        auto pad = [&](int n) { m.block(n); m.run(60); stop(); };   // select it, then STOP
+        auto settled = [&] { m.run(1500); };                       // the picture in the corner is gone
+        const float loop = 1 / 3.f, freeze = 2 / 3.f, green = 1 / 4.f;
+        for (int n : { 36, 37 }) { pad(n); m.set(Stop, 0); m.run(30); m.set(Style, freeze); m.run(400); }   // its first picture, for as long as we like
+        for (int n : { 38, 39, 40, 41 }) { pad(n); m.set(Key, green); m.set(Style, loop); m.run(400); }
+        check(m.text(Layer) == "Auto" && m.text(Group) == "Off" && m.text(Amount) == "40%", "the LAYER page shows the pad's settings");
+        pad(39); m.set(Behind, 1); m.run(400);              // the MPC's own screen
+        pad(40); m.set(Behind, 2 / 3.f); m.run(400);        // pink
+        pad(37); m.tap(Step + 1); m.run(60); check(m.text(Layer) == "1", "plus on Layer"); m.tap(Step); m.run(60); check(m.text(Layer) == "Auto", "and minus");
+        m.set(Layer, 9 / 9.f); m.run(400); check(m.text(Layer) == "9", "layer 9");
+        settled();
+
+        m.block(36); m.run(150); m.block(38); m.run(200);   // hits 1 and 2 of the real test
+        check(covered(), "a keyed video over another"); expect(BOX);
+        m.block(38); m.run(200); check(covered(), "stopping the top one leaves the other");
+        m.block(36); m.run(200); check(!covered(), "stopping that one too gives the screen back");
+        m.block(38); m.run(150); expect(PLAIN("black")); m.block(37); m.run(200); expect("null");   // 37 is on layer 9, so it hides 38
+        m.block(41); m.run(200); check(newest().find("note-37") != std::string::npos, "a hit under a covering layer stays out of sight");   // and 38 made room for it
+        m.block(37); m.run(200); check(covered(), "the one below was still there");
+        m.block(36); m.run(200);                            // same layer: the newest is on top, and it covers everything
+        expect("null"); stop(); check(!covered(), "STOP stops both");
+        pad(41); m.set(Layer, 1); m.run(400); pad(36); m.set(Layer, 1 / 9.f); m.run(400); settled();
+        m.block(41); m.run(150); m.block(36); m.run(200); expect(BOX); check(newest().find("note-36") != std::string::npos, "a hit on a lower layer goes underneath"); stop();
+        pad(41); m.set(Layer, 0); m.run(400); pad(36); m.set(Layer, 0); m.run(400); settled();
+
+        m.block(40); m.run(200); expect("scale=1280:800:out_color_matrix=bt601:out_range=tv," PLAIN("0xff1f8f")); m.block(40); m.run(200); check(!covered(), "one alone, over pink");
+        m.block(39); m.run(200); check(covered(), "one alone, over the MPC's screen");
+        {
+            const std::string f = newest(); uint8_t corner[4] = { 9, 9, 9, 9 }, middle[4] = {};
+            FILE* p = fopen(f.c_str(), "rb");
+            if (p) { fseek(p, (100 * 800 + 100) * 4, SEEK_SET); fread(corner, 1, 4, p); fseek(p, (640 * 800 + 400) * 4, SEEK_SET); fread(middle, 1, 4, p); fclose(p); }
+            check(f.find(".argb") != std::string::npos && corner[3] == 0 && corner[0] + corner[1] + corner[2] == 0 && middle[3] == 255 && middle[0] > 230 && middle[1] > 230 && middle[2] > 230, "the green is see-through, the box is solid");
+        }
+        m.block(36); m.run(150); m.block(41); m.run(150); expect(BOX);   // a third: 39 was the oldest
+        m.block(41); m.run(100); m.block(36); m.run(200); check(!covered(), "a third video replaced the oldest");
+
+        pad(36); m.set(Group, 1 / 32.f); m.run(400); pad(38); m.set(Group, 1 / 32.f); m.run(400); check(m.text(Group) == "1", "mute group 1");
+        settled();
+        m.block(36); m.run(150); m.block(38); m.run(150); expect(PLAIN("black")); m.block(38); m.run(200); check(!covered(), "pads in one mute group cut each other off");
+        m.block(36); m.run(150); m.block(41); m.run(150); m.block(41); m.run(200); check(covered(), "but not pads outside it"); stop();
+
+        m.tap(ShowPreview); m.run(60); m.block(36); m.run(100); m.block(41); m.run(150); check(where() == "78 32 240 384", "two videos in the corner"); stop(); m.tap(ShowFull); m.run(60);
+        pad(38); saved = save(m);
+        std::printf("      slowest audio block %.0f us, of which %.0f its own work\n", m.worst, m.work);
+    }
+    Mpc m(lib);
+    load(m, saved); m.run(100);
+    check(m.text(Group) == "1" && m.text(Layer) == "Auto" && std::lround(m.get(Key) * 4) == 1, "the project remembers");
 }
 
 static void put32(std::vector<uint8_t>& o, uint32_t v) { for (int i = 0; i < 4; ++i) o.push_back((uint8_t)(v >> (8 * i))); }
@@ -416,7 +494,7 @@ int main(int argc, char** argv)
     void* lib = dlopen(argv[1], RTLD_NOW);
     if (!lib) { std::printf("%s\n", dlerror()); return 2; }
     const std::string part = argv[2];
-    if (part == "scenes") scenes(lib, true); else if (part == "folders") folders(lib); else if (part == "looks") looks(lib); else if (part == "old") old(lib); else return 2;
+    if (part == "scenes") scenes(lib, true); else if (part == "folders") folders(lib); else if (part == "looks") looks(lib); else if (part == "layers") layers(lib); else if (part == "old") old(lib); else return 2;
     std::printf(bad ? "%d FAILED\n" : "all good\n", bad);
     return bad != 0;
 }

@@ -45,10 +45,10 @@ struct tube_event { uint32_t kind, n; uint64_t at_ns; }; /* n: the note, or whic
 struct tube_how {
     uint32_t in_ms, out_ms;    /* out 0: the end */
     int16_t speed;             /* percent, negative is backwards */
-    uint8_t style, layer;      /* layer 0: automatic */
+    uint8_t style, layer;      /* layer 1 to 9, the higher one is on top. 0: automatic, which is 5. In the same layer the newest is on top */
     struct look look;
     uint8_t scene;             /* 1 to 4: a built-in scene */
-    uint8_t group;             /* mute group, for later: 0 is none */
+    uint8_t group;             /* mute group: a pad cuts off the others in its group. 0 is none */
     uint16_t spare;
 };
 struct tube_pad { struct tube_how how; char path[TUBE_PATH]; }; /* no path: nothing on this pad */
