@@ -17,7 +17,7 @@ This is the design we're building towards. Built so far (plugin 0.2, 2026-12-23)
 | Fit | Fill, fit, stretch | Fill |
 | Layer | Bottom or top | Bottom |
 | Blend | Normal, add, screen, multiply | Normal |
-| Choke group | Off, A to H. A new note in a group cuts the old one | A |
+| Mute group | Off, or 1 to 32, as on the MPC's drum pads. A new note in a group cuts the old one | 1 |
 | Fade in and out | 0 to 2000 ms | 0 |
 | Effects | Up to three, in order | None |
 | Velocity moves | Nothing, brightness, zoom, speed, or an effect amount | Brightness |
@@ -26,7 +26,7 @@ With the defaults every pad cuts to its own video, which is what most people wil
 
 ## When two notes land together
 
-1. Scenes in the same choke group: the last note wins.
+1. Scenes in the same mute group: the last note wins.
 2. Different groups: they stack, up to **two** videos at once. That limit is a starting guess until we measure the hardware.
 3. A third video replaces the oldest one.
 4. When the top video ends, the one underneath is still running.
@@ -61,7 +61,7 @@ With the defaults every pad cuts to its own video, which is what most people wil
       "speed": { "beats": 4 },
       "layer": "bottom",
       "blend": "normal",
-      "choke": "A",
+      "group": 1,
       "velocity": "brightness",
       "effects": [{ "type": "trails", "amount": 0.4 }]
     }

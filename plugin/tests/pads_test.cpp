@@ -1,5 +1,5 @@
 // Plays the real plugin like the MPC would, with the real stage program on a pretend screen. Run it with test.sh.
-//   pads_test PLUGIN.dylib scenes|folders|old
+//   pads_test PLUGIN.dylib scenes|folders|looks|old
 #include "mpc_plugin.h"
 #include "tube_link.h"
 #include <chrono>
@@ -22,7 +22,9 @@ static VstIntPtr host(AEffect*, VstInt32 op, VstInt32, VstIntPtr, void*, float)
 }
 enum { Video = 1, After = 2, Note = 3, Forget = 11, Status = 12, Info = 13, Row = 14, RowName = 22, RowLength = 30, RowKind = 38, Where = 46, Page = 47,
        Browsing = 48, Change = 49, Up = 50, Use = 51, Prev = 52, Next = 53, Card = 54, CardNote = 70, CardName = 86, CardsPage = 102, CardsPrev = 103, CardsNext = 104, Clear = 105,
-       Preview = 106, ShowFull = 107, ShowPreview = 108, ShowOff = 109, Scroll = 110, Scrolls = 111, CardMore = 112 };
+       Preview = 106, ShowFull = 107, ShowPreview = 108, ShowOff = 109, Scroll = 110, Scrolls = 111, CardMore = 112,
+       TouchY = 129, Title = 130, Start = 131, Stop = 132, Speed = 133, Color = 134, Dark = 135, Zoom = 136, PosX = 137, PosY = 138, Style = 139, Reverse = 140,
+       FlipX = 141, FlipY = 142, Invert = 143, Fit = 144, Nudge = 145, Copy = 157, Paste = 158, Reset = 159, Center = 160 };
 enum { Dim = 1, Folder = 2, Film = 3, UpRow = 4 };
 
 struct Mpc
@@ -43,12 +45,14 @@ struct Mpc
     float get(int i) { return e->getParameter(e, i); }
     void tap(int i) { set(i, get(i) < .5f ? 1.f : 0.f); }   // what the MPC does when you tap a button
     int kind(int row) { return row < 0 ? -1 : (int)std::lround(get(RowKind + row) * 4); }
-    void block(int note = -1)   // one 128-frame block, in real time
+    void off(int note) { block(note, true); }
+    void allOff() { block(123, false, true); }   // what the MPC sends on STOP
+    void block(int note = -1, bool off = false, bool controller = false)   // one 128-frame block, in real time
     {
         if (note >= 0)
         {
             VstMidiEvent m{}; m.type = kVstMidiType; m.byteSize = sizeof m;
-            m.midiData[0] = (char)0x90; m.midiData[1] = (char)note; m.midiData[2] = 100;
+            m.midiData[0] = (char)(controller ? 0xB0 : off ? 0x80 : 0x90); m.midiData[1] = (char)note; m.midiData[2] = 100;
             VstEvents ev{}; ev.numEvents = 1; ev.events[0] = (VstEvent*)&m;
             call(effProcessEvents, 0, &ev);
         }
@@ -76,7 +80,19 @@ static std::string ours(const std::vector<uint8_t>& s) { const std::string t(s.b
 static bool load(Mpc& m, std::vector<uint8_t>& s) { return m.call(effSetChunk, (VstIntPtr)s.size(), s.data()) == 1; }
 static int row(Mpc& m, const std::string& name) { for (int i = 0; i < 8; ++i) if (m.text(RowName + i) == name) return i; return -1; }
 static bool tapRow(Mpc& m, const std::string& name) { if (!wait(m, 2000, [&] { return row(m, name) >= 0; })) { std::printf("      no row %s\n", name.c_str()); return false; } m.tap(Row + row(m, name)); m.run(60); return true; }
-static int card(Mpc& m, const std::string& note) { for (int i = 0; i < 16; ++i) if (m.text(CardNote + i) == note) return i; return -1; }
+static int cell(Mpc& m, const std::string& note)   // turns to the pad's bank, and says where it is
+{
+    static const char* names[12] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
+    const size_t at = note.find_first_of("-0123456789");
+    int n = 0; while (note.substr(0, at) != names[n]) ++n;
+    n = ((std::atoi(note.c_str() + at) + 2) * 12 + n + 128 - 36) % 128;
+    const char bank = (char)('A' + n / 16);
+    for (int i = 0; i < 8 && m.text(CardsPage).back() != bank; ++i) { m.tap(m.text(CardsPage).back() < bank ? CardsNext : CardsPrev); m.run(20); }
+    char want[16]; std::snprintf(want, sizeof want, "%c%02d ", bank, n % 16 + 1);
+    if (m.text(CardNote + n % 16) != want + note) { std::printf("FAIL  %s is labelled %s\n", note.c_str(), m.text(CardNote + n % 16).c_str()); ++bad; }
+    return n % 16;
+}
+static int card(Mpc& m, const std::string& note) { const int c = cell(m, note); return m.text(CardName + c) == " " || m.text(CardMore + c) == "Hit a pad" ? -1 : c; }
 static std::string cardName(Mpc& m, const std::string& note) { const int c = card(m, note); if (c < 0) return "none"; const std::string more = m.text(CardMore + c); return m.text(CardName + c) + (more == " " ? "" : " " + more); }
 static bool ready(Mpc& m, const std::string& note, int ms = 15000) { return wait(m, ms, [&] { const int c = card(m, note); if (c < 0) return false; const std::string t = m.text(CardMore + c); return t != "Waiting" && t != "Not found" && t != "Can't play" && t != "Drive full" && t.rfind("Copying", 0) != 0; }); }
 
@@ -89,23 +105,29 @@ static void scenes(void* lib, bool full)
         check(children() == 0, "no video program before the MPC starts using the plugin");
         check(m.until("Ready. Hit a pad", 30000), "gets ready, scenes and all");
 
-        check(m.text(CardNote) == "Hit a pad" && m.text(CardName) == "Night Drive" && m.text(CardName + 1) == "Mirror Ball" && m.text(CardName + 2) == "Levels" && m.text(CardName + 3) == "Tunnel" && m.text(CardName + 4) == " ", "shows the four scenes before any pad is hit");
+        check(m.text(CardsPage) == "Bank A" && m.text(CardNote) == "A01 C1" && m.text(CardNote + 15) == "A16 D#2" && m.text(CardMore) == "Hit a pad" && m.text(CardName) == "Night Drive" && m.text(CardName + 1) == "Mirror Ball" && m.text(CardName + 2) == "Levels" && m.text(CardName + 3) == "Tunnel" && m.text(CardName + 4) == " ", "shows the four scenes before any pad is hit");
         {
             Mpc other(lib);   // choosing which pad gets which
             other.run(60);
             other.tap(Card + 3); other.run(30);
             check(other.get(Card + 3) == 1 && other.text(Status) != "Tap a pad here first", "a scene can be tapped");
             other.block(50); other.run(30);
-            check(cardName(other, "D2").rfind("Tunnel", 0) == 0 && other.text(CardName + 1) == "Night Drive" && other.text(CardName + 4) == " ", "and the next pad gets it. The other three stay");
+            check(cardName(other, "D2").rfind("Tunnel", 0) == 0 && other.text(CardName) == "Night Drive" && other.text(CardName + 2) == "Levels" && other.text(CardName + 3) == " ", "and the next pad gets it. The other three stay");
             other.block(51); other.run(30);
             check(cardName(other, "D#2").rfind("Night Drive", 0) == 0, "after that they go in order again");
+            other.block(37); other.run(30);
+            check(cardName(other, "C#1").rfind("Levels", 0) == 0, "or the one shown on the pad you hit");
+            other.tap(Card); other.run(30); other.tap(Card + 7); other.run(60);
+            check(cardName(other, "G1").rfind("Mirror Ball", 0) == 0 && other.get(Card + 7) == 1 && !covered(), "tapping an empty pad puts the chosen scene there");
+            other.tap(Card + 9); other.run(30); check(other.text(CardName + 9) == " " && other.get(Card + 9) == 0 && other.get(Card + 7) == 1, "with nothing chosen, an empty pad stays empty");
+            cell(other, "C-2"); cell(other, "B0"); cell(other, "G8"); cell(other, "C1");
         }
         const int pads[4] = { 28, 33, 31, 40 };   // an odd scale, as on the XL
         for (int p : pads) { m.block(p); m.run(300); }
         check(cardName(m, "E0") == "Night Drive" && cardName(m, "E1") == "Tunnel" && cardName(m, "A0") == "Mirror Ball", "the first four pads get the four scenes");
-        check(m.text(CardNote) == "E0" && m.text(CardNote + 1) == "G0" && m.text(CardNote + 3) == "E1", "and are listed from low to high");
+        check(cell(m, "E1") == 4 && cell(m, "E0") == 8 && m.text(CardsPage) == "Bank H", "each in its own place, as on the MPC's drum pads");
         m.block(99); m.run(100);
-        check(card(m, "D#6") < 0 && m.text(Status) == "Nothing on that pad yet", "a fifth pad gets nothing, and says so");
+        check(m.text(Status) == "Nothing on that pad yet" && m.text(CardsPage) == "Bank D" && card(m, "D#6") < 0, "a fifth pad gets nothing, and says so");
         for (int i = 0; i < 24; ++i) { m.block(pads[(i * 7) % 4]); m.run(137); }
         check(m.text(Info).rfind("Last cut took", 0) == 0, "reports the last cut");
         saved = save(m);
@@ -153,7 +175,7 @@ static void scenes(void* lib, bool full)
         two.set(Forget, 1); two.run(20);
         check(card(two, "E0") >= 0 && two.text(Status) == "Tap again to clear them all", "Clear all asks first");
         two.set(Forget, 1); two.run(20);
-        check(card(two, "E0") < 0 && two.e->getParameter(two.e, Forget) == 0 && two.text(CardName) == "Night Drive" && two.text(CardNote) == "Hit a pad", "clears the pads, and offers the scenes again");
+        check(card(two, "E0") < 0 && two.e->getParameter(two.e, Forget) == 0 && two.text(CardName) == "Night Drive" && two.text(CardMore) == "Hit a pad", "clears the pads, and offers the scenes again");
         const auto t = std::chrono::steady_clock::now();
         two.close();
         const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count();
@@ -197,17 +219,18 @@ static void folders(void* lib)
         // tap a video, hit pads
         tapRow(m, "clip 1");
         check(m.text(Status) == "Now hit the pads to put it on" && m.get(Row + row(m, "clip 1")) == 1, "a tapped video waits for pads");
-        m.block(36); m.run(40); check(m.text(Status) == "It's on C1. Hit more pads", "a pad takes it");
+        m.block(36); m.run(40); check(m.text(Status) == "It's on A01. Hit more pads", "a pad takes it");
         m.block(37); m.run(40); check(!covered(), "without covering the page");
         tapRow(m, "clip 2"); m.block(38); m.run(40);
-        tapRow(m, "clip 2"); m.run(2700);
-        check(m.text(Status) == "Ready. Hit a pad", "tapping it again is done");
+        tapRow(m, "clip 2"); m.run(100);
+        check(m.get(Row + row(m, "clip 2")) == 0 && m.until("Ready. Hit a pad", 15000), "tapping it again is done");
         check(cardName(m, "C1") == "clip 1" && cardName(m, "C#1") == "clip 1" && cardName(m, "D1") == "clip 2", "one video on two pads, another on a third");
         check(ready(m, "C1") && ready(m, "C#1") && ready(m, "D1"), "copies get made");
         m.run(100);
         for (int n : { 36, 38, 37, 38, 36 }) { m.block(n); m.run(200); }
         check(covered(), "and they play");
         m.block(60); m.run(60); check(card(m, "C3") < 0, "with a folder chosen, other pads stay empty");
+        m.block(36); m.run(60); check(m.text(CardsPage) == "Bank A", "a hit turns to that pad's bank");
 
         // long names, accents, the next page
         const std::string longName = "\xc3\x9cn\xc3\xafversal vid..." "file name";
@@ -223,7 +246,10 @@ static void folders(void* lib)
         check(load(m, saved), "loads the project"); m.run(100);
         { Mpc again(lib); m.tap(Card + card(m, "D1")); m.run(30); std::vector<uint8_t> with = save(m); load(again, with); again.run(60);
           int lit = 0; for (int i = 0; i < 16; ++i) lit += again.get(Card + i) == 1;
-          check(lit == 1 && again.get(Card + card(again, "D1")) == 1, "a selected pad is still selected after loading"); }
+          check(lit == 1 && again.get(Card + card(again, "D1")) == 1, "a selected pad is still selected after loading");
+          m.tap(CardsNext); m.run(30); with = save(m); load(again, with); again.run(60);
+          check(again.text(CardsPage) == "Bank B" && again.text(Title).rfind("A03 D1", 0) == 0, "also with another bank on the page");
+          cell(m, "C1"); }
         check(cardName(m, "C#1") == "clip 1" && m.text(Where) == "Videos", "with pads and folder");
         check(m.text(Status).rfind("Ready", 0) == 0 || m.text(Status) == "Pad cleared", "and no button counts as tapped");
         std::printf("      slowest audio block %.0f us\n", m.worst);
@@ -244,6 +270,97 @@ static void folders(void* lib)
     }
 }
 
+static void touch(Mpc& m, double row) { m.set(TouchY, (float)(1.0 - row * 62 / 488)); }   // a finger, this many rows down the list
+static void looks(void* lib)
+{
+    const char *whole = "0 0 800 1280", *corner = "78 32 240 384";
+    std::vector<uint8_t> saved;
+    {
+        Mpc m(lib);
+        m.until("Ready. Hit a pad", 30000);
+        m.tap(Change); m.run(60); tapRow(m, "CARD"); tapRow(m, "Videos"); m.tap(Use); m.run(100);
+
+        // a finger on the list
+        touch(m, 1.4); m.run(20); touch(m, 1.45); m.run(400);
+        check(m.get(Row + 1) == 1, "a tap on the list picks that row");
+        touch(m, 1.45); m.run(400); check(m.get(Row + 1) == 0, "and a tap on the very same spot lets it go");
+        touch(m, 5); m.run(10); for (double y = 5; y > 2.9; y -= .1) { touch(m, y); m.block(); } m.run(300);
+        check(m.text(Page) == "3 to 10 of 10" && m.get(Scroll) < .01f, "dragging up scrolls down, and takes the slider along");
+        bool any = false; for (int i = 0; i < 8; ++i) any |= m.get(Row + i) == 1;
+        check(!any, "without picking anything");
+        for (double y = 2; y < 6; y += .1) { touch(m, y); m.block(); } m.run(300);
+        check(m.text(Page) == "1 to 8 of 10", "and back");
+
+        // one video on many pads
+        wait(m, 3000, [&] { return m.kind(row(m, "clip 1")) == Film; });
+        touch(m, row(m, "clip 1") + .4); m.run(400);
+        for (int n = 36; n <= 47; ++n) { m.block(n); m.run(20); }
+        check(m.text(Status) == "It's on A12. Hit more pads", "one video on twelve pads");
+        check(ready(m, "B1"), "ready");
+        m.block(47); m.run(150); check(where() == whole, "a pad that already has the video plays it, even now");
+        playing = true; m.run(30); tapRow(m, "clip 2"); m.block(47); m.run(60);
+        check(cardName(m, "B1") == "clip 1", "while a sequence plays, nothing gets replaced");
+        playing = false; m.run(60); m.block(48); m.run(4300);
+        check(m.get(Row + row(m, "clip 2")) == 0 && cardName(m, "C2") == "clip 2", "a few seconds after the last pad, the video lets go by itself");
+        m.run(1200);
+
+        // settings, each on its own pad. test.sh compares the pictures
+        auto pad = [&](int n) { m.block(n); m.run(40); playing = true; m.run(10); playing = false; m.run(60); };   // select it, then STOP
+        pad(36); check(m.text(Title) == "A01 C1  clip 1" && m.text(Start) == "0:00.00" && m.text(Stop) == "0:01.00" && m.text(Speed) == "100%", "the pages show the pad that was hit");
+        check(!covered(), "nothing on screen");
+        m.set(FlipX, 1); m.run(100); check(where() == corner, "a change shows in the corner");
+        m.run(1500); check(!covered(), "for a moment");
+        m.set(FlipX, 0); m.run(60);
+        pad(37); check(m.get(FlipX) == 0, "each pad has its own settings"); m.set(FlipX, 1); m.run(30);
+        pad(38); m.set(FlipY, 1); m.run(30);
+        pad(39); check(m.get(FlipY) == 0, "really"); m.set(Invert, 1); m.run(30);
+        pad(40); m.set(Color, 0); m.run(30); check(m.text(Color) == "0%", "black and white");
+        pad(41); for (int i = 0; i <= 20; ++i) { m.set(Start, (float)i / 40); m.run(12); } m.run(150);
+        check(where() == corner && m.text(Start) == "0:00.50", "moving the start shows where it is");
+        m.tap(Nudge + 1); m.run(100); check(m.text(Start) == "0:00.53", "one picture further");
+        m.tap(Nudge); m.run(100); check(m.text(Start) == "0:00.50", "and back");
+        m.set(Stop, .1f); m.run(500); check(m.text(Stop) == "0:00.53", "the stop stays behind the start");
+        m.set(Stop, 1); m.run(500);
+        pad(42); m.tap(Reverse); m.run(30);
+        pad(43); m.set(Zoom, .5f); m.run(30); check(m.text(Zoom) == "200%", "zoom");
+        pad(44); m.set(Zoom, .5f); m.set(PosX, 1); m.run(30);
+        pad(45); m.set(Zoom, .5f); m.set(PosY, 1); m.run(30);
+        m.run(1400);
+        for (int n = 36; n <= 45; ++n) { m.block(n); m.run(200); }
+        m.run(1200); check(!covered(), "one shot stops at the end");
+
+        // copy, paste, reset
+        pad(37); m.tap(Copy); m.run(30); check(m.text(Status) == "Copied. Hit a pad, then Paste", "copies a pad's settings");
+        pad(46); m.tap(Paste); m.run(60); check(m.get(FlipX) == 1 && cardName(m, "A#1") == "clip 1", "and pastes them on another");
+        m.tap(Reset); m.run(30); check(m.get(FlipX) == 1 && m.text(Status) == "Tap again to reset this pad", "Reset asks first");
+        m.tap(Reset); m.run(60); check(m.get(FlipX) == 0, "and resets");
+        m.run(1500);
+
+        // play styles and changes while it plays
+        m.set(Style, 1 / 3.f); m.run(60); m.block(46); m.run(1400); check(where() == whole, "Loop goes round");
+        playing = true; m.run(20); m.allOff(); m.run(100); check(covered(), "while a sequence runs, only STOP stops it");
+        playing = false; m.run(150); m.block(46); m.run(150); m.allOff(); m.run(100); check(!covered(), "STOP with nothing running stops every video");
+        m.block(46); m.run(100);
+        m.set(Invert, 1); m.run(100); check(where() == whole, "settings change while it plays, without shrinking it");
+        m.set(Speed, 1); m.run(100); check(m.text(Speed) == "400%" && where() == whole, "speed too");
+        m.block(46); m.run(150); check(!covered(), "the same pad stops a loop");
+        m.set(Style, 2 / 3.f); m.run(60); m.block(46); m.run(800); check(covered(), "Freeze keeps the last picture");
+        m.block(47); m.run(1300); check(!covered(), "another pad still does its own thing");
+        m.block(47); m.run(30); m.set(Style, 1); m.run(30); m.block(47); m.run(1300); check(covered(), "While held keeps going");
+        m.off(47); m.run(100); check(!covered(), "until you let go");
+        m.block(47); m.off(47); m.run(200); check(!covered(), "even right away");
+        m.block(47); m.run(200); m.tap(Clear); m.run(150); check(!covered() && card(m, "B1") < 0, "clearing a playing pad takes its video away");
+        m.tap(ShowOff); m.run(30); pad(36); m.set(FlipY, 1); m.run(100); check(!covered(), "with Video off, nothing shows"); m.set(FlipY, 0); m.run(400);
+        m.tap(ShowFull); m.run(30);
+        pad(43); saved = save(m);
+        std::printf("      slowest audio block %.0f us\n", m.worst);
+    }
+    Mpc m(lib);
+    check(load(m, saved), "loads the project");
+    check(ready(m, "D1") && m.text(Title) == "A08 G1  clip 1" && m.text(Zoom) == "200%", "with the selected pad's settings");
+    m.block(41); m.run(150); check(m.text(Start) == "0:00.50", "and the others'");
+}
+
 static void put32(std::vector<uint8_t>& o, uint32_t v) { for (int i = 0; i < 4; ++i) o.push_back((uint8_t)(v >> (8 * i))); }
 static void old(void* lib)   // a project saved by version 0.1: parameters only
 {
@@ -256,7 +373,7 @@ static void old(void* lib)   // a project saved by version 0.1: parameters only
     check(load(m, s), "opens a project from version 0.1");
     m.until("Ready. Hit a pad", 5000);
     check(ready(m, "F1"), "ready to play");
-    check(cardName(m, "C1") == "Night Drive" && cardName(m, "D1") == "Mirror Ball" && cardName(m, "F1") == "Tunnel" && m.text(CardNote + 3) == "Hit a pad" && m.text(CardName + 3) == "Levels", "with the same scenes on the same pads");
+    check(cardName(m, "C1") == "Night Drive" && cardName(m, "D1") == "Mirror Ball" && cardName(m, "F1") == "Tunnel" && m.text(CardMore + 1) == "Hit a pad" && m.text(CardName + 1) == "Levels", "with the same scenes on the same pads");
     std::vector<uint8_t> now = save(m);
     for (size_t cut = 0; cut < now.size(); cut += 7) { std::vector<uint8_t> part(now.begin(), now.begin() + (long)cut); load(m, part); }
     m.run(50);
@@ -275,7 +392,7 @@ int main(int argc, char** argv)
     void* lib = dlopen(argv[1], RTLD_NOW);
     if (!lib) { std::printf("%s\n", dlerror()); return 2; }
     const std::string part = argv[2];
-    if (part == "scenes") scenes(lib, true); else if (part == "folders") folders(lib); else if (part == "old") old(lib); else return 2;
+    if (part == "scenes") scenes(lib, true); else if (part == "folders") folders(lib); else if (part == "looks") looks(lib); else if (part == "old") old(lib); else return 2;
     std::printf(bad ? "%d FAILED\n" : "all good\n", bad);
     return bad != 0;
 }

@@ -7,14 +7,16 @@ import { fileURLToPath } from 'node:url';
 const puppeteer = createRequire(process.env.PUPPETEER_FROM || import.meta.url)('puppeteer-core');
 const at = (p) => fileURLToPath(new URL(p, import.meta.url));
 const L = JSON.parse(readFileSync(at('layout.json')));
-for (const page of ['pads', 'videos']) L[page].buttons.push(...L.both.buttons);
+const pages = ['pads', 'videos', 'play', 'look'];
+for (const page of pages) L[page].buttons.push(...L.both.buttons);
+for (const page of ['play', 'look']) L[page].buttons.push(...L.pad.buttons);
 const skins = at('../skins/'), tiles = at('../browser_images/');
 mkdirSync(skins, { recursive: true }); mkdirSync(tiles, { recursive: true });
 const b = await puppeteer.launch({ headless: true, executablePath: process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
 const p = await b.newPage();
-await p.setViewport({ width: 1280, height: 1900 });
+await p.setViewport({ width: 1280, height: 3400 });
 await p.goto(new URL('page.html', import.meta.url).href);
-await p.evaluate((L) => {
+await p.evaluate((L, pages) => {
   const put = (page, cls, box, html = '', id) => {
     const e = document.createElement('div'); e.className = cls; e.innerHTML = html;
     e.style.cssText = `left:${box[0]}px;top:${box[1]}px;width:${box[2]}px;height:${box[3]}px`;
@@ -27,7 +29,7 @@ await p.evaluate((L) => {
   put('pads', '', [c.x, c.y, c.w, c.h], '<div class="mark"></div>', 'card');
   put('videos', '', [r.x, r.y, r.w, r.h], '<div class="mark"></div>', 'row');
   const [px, py, pw, ph] = L.preview;
-  for (const page of ['pads', 'videos']) {
+  for (const page of pages) {
     put(page, 'tv', [px - 4, py - 4, pw + 8, ph + 8], 'Preview shows here');
     for (const [text, ...box] of [...L.both.captions, ...L[page].captions]) put(page, 'cap', box, text);
     for (const k of L[page].buttons) {
@@ -35,10 +37,18 @@ await p.evaluate((L) => {
       put(page, '', k.box, `<div class="btn ${kind} ${/back|next/.test(kind) ? 'arrow' : ''}"><span>${k.text}</span></div>`, page + '-' + k.id);
     }
   }
+  const s = L.sliders;
+  for (const page of ['play', 'look']) for (const [, text, , y] of L[page].sliders) {
+    put(page, 'cap', [s.caption[0], y, s.caption[1], s.h], text);
+    put(page, 'bar', [s.bar[0], y, s.bar[1], s.h]);
+  }
+  for (const [id, sign, at] of [['less', '\u2212', s.less], ['more', '+', s.more]]) put('play', '', [at[0], 202, at[1], s.h], `<div class="btn ${id}"><span>${sign}</span></div>`, id);
+  put('look', 'slot', L.look.position);
+  put('look', 'note', L.look.note, 'Zoom in, then drag to move the picture.');
   for (const [id, box] of [['hint', L.videos.hint], ['track', L.videos.slider], ['thumb', L.videos.slider]]) {
     const e = document.getElementById(id); e.style.width = box[2] + 'px'; if (id !== 'thumb') e.style.height = box[3] + 'px';
   }
-}, L);
+}, L, pages);
 await p.evaluate(() => document.fonts.ready);
 const show = (id, on) => p.evaluate((id, on) => document.querySelectorAll('[data-b]').forEach((e) => {
   e.style.visibility = e.dataset.b === id ? 'visible' : 'hidden'; e.classList.toggle('on', on);
@@ -49,8 +59,8 @@ const shot = async (path, page, x, y, width, height, alone) => {
   await p.screenshot({ path, clip: { x, y: y + top, width, height }, omitBackground: true });
   if (alone) await p.evaluate(() => document.body.classList.remove('alone'));
 };
-await p.addStyleTag({ content: '.alone .page{background:none}.alone .slot,.alone .line,.alone .page>.cap,.alone .tv,.alone .hair,.alone .logo{visibility:hidden}' });
-for (const page of ['pads', 'videos']) {
+await p.addStyleTag({ content: '.alone .page{background:none}.alone .slot,.alone .line,.alone .bar,.alone .note,.alone .page>.cap,.alone .tv,.alone .hair,.alone .logo{visibility:hidden}' });
+for (const page of pages) {
   await show('', false);
   await shot(`${skins}${page}.png`, page, 0, 0, 1280, 628);
   for (const k of L[page].buttons) for (const on of [false, true]) {
@@ -62,11 +72,15 @@ for (const [id, page, k] of [['card', 'pads', L.pads.cards], ['row', 'videos', L
   await show(id, on);
   await shot(`${skins}${id}_${on ? 'on' : 'off'}.png`, page, k.x - k.glow, k.y - k.glow, k.w + 2 * k.glow, k.h + 2 * k.glow, true);
 }
-for (const id of ['hint', 'folder', 'film', 'up', 'track', 'thumb']) {
-  await p.evaluate((id) => { const e = document.getElementById(id); Object.assign(e.style, { left: '0', top: '1450px' }); document.querySelectorAll('#hint,.icon,#track,#thumb').forEach((o) => (o.style.visibility = o === e ? 'visible' : 'hidden')); }, id);
+for (const [id, at] of [['less', L.sliders.less], ['more', L.sliders.more]]) for (const on of [false, true]) {
+  await show(id, on);
+  await shot(`${skins}${id}_${on ? 'on' : 'off'}.png`, 'play', at[0], 202, at[1], L.sliders.h, true);
+}
+for (const id of ['hint', 'folder', 'film', 'up', 'track', 'thumb', 'grip', 'puck', 'nib']) {
+  await p.evaluate((id) => { const e = document.getElementById(id); Object.assign(e.style, { left: '0', top: '2700px' }); document.querySelectorAll('#hint,.icon,.part').forEach((o) => (o.style.visibility = o === e ? 'visible' : 'hidden')); }, id);
   await (await p.$('#' + id)).screenshot({ path: `${skins}${id}.png`, omitBackground: true });
 }
-await p.evaluate(() => { document.querySelectorAll('#hint,.icon,#track,#thumb').forEach((o) => (o.style.visibility = 'hidden')); document.getElementById('tile').style.visibility = 'visible'; });
+await p.evaluate(() => { document.querySelectorAll('#hint,.icon,.part').forEach((o) => (o.style.visibility = 'hidden')); document.getElementById('tile').style.visibility = 'visible'; });
 await (await p.$('#tile')).screenshot({ path: `${tiles}soundsmode.png`, omitBackground: true });
 await b.close();
 console.log('drew the pages and the tile');

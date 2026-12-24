@@ -78,7 +78,7 @@ public:
     }
     void hit(int note, bool orStop) { send(orStop ? TUBE_HIT_OR_STOP : TUBE_HIT, note); }
     void off(int note) { send(TUBE_OFF, note); }
-    void clear() { send(TUBE_CLEAR, 0); }
+    void clear(int why = 0) { send(TUBE_CLEAR, why); }
     void tap(uint32_t what, int n = 0) { send(what, n); }
     // The stage may start later, or start again after a crash: pads and folder wait for it in the shared memory.
     void pad(int note, const tube_pad& p)
@@ -92,6 +92,8 @@ public:
 
     // ----- any thread ---------------------------------------------------------------------
     uint32_t info(int note) const { return link_ ? tube_get(&link_->info[note]) : 0u; }
+    uint32_t lengthMs(int note) const { return link_ && note >= 0 ? tube_get(&link_->length_ms[note]) : 0u; }   // 0: not known yet
+    double frameMs(int note) const { return link_ && note >= 0 ? tube_get(&link_->frame_us[note]) / 1e3 : 0; }
     uint32_t demo() const { return link_ ? tube_get(&link_->demo) : 0u; }
     uint32_t viewSeq() const { return link_ ? tube_get(&link_->view_seq) : 0u; }
     template <typename T> bool view(const T tube_view::*what, T& to) const   // one part of what the VIDEOS page shows

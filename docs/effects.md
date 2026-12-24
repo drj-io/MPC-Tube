@@ -2,6 +2,8 @@
 
 Grouped by what they probably cost, cheapest first. The groups are estimates until each effect is measured on the MPC.
 
+**In the plugin since version 0.3.0, for each pad:** reverse, speed, mirror, flip, invert, color, After Dark, zoom and position. They run on the processor, so none of them needs the graphics chip.
+
 ## 1. Nearly free: change which frame is shown
 
 | Effect | What it does |

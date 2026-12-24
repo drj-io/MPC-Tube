@@ -1,5 +1,5 @@
 {
-  "comment": "Where everything sits on the two 1280 x 628 pages. art.mjs draws it, make_skin.py wires it to the plugin. box: x, y, width, height",
+  "comment": "Where everything sits on the four 1280 x 628 pages. art.mjs draws it, make_skin.py wires it to the plugin. box: x, y, width, height",
   "status": [330, 12, 900, 52, 40],
   "line2": [330, 62, 620, 36, 28],
   "preview": [32, 372, 384, 240],
@@ -14,11 +14,10 @@
   "pads": {
     "cards": {"x": 562, "y": 118, "w": 164, "h": 116, "dx": 174, "dy": 126, "cols": 4, "rows": 4, "glow": 8},
     "page": [428, 460, 110, 64, 27],
-    "captions": [["At the end", 32, 202, 110, 72]],
+    "captions": [],
     "buttons": [
-      {"id": "after0", "param": "Scene Ends", "of": 3, "at": 0, "text": "Stop", "box": [148, 202, 124, 72]},
-      {"id": "after1", "param": "Scene Ends", "of": 3, "at": 1, "text": "Loop", "box": [281, 202, 124, 72]},
-      {"id": "after2", "param": "Scene Ends", "of": 3, "at": 2, "text": "Hold", "box": [414, 202, 124, 72]},
+      {"id": "copy", "param": "Copy", "text": "Copy settings", "box": [32, 202, 248, 72]},
+      {"id": "paste", "param": "Paste", "text": "Paste settings", "box": [290, 202, 248, 72]},
       {"id": "clear", "param": "Clear Pad", "text": "Clear pad", "box": [32, 286, 248, 72]},
       {"id": "forget", "param": "Forget Pads", "text": "Clear all pads", "box": [290, 286, 248, 72]},
       {"id": "next", "param": "Pads Next", "text": "\u2039", "box": [428, 372, 110, 84]},
@@ -35,6 +34,38 @@
       {"id": "change", "param": "Change Folder", "text": "Change folder", "box": [32, 202, 506, 72], "browsing": 0},
       {"id": "cancel", "param": "Change Folder", "text": "Cancel", "box": [32, 202, 248, 72], "browsing": 1},
       {"id": "use", "param": "Use Folder", "text": "Use this folder", "box": [290, 202, 248, 72], "browsing": 1}
+    ]
+  },
+  "sliders": {"caption": [562, 84], "less": [650, 56], "bar": [714, 372], "more": [1094, 56], "value": [1154, 94, 34], "h": 72},
+  "play": {
+    "captions": [],
+    "sliders": [["Start", "Start", 1, 202], ["Stop", "Stop", 3, 286], ["Speed", "Speed", 5, 370]],
+    "buttons": [
+      {"id": "style0", "param": "Play Style", "of": 4, "at": 0, "text": "One shot", "box": [562, 118, 164, 72]},
+      {"id": "style1", "param": "Play Style", "of": 4, "at": 1, "text": "Loop", "box": [736, 118, 164, 72]},
+      {"id": "style2", "param": "Play Style", "of": 4, "at": 2, "text": "Freeze", "box": [910, 118, 164, 72]},
+      {"id": "style3", "param": "Play Style", "of": 4, "at": 3, "text": "While held", "box": [1084, 118, 164, 72]},
+      {"id": "reverse", "param": "Reverse", "text": "Backwards", "box": [714, 454, 248, 72]}
+    ]
+  },
+  "look": {
+    "captions": [["Position", 562, 454, 110, 72]],
+    "sliders": [["Color", "Color", 7, 202], ["After Dark", "After<br>Dark", 9, 286], ["Zoom", "Zoom", 11, 370]],
+    "position": [714, 454, 254, 158],
+    "note": [986, 536, 262, 76],
+    "buttons": [
+      {"id": "fit", "param": "Fit", "text": "Fit", "box": [562, 118, 164, 72]},
+      {"id": "flipx", "param": "Flip X", "text": "Mirror", "box": [736, 118, 164, 72]},
+      {"id": "flipy", "param": "Flip Y", "text": "Flip", "box": [910, 118, 164, 72]},
+      {"id": "invert", "param": "Invert", "text": "Invert", "box": [1084, 118, 164, 72]},
+      {"id": "center", "param": "Center", "text": "Center", "box": [986, 454, 164, 72]}
+    ]
+  },
+  "pad": {
+    "buttons": [
+      {"id": "copy", "param": "Copy", "text": "Copy settings", "box": [32, 202, 248, 72]},
+      {"id": "paste", "param": "Paste", "text": "Paste settings", "box": [290, 202, 248, 72]},
+      {"id": "reset", "param": "Reset Pad", "text": "Reset this pad", "box": [32, 286, 506, 72]}
     ]
   }
 }

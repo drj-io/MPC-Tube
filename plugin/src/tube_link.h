@@ -7,7 +7,7 @@
 #include <string.h>
 
 #define TUBE_MAGIC 0x45425554u /* "TUBE" */
-#define TUBE_VERSION 3u
+#define TUBE_VERSION 4u
 #define TUBE_NOTES 128
 #define TUBE_RING 64u          /* a power of two */
 #define TUBE_PATH 512
@@ -20,16 +20,19 @@
 
 enum { TUBE_HIT = 1,           /* play this pad from the top */
        TUBE_HIT_OR_STOP = 2,   /* the same, unless it's already looping or holding: then give the screen back */
-       TUBE_CLEAR = 3,         /* give the screen back */
+       TUBE_CLEAR = 3,         /* give the screen back. n 1: STOP was pressed with nothing running */
        TUBE_OFF = 4,           /* the pad was let go */
        TUBE_BROWSE = 5, TUBE_UP = 6, TUBE_USE = 7, /* Change folder (again: cancel), up one folder, use this folder */
        TUBE_ROW = 8,           /* a tap on a row of the list */
        TUBE_SCROLL = 9,        /* n: which video or folder is on the top row */
-       TUBE_UNPICK = 10 };
+       TUBE_UNPICK = 10,
+       TUBE_PEEK = 11 };       /* show one picture of a pad in the preview's place, while its settings change. n: the note, plus TUBE_STILL_... << 8 */
+enum { TUBE_STILL_NO = 0, TUBE_STILL_START = 1, TUBE_STILL_STOP = 2, TUBE_STILL_MIDDLE = 3 };
 enum { TUBE_VIDEO_OFF = 0, TUBE_VIDEO_FULL = 1, TUBE_VIDEO_PREVIEW = 2 };
 enum { TUBE_AFTER_MPC = 0, TUBE_AFTER_LOOP = 1, TUBE_AFTER_HOLD = 2 };
 enum { TUBE_STARTING = 0, TUBE_LOADING = 1, TUBE_READY = 2 };
-enum { TUBE_STYLE_PAGE = 0 };  /* the pad does what the page's "When a video ends" says */
+/* What a pad does. PAGE: whatever the setting "Scene Ends" says, as every pad did before 0.3 */
+enum { TUBE_STYLE_PAGE = 0, TUBE_STYLE_ONCE = 1, TUBE_STYLE_LOOP = 2, TUBE_STYLE_FREEZE = 3, TUBE_STYLE_HELD = 4 };
 
 /* why the stage stopped (its exit code) */
 enum { TUBE_EXIT_OK = 0, TUBE_EXIT_BUSY = 10, TUBE_EXIT_NO_SCREEN = 11, TUBE_EXIT_SCREEN = 12, TUBE_EXIT_MEMORY = 14, TUBE_EXIT_LINK = 15 };
@@ -43,6 +46,9 @@ struct tube_how {
     int16_t speed;             /* percent, negative is backwards */
     uint8_t style, layer;      /* layer 0: automatic */
     struct look look;
+    uint8_t scene;             /* 1 to 4: a built-in scene */
+    uint8_t group;             /* mute group, for later: 0 is none */
+    uint16_t spare;
 };
 struct tube_pad { struct tube_how how; char path[TUBE_PATH]; }; /* no path: nothing on this pad */
 struct tube_shared_pad { uint32_t seq; struct tube_pad pad; };
@@ -78,6 +84,7 @@ struct tube_link {
     struct tube_view view;
     uint32_t info[TUBE_NOTES]; /* stage: TUBE_PAD_... */
     uint32_t demo;             /* stage: the same, for the built-in scenes */
+    uint32_t length_ms[TUBE_NOTES], frame_us[TUBE_NOTES]; /* stage: the whole video, and one picture of it. 0: not known yet */
     struct tube_event ring[TUBE_RING];
     struct tube_shared_pad pads[TUBE_NOTES];
 };
@@ -120,6 +127,9 @@ static inline int tube_pop(struct tube_link *l, struct tube_event *e) {
     *e = l->ring[t % TUBE_RING];
     tube_set(&l->tail, t + 1);
     return 1;
+}
+static inline int tube_after(int style, int page) { /* TUBE_AFTER_... for a pad */
+    return style == TUBE_STYLE_ONCE ? TUBE_AFTER_MPC : style == TUBE_STYLE_LOOP || style == TUBE_STYLE_HELD ? TUBE_AFTER_LOOP : style == TUBE_STYLE_FREEZE ? TUBE_AFTER_HOLD : page;
 }
 static inline struct tube_how tube_how_plain(void) {
     struct tube_how h;

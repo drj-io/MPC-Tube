@@ -19,13 +19,13 @@ wait
 for i in 3 4 5 6 7; do cp "$V/clip 1.mp4" "$V/clip $i.mp4"; done
 cp "$V/clip 1.mp4" "$V/More/inside.mp4"; echo "not a video" > "$V/broken.mp4"; echo x > "$V/._clip 1.mp4"; echo x > "$V/notes.txt"
 export MPC_PLUGIN_FOLDER=$B MPCTUBE_CARD=$B/drives/CARD MPCTUBE_DRIVES=$B/drives/CARD:$B/drives/STICK
-for t in scenes folders old; do
+for t in scenes folders looks old; do
   mkdir -p "$B/$t"
   (MPCTUBE_DRY=$B/$t MPCTUBE_COPIES=$B/$t/copies "$B/pads_test" "$PWD/build/native/mpc-tube.dylib" $t > "$B/$t.txt" 2>&1; echo $? > "$B/$t.code") 2>/dev/null &
 done
 wait
 BAD=0
-for t in scenes folders old; do
+for t in scenes folders looks old; do
   echo "--- $t"; cat "$B/$t.txt"
   c=$(cat "$B/$t.code"); [ "$c" = 0 ] || { [ $t = old ] && [ "$c" = 137 ]; } || { echo "FAIL  $t stopped with $c"; BAD=1; }
 done
@@ -33,12 +33,12 @@ echo "--- afterwards"
 sleep 0.5
 if pgrep -f "$B/Content/" >/dev/null; then echo "FAIL  the video program outlived the MPC app"; BAD=1; else echo "ok    the video program leaves when the MPC app dies"; fi
 # Is the picture on screen after each hit really the first picture of that pad's video? Compared with ffmpeg's own version of it.
-pic() { # hit file, video, frame
+pic() { # hit file, video, frame, look
   ffmpeg -hide_banner -f rawvideo -pix_fmt gray -s 800x1280 -i "$1" -i "$2" -frames:v 1 \
-    -lavfi "[1]select=eq(n\,$3),setpts=0,scale=1280:800:out_color_matrix=bt601:out_range=tv,transpose=1,format=yuv420p,extractplanes=y[b];[0][b]psnr" -f null - 2>&1 | sed -n 's/.*average:\([0-9a-z]*\).*/\1/p'
+    -lavfi "[1]select=eq(n\,$3),setpts=0,${4:-null},scale=1280:800:out_color_matrix=bt601:out_range=tv,transpose=1,format=yuv420p,extractplanes=y[b];[0][b]psnr" -f null - 2>&1 | sed -n 's/.*average:\([0-9a-z]*\).*/\1/p'
 }
 N=0; LOW=999
-judge() { r=$(pic "$1" "$2" "$3"); [ "$r" = inf ] && r=99; [ "${r:-0}" -ge 28 ] || { echo "FAIL  wrong picture ($r dB): $1"; BAD=1; }; N=$((N+1)); [ "${r:-0}" -lt $LOW ] && LOW=$r; }
+judge() { r=$(pic "$1" "$2" "$3" "$4"); [ "$r" = inf ] && r=99; [ -n "$4" ] && printf "      %s %s: %s dB\n" "$(basename "$1" .gray)" "$4" "$r"; [ "${r:-0}" -ge 28 ] || { echo "FAIL  wrong picture ($r dB): $1"; BAD=1; }; N=$((N+1)); [ "${r:-0}" -lt $LOW ] && LOW=$r; }
 for f in "$B"/scenes/hit-*.gray; do
   case $f in *note-28.gray) s=0;; *note-33.gray) s=60;; *note-31.gray) s=120;; *) s=180;; esac
   judge "$f" Content/neon-night.mp4 $s
@@ -47,8 +47,19 @@ for f in "$B"/folders/hit-*.gray; do
   case $f in *note-38.gray) v="clip 2.mp4";; *) v="clip 1.mp4";; esac
   judge "$f" "$V/$v" 0
 done
-[ $N -ge 30 ] || { echo "FAIL  only $N pictures"; BAD=1; }
+for f in "$B"/looks/hit-*.gray; do
+  s=0; k=null
+  case $f in *note-37.gray) k=hflip;; *note-38.gray) k=vflip;; *note-39.gray) k="scale=1280:800:out_color_matrix=bt601:out_range=tv,lutyuv=y=251-val";; *note-41.gray) s=15;; *note-42.gray) s=29;;
+    *note-43.gray) k="crop=640:400:320:200";; *note-44.gray) k="crop=640:400:0:200";; *note-45.gray) k="crop=640:400:320:400";; *note-4[68].gray|*note-47.gray) continue;; esac
+  echo "$f|$s|$k"
+done > "$B/looks.list"
+# every pad was hit once to select it, before its settings changed. The last picture of each is the one with its settings
+for n in 36 37 38 39 40 41 42 43 44 45; do
+  line=$(grep "note-$n.gray" "$B/looks.list" | sort | sed -n '$p'); [ -n "$line" ] || { echo "FAIL  no picture of pad $n"; BAD=1; continue; }
+  f=${line%%|*}; rest=${line#*|}; judge "$f" "$V/clip 1.mp4" "${rest%%|*}" "${rest#*|}"
+done
+[ $N -ge 40 ] || { echo "FAIL  only $N pictures"; BAD=1; }
 echo "      $N pictures compared, least alike $LOW dB (28 or more is the same picture)"
-for t in scenes folders old; do sed "s/^/      $t: /" "$B/$t/mpc-tube.log" 2>/dev/null; cat "$B/$t"/stage-*.log | grep -E "hits,|cut while|first picture" | sed "s/^/      $t: /"; done
+for t in scenes folders looks old; do sed "s/^/      $t: /" "$B/$t/mpc-tube.log" 2>/dev/null; cat "$B/$t"/stage-*.log | grep -E "hits,|cut while|first picture" | sed "s/^/      $t: /"; done
 if grep -hE "failed|bad|can.t" "$B"/*/stage-*.log; then BAD=1; fi
 [ $BAD = 0 ] && echo "ALL GOOD" || { echo "SOMETHING FAILED"; exit 1; }

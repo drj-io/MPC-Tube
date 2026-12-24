@@ -2,7 +2,7 @@
 
 An instrument for the MPC. Put it on a plugin track, hit a pad, and a video covers the screen. It makes no sound.
 
-**Status, 2026-12-23:** version 0.1, with four built-in scenes, runs on an MPC XL. Version 0.2.0 adds your own videos and is installed on an MPC Live III. Version 0.2.1 adds the corner preview and the new page layout, and runs there too. Version 0.2.2 shows the built-in scenes before the first hit. It passes its tests on a Mac, and hasn't been on an MPC yet.
+**Status, 2026-12-23:** version 0.1, with four built-in scenes, runs on an MPC XL. Version 0.2.0 adds your own videos and is installed on an MPC Live III. Version 0.2.1 adds the corner preview and the new page layout, and runs there too. Version 0.2.2 shows the built-in scenes before the first hit, and plays real screen recordings there. Version 0.3.0 adds settings for each pad. It passes its tests on a Mac, and hasn't been on an MPC yet.
 
 ## Playing it
 
@@ -11,17 +11,42 @@ An instrument for the MPC. Put it on a plugin track, hit a pad, and a video cove
 **Your own videos:**
 
 1. On the VIDEOS page, tap **Change folder**. Tap a drive, then folders, then **Use this folder**. **Up one folder** is at the top of the list. In a long list, drag the slider.
-2. Tap a video, then hit every pad that should play it.
-3. Tap the video again when you're done.
+2. Tap a video, then hit every pad that should play it. A few seconds after your last pad, the video lets go by itself. Tapping it again does that straight away.
+3. Once a pad's copy is ready, hit the pad to play it.
+
+Scroll a long list by dragging it, or with the slider.
 
 It plays MP4, MOV and M4V files with H.264, HEVC, ProRes or MPEG-4 video. Subfolders aren't searched.
 
-- **The first time a video goes on a pad**, MPC Tube makes its own copy, and the PADS page shows the progress. On the Live III, a 30-second clip should take about half a minute in 1080p, or two and a half minutes in 4K HEVC. Copying pauses while a video plays.
-- **PADS** lists the pads in use, lowest note at the bottom left. Hit or tap one to select it, then **Clear pad** empties it.
-- **Get the MPC's screen back:** press STOP while the sequence is playing. By default the screen also comes back when a video ends. If you chose Loop or Hold and nothing is playing, hit the same pad again.
+- **The first time a video goes on a pad**, MPC Tube makes its own copy, and the PADS page shows the progress. On the Live III, screen recordings of about 70 seconds took about 30 seconds each (**Seen**, 2026-12-23). A 30-second clip in 4K HEVC should take about two and a half minutes. Copying pauses while a video plays.
+- **PADS** shows the MPC's drum pads, one bank at a time. A01 (note 36, C1) is at the bottom left. The arrows go through banks A to H, and hitting a pad turns to its bank. Hit or tap a pad to select it, then **Clear pad** empties it. **Clear all pads** needs a second tap.
+- You can also tap an empty pad on the screen to put the chosen video on it.
+- While a sequence runs, its notes don't change which pad is selected. Tap the page to select one.
+- **If the wrong pad lights up:** on a plugin track, the MPC's pads can be set to play a scale, starting on another note. The page goes by the note it gets. For a match, set the pads to chromatic, starting at C1.
 - **Video** has three settings. **Full** covers the screen. **Preview** plays in the bottom left corner, so you can keep using the MPC. **Off** shows nothing. None of them change your pads.
-- **At the end** says what happens when a video is over: **Stop** gives the MPC's screen back, **Loop** plays it again, **Hold** keeps the last picture.
-- **Clear all pads** needs a second tap.
+- **Get the MPC's screen back:** press STOP. If the sequence isn't running, STOP clears any video that's still up.
+- While a sequence is running, tapping a video and hitting pads fills empty pads, but never replaces a video.
+
+**Each pad's settings.** Hit a pad, then open PLAY or LOOK. Changes show in the bottom left corner for a moment, or straight away if the video is playing. The first Q-Links on each page follow its sliders.
+
+| PLAY | |
+|---|---|
+| One shot | Plays to the end, then gives the screen back |
+| Loop | Goes round until you hit the same pad again |
+| Freeze | Keeps the last picture up |
+| While held | Goes round until you let go |
+| Start, Stop | − and + move one picture at a time |
+| Speed | 25 to 400%. **Backwards** plays it in reverse |
+
+| LOOK | |
+|---|---|
+| Fit | Shows the whole picture, with black around it, instead of filling the screen |
+| Mirror, Flip, Invert | Left to right, upside down, negative |
+| Color | 0% is black and white, 200% is strong |
+| After Dark | Fades to our plum, pink and champagne colors |
+| Zoom, Position | Zoom in, then drag the dot to choose which part you see |
+
+**Copy settings** and **Paste settings** move everything to another pad. Start and stop only go along if it's the same video. **Reset this pad** needs a second tap.
 
 Notes can come from pads, a recorded clip, another track or external gear, as with any instrument. The folder and the pads are saved with the project. If a file has moved, its pad says "File not found" and the others keep working. MPC Tube also looks for it by name in the folder you're using.
 
@@ -67,7 +92,7 @@ Times start when the plugin gets the note, so they leave out the time from finge
 
 ## Limits of this version
 
-- Every pad plays its whole video, at normal speed and as filmed. Settings for each pad come next.
+- One video at a time. Layers, mute groups and chroma key come next.
 - One MPC Tube at a time. A second one says "Already on another track" and takes over when the first is removed.
 - Only 64-bit MPCs, and only the XL and Live III have been tried. On 32-bit models the page says it needs a 64-bit MPC.
 - iPhone HDR videos may look a bit flat.

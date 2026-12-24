@@ -109,6 +109,10 @@ static void tell_pads(void) { /* mu held */
     for (int n = 0; n < TUBE_NOTES; n++) {
         struct reel *r = slots[n].reel;
         uint32_t v = !r ? TUBE_PAD_NONE : (uint32_t)r->state | (uint32_t)(r->state == TUBE_PAD_COPYING ? r->percent : 0) << 8;
+        if (r && r->state == TUBE_PAD_READY) {
+            tube_set(&L->frame_us[n], (uint32_t)(r->ready.head.frame_ms * 1e3 + .5));
+            tube_set(&L->length_ms[n], (uint32_t)(r->ready.head.frames * r->ready.head.frame_ms + .5));
+        } else tube_set(&L->length_ms[n], 0);
         if (tube_get(&L->info[n]) != v) tube_set(&L->info[n], v);
     }
 }
@@ -160,8 +164,9 @@ static void settle(struct reel *r) { /* LOOKING or MISSING: work out where it st
     struct ready ready = {.fd = -1};
     int state = TUBE_PAD_MISSING;
     if (!find(r->path, from, sizeof from, &st)) {
-        uint64_t h = fnv(14695981039346656037ull, from, strlen(from));
-        int64_t what[4] = {st.st_size, st.st_mtime, S.turn, COPY_VERSION};
+        int ours = r == demo; /* the built-in scenes get a new date with every update of the plugin, but it's the same video */
+        uint64_t h = fnv(14695981039346656037ull, ours ? r->path : from, strlen(ours ? r->path : from));
+        int64_t what[4] = {st.st_size, ours ? 0 : st.st_mtime, S.turn, COPY_VERSION};
         h = fnv(h, what, sizeof what);
         snprintf(copy, sizeof copy, "%s/%016llx.tube", copies, (unsigned long long)h);
         if (!ready_open(&ready, copy)) { state = TUBE_PAD_READY; utimensat(AT_FDCWD, copy, 0, 0); } /* used today: the oldest go first */
@@ -175,6 +180,30 @@ static void settle(struct reel *r) { /* LOOKING or MISSING: work out where it st
     if (state == TUBE_PAD_QUEUED) pthread_cond_signal(&nudge);
     tell_pads();
     pthread_mutex_unlock(&mu);
+}
+/* Up to version 0.2.2, every update left one more copy of the built-in scenes behind. Same size and same start: the same video */
+static void drop_twins(void) {
+    char mine[PATHS];
+    struct stat a, b;
+    pthread_mutex_lock(&mu);
+    int fd = demo && demo->state == TUBE_PAD_READY && !fstat(demo->ready.fd, &a) ? dup(demo->ready.fd) : -1;
+    pthread_mutex_unlock(&mu);
+    DIR *d = fd < 0 ? 0 : opendir(copies);
+    for (struct dirent *e; d && (e = readdir(d));) {
+        uint8_t x[4096], y[4096];
+        if (!is_copy(e->d_name)) continue;
+        snprintf(mine, sizeof mine, "%.900s/%s", copies, e->d_name);
+        int other = open(mine, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+        if (other < 0) continue;
+        if (!fstat(other, &b) && b.st_size == a.st_size && b.st_ino != a.st_ino && pread(fd, x, sizeof x, 0) == sizeof x && pread(other, y, sizeof y, 0) == sizeof y && !memcmp(x, y, sizeof x)
+            && pread(fd, x, sizeof x, a.st_size - 4096) == sizeof x && pread(other, y, sizeof y, a.st_size - 4096) == sizeof y && !memcmp(x, y, sizeof x)) {
+            fprintf(stderr, "an old copy of the built-in scenes: %s\n", e->d_name);
+            unlink(mine);
+        }
+        close(other);
+    }
+    if (d) closedir(d);
+    if (fd >= 0) close(fd);
 }
 static void first_pictures(struct unpacker *u, int n) {
     pthread_mutex_lock(&mu);
@@ -206,6 +235,7 @@ static void *shelf(void *x) {
     struct unpacker u;
     int can = !unpacker_open(&u);
     uint32_t rev = tube_get(&L->pads_rev) - 1;
+    int tidy = 0;
     for (;; nap(15)) {
         uint32_t r2 = tube_get(&L->pads_rev);
         if (r2 != rev) { rev = r2; take_pads(); }
@@ -220,6 +250,7 @@ static void *shelf(void *x) {
             pthread_mutex_lock(&mu); r->refs--; pthread_mutex_unlock(&mu);
         }
         if (can) for (int n = 0; n < TUBE_NOTES; n++) first_pictures(&u, n);
+        if (!tidy && tube_get(&L->demo) == TUBE_PAD_READY) { tidy = 1; drop_twins(); }
     }
     return 0;
 }
@@ -314,6 +345,7 @@ int library_cue(int note, struct cue *c) {
     pthread_mutex_lock(&mu);
     struct reel *r = slots[note].reel;
     const struct tube_how *h = &slots[note].pad.how;
+    c->seq = slots[note].seq;
     int ok = r && r->state == TUBE_PAD_READY;
     if (ok) {
         r->refs++;
@@ -322,6 +354,7 @@ int library_cue(int note, struct cue *c) {
         c->backwards = h->speed < 0;
         c->speed = fmin(8, fmax(.05, abs(h->speed) / 100.0));
         c->style = h->style; c->layer = h->layer; c->look = h->look;
+        if (S.turn == 3) { c->look.pos_x = (int8_t)-c->look.pos_x; c->look.pos_y = (int8_t)-c->look.pos_y; } /* the mixer thinks in the XL's direction */
         for (int i = 0; i < HEAD; i++) if (slots[note].head[i]) c->head[i] = av_frame_clone(slots[note].head[i]);
     }
     pthread_mutex_unlock(&mu);

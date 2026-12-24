@@ -149,7 +149,8 @@ static void paint(int b, const AVFrame *f, const struct lens *lens) {
 }
 static void save(int b, int hit, int note) { /* tests only: what's on the pretend screen, brightness only */
     char name[64];
-    snprintf(name, sizeof name, "hit-%03d-note-%d.gray", hit, note);
+    if (hit < 0) snprintf(name, sizeof name, "peek.gray");
+    else snprintf(name, sizeof name, "hit-%03d-note-%d.gray", hit, note);
     FILE *f = fopen(name, "wb");
     if (!f) return;
     for (uint32_t y = 0; y < d.h; y++) fwrite(buf[b].y + (size_t)y * buf[b].pitch, 1, d.w, f);
@@ -204,8 +205,10 @@ int main(int argc, char **argv) {
     int front = NONE, coming = NONE;          /* the buffer on screen, and the job under way (a buffer, HIDE or NONE) */
     int waiting = NONE, hits = 0, overtaken = 0, given = 0, rc = TUBE_EXIT_OK, fresh = 0, notready = 0, beat = 0;
     long dropped = 0;
-    int slow = 0;
+    int slow = 0, stops = 0;
     double struck = 0, slowest = 0;
+    int peek = NONE, let_go = 0;              /* the pad being edited. let_go: it was released before it could start */
+    double peek_until = 0;
     while (!stop) {
         if (++beat % 20 == 0 && plugin_gone()) break;
         /* 1. did a switch finish? */
@@ -219,8 +222,8 @@ int main(int argc, char **argv) {
                 if (dry && front == NONE) unlink("covered");
                 else if (dry) { /* tests read which part of the screen is covered */
                     struct place at = placed == TUBE_VIDEO_PREVIEW ? small : whole;
-                    FILE *f = fopen("covered", "w");
-                    if (f) { fprintf(f, "%d %d %d %d", at.x, at.y, at.w, at.h); fclose(f); }
+                    FILE *f = fopen("covered.new", "w");
+                    if (f) { fprintf(f, "%d %d %d %d", at.x, at.y, at.w, at.h); fclose(f); rename("covered.new", "covered"); }
                 }
                 coming = NONE;
                 if (fresh && shown_k != NONE && front != NONE) {
@@ -238,15 +241,22 @@ int main(int argc, char **argv) {
         struct tube_event e;
         int hit = NONE;
         while (tube_pop(l, &e)) {
+            if (e.kind == TUBE_PEEK) { if (!v.cue.reel || v.still) { peek = (int)e.n; peek_until = now() + 400; } continue; }
             if (e.kind >= TUBE_BROWSE) { library_event(&e); continue; }
-            if (e.kind == TUBE_OFF) continue;
+            if (e.kind == TUBE_OFF) {
+                if ((int)e.n == hit || (int)e.n == waiting) let_go = 1;
+                else if (v.cue.reel && !v.still && v.cue.style == TUBE_STYLE_HELD && (int)e.n == v.note) voice_stop(&v);
+                continue;
+            }
+            peek = NONE; let_go = 0;
+            if (e.kind == TUBE_CLEAR && e.n == 1 && ++stops <= 40) fprintf(stderr, "STOP with nothing running%s\n", v.cue.reel ? ": video off the screen" : "");
             if (hit != NONE) overtaken++;
             hit = NONE;
-            if (e.kind == TUBE_CLEAR || (e.kind == TUBE_HIT_OR_STOP && v.cue.reel && v.style != TUBE_AFTER_MPC && (int)e.n == v.note)) { voice_stop(&v); waiting = NONE; }
+            if (e.kind == TUBE_CLEAR || (e.kind == TUBE_HIT_OR_STOP && v.cue.reel && !v.still && v.style != TUBE_AFTER_MPC && v.cue.style != TUBE_STYLE_HELD && (int)e.n == v.note)) { voice_stop(&v); waiting = NONE; }
             else { hits++; waiting = NONE; hit = (int)e.n; struck = e.at_ns / 1e6; }
         }
         int video = (int)tube_get(&l->video);
-        if (video == TUBE_VIDEO_OFF) { voice_stop(&v); hit = NONE; }
+        if (video == TUBE_VIDEO_OFF) { voice_stop(&v); hit = peek = NONE; }
         struct cue c;
         if (hit == NONE && waiting != NONE && video != TUBE_VIDEO_OFF) hit = waiting; /* a pad that was set a moment ago: its file is being opened */
         waiting = NONE;
@@ -254,13 +264,30 @@ int main(int argc, char **argv) {
             if (now() - struck < 400) waiting = hit; else notready++; /* the page says why */
             hit = NONE;
         }
+        if (hit != NONE && c.style == TUBE_STYLE_HELD && let_go) { library_done(&c); hit = NONE; }
         if (hit != NONE) {
-            voice_start(&v, &c, hit, now(), (int)after, (int)d.w, (int)d.h);
+            voice_start(&v, &c, hit, now(), tube_after(c.style, (int)after), (int)d.w, (int)d.h);
             shown_k = NONE; fresh = 1;
         }
-        if (v.cue.reel && v.style != (int)after) { /* the setting changed while it plays */
-            v.style = (int)after;
+        /* the pad's settings changed: while it plays, or to show what they do. The shelf passes them on within a few ms */
+        if (peek != NONE) {
+            int note = peek & 127;
+            int ok = !library_cue(note, &c);
+            if (ok && c.seq == tube_get(&l->pads[note].seq)) {
+                voice_start(&v, &c, note, now(), TUBE_AFTER_HOLD, (int)d.w, (int)d.h);
+                v.still = peek >> 8;
+                shown_k = NONE; fresh = 0; peek = NONE;
+                peek_until = now() + 1300;
+            } else { if (ok) library_done(&c); if (now() > peek_until) peek = NONE; }
+        } else if (v.cue.reel && v.still) {
+            if (now() > peek_until) voice_stop(&v);
+        } else if (v.cue.reel && v.cue.seq != tube_get(&l->pads[v.note].seq)) {
+            int ok = !library_cue(v.note, &c);
+            if (c.seq == v.cue.seq) { if (ok) library_done(&c); }
+            else if (!ok) voice_stop(&v); /* the pad was cleared */
+            else if (voice_follow(&v, &c, now(), (int)d.w, (int)d.h)) shown_k = NONE;
         }
+        if (v.cue.reel && !v.still) v.style = tube_after(v.cue.style, (int)after);
         /* 3. keep the screen up to date */
         double at = now();
         if (v.cue.reel && voice_at(&v, at) < 0) voice_stop(&v);
@@ -269,6 +296,7 @@ int main(int argc, char **argv) {
             fresh = 0;
             if (coming == NONE && front != NONE) ask(coming = HIDE, whole);
         } else {
+            if (v.still) video = TUBE_VIDEO_PREVIEW; /* the page being edited stays usable */
             struct place to = video == TUBE_VIDEO_PREVIEW ? small : whole;
             int lit = coming != HIDE && (front != NONE || coming != NONE), quick = fresh && shown_k == NONE && lit;
             if (coming == NONE || quick) {
@@ -289,6 +317,7 @@ int main(int argc, char **argv) {
                     int b = front == 0;
                     if (shown_k != NONE && v.cue.speed <= 1 && k > shown_k + 1) dropped += k - shown_k - 1;
                     paint(b, pic, &v.lens);
+                    if (dry && v.still) save(b, -1, v.note);
                     shown_k = k;
                     given++;
                     ask(coming = b, to); placed = video;

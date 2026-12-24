@@ -40,7 +40,7 @@ void voice_start(struct voice *v, struct cue *c, int note, double t0, int style,
     voice_stop(v);
     v->cue = *c;
     memset(c, 0, sizeof *c);
-    v->note = note; v->t0 = t0; v->style = style; v->serial = ++serials;
+    v->note = note; v->t0 = t0; v->style = style; v->still = TUBE_STILL_NO; v->serial = ++serials;
     lens_make(&v->lens, &v->cue.look, (int)v->cue.ready->head.w, (int)v->cue.ready->head.h, w, h);
 }
 void voice_stop(struct voice *v) {
@@ -57,7 +57,9 @@ void voice_stop(struct voice *v) {
     library_done(&v->cue);
 }
 long voice_at(const struct voice *v, double t) {
-    long n = v->cue.out - v->cue.in, k = (long)floor((t - v->t0) / v->cue.frame_ms * v->cue.speed + 1e-6);
+    long n = v->cue.out - v->cue.in;
+    if (v->still) { long i = v->still == TUBE_STILL_START ? 0 : v->still == TUBE_STILL_STOP ? n - 1 : n / 2; return v->cue.backwards ? n - 1 - i : i; }
+    long k = (long)floor((t - v->t0) / v->cue.frame_ms * v->cue.speed + 1e-6);
     if (k < 0) k = 0;
     if (k < n || v->style == TUBE_AFTER_LOOP) return k;
     return v->style == TUBE_AFTER_HOLD ? n - 1 : -1;
@@ -65,6 +67,23 @@ long voice_at(const struct voice *v, double t) {
 static uint32_t frame_of(const struct voice *v, long k) {
     uint32_t i = (uint32_t)(k % (long)(v->cue.out - v->cue.in));
     return v->cue.backwards ? v->cue.out - 1 - i : v->cue.in + i;
+}
+int voice_follow(struct voice *v, struct cue *c, double t, int w, int h) {
+    struct cue *o = &v->cue;
+    if (c->reel != o->reel) { voice_stop(v); library_done(c); return 0; } /* another video */
+    if (c->in == o->in && c->out == o->out && c->speed == o->speed && c->backwards == o->backwards) {
+        int other = memcmp(&c->look, &o->look, sizeof c->look) != 0;
+        o->look = c->look; o->style = c->style; o->layer = c->layer; o->seq = c->seq;
+        if (other) lens_make(&v->lens, &o->look, (int)o->ready->head.w, (int)o->ready->head.h, w, h);
+        library_done(c);
+        return other;
+    }
+    long k = voice_at(v, t), n = (long)c->out - c->in;
+    long f = frame_of(v, k < 0 ? 0 : k), i = c->backwards ? (long)c->out - 1 - f : f - (long)c->in;
+    if (i < 0 || i >= n) i = 0;
+    voice_start(v, c, v->note, t, v->style, w, h);
+    v->t0 = t - i * v->cue.frame_ms / v->cue.speed;
+    return 1;
 }
 AVFrame *voice_picture(struct voice *v, double t, long *step) {
     long n = v->cue.out - v->cue.in, first = voice_at(v, t);

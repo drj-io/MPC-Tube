@@ -16,8 +16,10 @@ OUT = os.path.join(HERE, '..', 'skins')
 sys.path.insert(0, os.path.join(sys.argv[1], 'tools'))
 L = json.load(open(os.path.join(HERE, 'layout.json')))
 T = json.load(open(os.path.join(HERE, '..', '..', 'theme', 'tokens.json')))
-for page in ('pads', 'videos'):
+for page in ('pads', 'videos', 'play', 'look'):
     L[page]['buttons'] += L['both']['buttons']
+for page in ('play', 'look'):
+    L[page]['buttons'] += L['pad']['buttons']
 INDEX = {p['name']: p['index'] for p in json.load(open(os.path.join(HERE, '..', 'build', 'params.json')))['params']}
 
 
@@ -69,9 +71,13 @@ def picture(name, box, only):
     return entry(name, 'Image', {'version': 2, 'imageType': 'Regular', 'colour': '0', 'image': name + '.png'}, box, 'Show', only)
 
 
-def slider(param, box, only):
-    return entry(param.lower(), 'Slider', {'version': 3, 'sliderType': 'TrackAndThumb', 'direction': 'Vertical', 'thumbImage': 'thumb.png',
+def slider(param, box, only=None, across=False):
+    return entry(param.lower(), 'Slider', {'version': 3, 'sliderType': 'TrackAndThumb', 'direction': 'Horizontal' if across else 'Vertical', 'thumbImage': 'grip.png' if across else 'thumb.png',
                                            'thumbTrackVisible': False, 'revealedImage': '', 'handleName': P(param)}, box, 'Hide', only)
+
+
+def pad(name, x, y, box, puck):
+    return entry(name, 'XYPad', {'version': 1, 'xPositionHandle': P(x), 'yPositionHandle': P(y), 'image': puck + '.png'}, box)
 
 
 def buttons(page):
@@ -106,11 +112,27 @@ for i in range(r['count']):
                value('Row Name %d' % (i + 1), name, 34, 'champagne', 'RangedEnabling/2/4/5/' + kind),
                value('Row Name %d' % (i + 1), name, 34, 'orchid', 'IndexedEnabling/1/5/' + kind),
                value('Row Length %d' % (i + 1), (r['x'] + r['w'] - 120, y, 106, r['h']), 30, 'orchid', side='right')]
-    videos.append(button('row', 'Row %d' % (i + 1), (r['x'] - g, y - g, r['w'] + 2 * g, r['h'] + 2 * g), only='RangedEnabling/2/4/5/' + kind))
+    videos.append(picture('row_on', (r['x'] - g, y - g, r['w'] + 2 * g, r['h'] + 2 * g), 'IndexedEnabling/1/2/' + P('Row %d' % (i + 1))))
+# One see-through touch pad over the whole list: the plugin works out which row was tapped, or how far to scroll
+videos.append(pad('list', 'Touch X', 'Touch Y', (r['x'], r['y'], r['w'], r['dy'] * (r['count'] - 1) + r['h']), 'nib'))
 some = 'IndexedEnabling/1/2/' + P('Scrolls')
 videos += [picture('hint', L['videos']['hint'], 'IndexedEnabling/0/2/' + P('Browsing')),
            picture('track', L['videos']['slider'], some), slider('Scroll', L['videos']['slider'], some),
            value('List Page', L['videos']['page'][:4], L['videos']['page'][4], 'orchid', side='right')] + buttons('videos')
+
+
+# PLAY and LOOK: the settings of the pad that was hit last
+def settings(page):
+    s, parts = L['sliders'], [value('Pad Title', L['status'][:4], L['status'][4], 'champagne'), value('Status', L['line2'][:4], L['line2'][4], 'orchid')]
+    for param, _, nudge, y in L[page]['sliders']:
+        parts += [button('less', 'Nudge %d' % nudge, (s['less'][0], y, s['less'][1], s['h'])), slider(param, (s['bar'][0], y, s['bar'][1], s['h']), across=True),
+                  button('more', 'Nudge %d' % (nudge + 1), (s['more'][0], y, s['more'][1], s['h'])),
+                  value(param, (s['value'][0], y, s['value'][1], s['h']), s['value'][2], 'champagne', side='right')]
+    return parts + buttons(page)
+
+
+play = settings('play')
+look = settings('look') + [pad('position', 'Position X', 'Position Y', L['look']['position'], 'puck')]
 
 
 def tab(name, key, parts, art):
@@ -121,19 +143,26 @@ def tab(name, key, parts, art):
             'qlinkBoundsData': []}
 
 
-onoff = [{'key': P(n), 'value': ['Off', 'On']} for n in ['Video', 'Browsing', 'Scrolls', 'Preview']]
+onoff = [{'key': P(n), 'value': ['Off', 'On']} for n in ['Video', 'Browsing', 'Scrolls', 'Preview'] + ['Row %d' % (i + 1) for i in range(r['count'])]]
 kinds = [{'key': P('Row Kind %d' % (i + 1)), 'value': ['Empty', 'Dim', 'Folder', 'Video', 'Up']} for i in range(r['count'])]
 page = {'version': 1, 'componentDefinitions': {'version': 2, 'importFiles': [], 'localComponentDefinitions': []},
-        'replacementStrings': onoff + [{'key': P('Scene Ends'), 'value': ['MPC screen', 'Loop', 'Hold']}] + kinds,
-        'info': {'version': 1, 'type': 'CompleteDescription'}, 'tabs': [tab('PADS', 0, pads, 'pads.png'), tab('VIDEOS', 1, videos, 'videos.png')]}
+        'replacementStrings': onoff + [{'key': P('Scene Ends'), 'value': ['MPC screen', 'Loop', 'Hold']}, {'key': P('Play Style'), 'value': ['One shot', 'Loop', 'Freeze', 'While held']}] + kinds,
+        'info': {'version': 1, 'type': 'CompleteDescription'}, 'tabs': [tab('PADS', 0, pads, 'pads.png'), tab('VIDEOS', 1, videos, 'videos.png'),
+                                                                         tab('PLAY', 2, play, 'play.png'), tab('LOOK', 3, look, 'look.png')]}
 json.dump({'pageData': page}, open(os.path.join(OUT, 'TUI.json'), 'w'), indent=1)
 
 # Physical knobs 1 and 2 are "Q-Link 13" and "Q-Link 9" in this file (checked on the XL, 2026-11-24).
-knobs = {'Q-Link %d' % k: -1 for k in range(1, 17)}
-knobs['Q-Link 13'], knobs['Q-Link 9'] = INDEX['Video'], INDEX['Scene Ends']
+def knobs(*names):   # down the first column, then the second
+    k = {'Q-Link %d' % n: -1 for n in range(1, 17)}
+    for n, name in zip((13, 9, 5, 1, 14, 10, 6, 2), names):
+        k['Q-Link %d' % n] = INDEX[name]
+    return k
+
+
+tabs = [knobs('Video', 'Preview'), knobs('Video', 'Preview'), knobs('Start', 'Stop', 'Speed', 'Play Style'), knobs('Color', 'After Dark', 'Zoom', 'Position X', 'Position Y')]
 json.dump({'version': 4, 'info': {'version': 1, 'type': 'CompleteDescription'},
-           'Screen Mode Q-Links': {'version': 4, 'map': [{'Tab': t, 'SubTab': 1, 'Bank Direction': 'RowTopDown', 'Q-Links': knobs} for t in (1, 2)]},
-           'Program Mode Q-Links': knobs}, open(os.path.join(OUT, 'Q-Links.json'), 'w'), indent=1)
+           'Screen Mode Q-Links': {'version': 4, 'map': [{'Tab': t, 'SubTab': 1, 'Bank Direction': 'RowTopDown', 'Q-Links': k} for t, k in enumerate(tabs, 1)]},
+           'Program Mode Q-Links': tabs[0]}, open(os.path.join(OUT, 'Q-Links.json'), 'w'), indent=1)
 
 try:
     from PIL import Image, ImageDraw
@@ -143,4 +172,4 @@ try:
     skin_art.track_edit_icon(ball, os.path.join(HERE, '..', 'browser_images', 'trackedit.png'))
 except ImportError:
     print('Pillow is missing: the Track Edit picture was not redrawn')
-print('skin: %d parts' % (len(pads) + len(videos)))
+print('skin: %d parts' % (len(pads) + len(videos) + len(play) + len(look)))
