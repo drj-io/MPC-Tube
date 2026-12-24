@@ -2,7 +2,7 @@
 
 An instrument for the MPC. Put it on a plugin track, hit a pad, and a video covers the screen. It makes no sound.
 
-**Status, 2026-12-23:** version 0.1, with four built-in scenes, runs on an MPC XL. Version 0.2 adds your own videos. It passes its tests on a Mac and on an MPC Live III with a pretend screen, and hasn't been installed on an MPC yet.
+**Status, 2026-12-23:** version 0.1, with four built-in scenes, runs on an MPC XL. Version 0.2.0 adds your own videos and is installed on an MPC Live III. Version 0.2.1 adds the corner preview and the new page layout. It passes its tests on a Mac, and hasn't been on an MPC yet.
 
 ## Playing it
 
@@ -10,7 +10,7 @@ An instrument for the MPC. Put it on a plugin track, hit a pad, and a video cove
 
 **Your own videos:**
 
-1. On the VIDEOS page, tap **Change folder**. Tap a drive, then folders, then **Use this folder**.
+1. On the VIDEOS page, tap **Change folder**. Tap a drive, then folders, then **Use this folder**. **Up one folder** is at the top of the list. In a long list, drag the slider.
 2. Tap a video, then hit every pad that should play it.
 3. Tap the video again when you're done.
 
@@ -18,8 +18,10 @@ It plays MP4, MOV and M4V files with H.264, HEVC, ProRes or MPEG-4 video. Subfol
 
 - **The first time a video goes on a pad**, MPC Tube makes its own copy, and the PADS page shows the progress. On the Live III, a 30-second clip should take about half a minute in 1080p, or two and a half minutes in 4K HEVC. Copying pauses while a video plays.
 - **PADS** lists the pads in use, lowest note at the bottom left. Hit or tap one to select it, then **Clear pad** empties it.
-- **Get the MPC's screen back:** press STOP while the sequence is playing. By default the screen also comes back when a video ends. If you chose Loop it or Hold it and nothing is playing, hit the same pad again.
-- **Video on/off** turns the pictures off without touching your pads.
+- **Get the MPC's screen back:** press STOP while the sequence is playing. By default the screen also comes back when a video ends. If you chose Loop or Hold and nothing is playing, hit the same pad again.
+- **Video** has three settings. **Full** covers the screen. **Preview** plays in the bottom left corner, so you can keep using the MPC. **Off** shows nothing. None of them change your pads.
+- **At the end** says what happens when a video is over: **Stop** gives the MPC's screen back, **Loop** plays it again, **Hold** keeps the last picture.
+- **Clear all pads** needs a second tap.
 
 Notes can come from pads, a recorded clip, another track or external gear, as with any instrument. The folder and the pads are saved with the project. If a file has moved, its pad says "File not found" and the others keep working. MPC Tube also looks for it by name in the folder you're using.
 

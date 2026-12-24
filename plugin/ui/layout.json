@@ -1,31 +1,40 @@
 {
   "comment": "Where everything sits on the two 1280 x 628 pages. art.mjs draws it, make_skin.py wires it to the plugin. box: x, y, width, height",
   "status": [330, 12, 900, 52, 40],
-  "line2": [330, 62, 900, 36, 28],
-  "pads": {
-    "cards": {"x": 32, "y": 118, "w": 216, "h": 84, "dx": 226, "dy": 92, "cols": 4, "rows": 4, "glow": 8},
-    "page": [160, 496, 160, 56, 28],
+  "line2": [330, 62, 620, 36, 28],
+  "preview": [32, 372, 384, 240],
+  "both": {
+    "captions": [["Video", 32, 118, 110, 72]],
     "buttons": [
-      {"id": "back", "param": "Pads Back", "text": "\u2039", "box": [32, 494, 116, 60]},
-      {"id": "next", "param": "Pads Next", "text": "\u203a", "box": [332, 494, 116, 60]},
-      {"id": "video", "param": "Video", "box": [950, 118, 298, 70]},
-      {"id": "after0", "param": "Scene Ends", "of": 3, "at": 0, "text": "Back to the MPC", "box": [950, 240, 298, 54]},
-      {"id": "after1", "param": "Scene Ends", "of": 3, "at": 1, "text": "Loop it", "box": [950, 302, 298, 54]},
-      {"id": "after2", "param": "Scene Ends", "of": 3, "at": 2, "text": "Hold it", "box": [950, 364, 298, 54]},
-      {"id": "clear", "param": "Clear Pad", "text": "Clear pad", "box": [716, 494, 210, 60]},
-      {"id": "forget", "param": "Forget Pads", "text": "Clear all pads", "box": [950, 494, 298, 60]}
+      {"id": "show0", "param": "Show Full", "text": "Full", "box": [148, 118, 124, 72]},
+      {"id": "show1", "param": "Show Preview", "text": "Preview", "box": [281, 118, 124, 72]},
+      {"id": "show2", "param": "Show Off", "text": "Off", "box": [414, 118, 124, 72]}
+    ]
+  },
+  "pads": {
+    "cards": {"x": 562, "y": 118, "w": 164, "h": 116, "dx": 174, "dy": 126, "cols": 4, "rows": 4, "glow": 8},
+    "page": [428, 460, 110, 64, 27],
+    "captions": [["At the end", 32, 202, 110, 72]],
+    "buttons": [
+      {"id": "after0", "param": "Scene Ends", "of": 3, "at": 0, "text": "Stop", "box": [148, 202, 124, 72]},
+      {"id": "after1", "param": "Scene Ends", "of": 3, "at": 1, "text": "Loop", "box": [281, 202, 124, 72]},
+      {"id": "after2", "param": "Scene Ends", "of": 3, "at": 2, "text": "Hold", "box": [414, 202, 124, 72]},
+      {"id": "clear", "param": "Clear Pad", "text": "Clear pad", "box": [32, 286, 248, 72]},
+      {"id": "forget", "param": "Forget Pads", "text": "Clear all pads", "box": [290, 286, 248, 72]},
+      {"id": "next", "param": "Pads Next", "text": "\u2039", "box": [428, 372, 110, 84]},
+      {"id": "back", "param": "Pads Back", "text": "\u203a", "box": [428, 528, 110, 84]}
     ]
   },
   "videos": {
-    "rows": {"x": 32, "y": 118, "w": 894, "h": 50, "dy": 54, "count": 8, "glow": 6},
-    "page": [1064, 496, 80, 56, 28],
+    "rows": {"x": 562, "y": 118, "w": 602, "h": 54, "dy": 62, "count": 8, "glow": 6},
+    "slider": [1180, 118, 68, 488],
+    "page": [960, 62, 288, 36, 27],
+    "hint": [32, 286, 506, 72],
+    "captions": [],
     "buttons": [
-      {"id": "change", "param": "Change Folder", "text": "Change folder", "box": [950, 118, 298, 70], "browsing": 0},
-      {"id": "never", "param": "Change Folder", "text": "Never mind", "box": [950, 118, 298, 70], "browsing": 1},
-      {"id": "up", "param": "Up", "text": "Up one folder", "box": [950, 200, 298, 70], "browsing": 1},
-      {"id": "use", "param": "Use Folder", "text": "Use this folder", "box": [950, 282, 298, 70], "browsing": 1},
-      {"id": "back", "param": "List Back", "text": "\u2039", "box": [950, 494, 104, 60]},
-      {"id": "next", "param": "List Next", "text": "\u203a", "box": [1144, 494, 104, 60]}
+      {"id": "change", "param": "Change Folder", "text": "Change folder", "box": [32, 202, 506, 72], "browsing": 0},
+      {"id": "cancel", "param": "Change Folder", "text": "Cancel", "box": [32, 202, 248, 72], "browsing": 1},
+      {"id": "use", "param": "Use Folder", "text": "Use this folder", "box": [290, 202, 248, 72], "browsing": 1}
     ]
   }
 }

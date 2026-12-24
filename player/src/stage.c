@@ -81,6 +81,7 @@ static struct surface buf[2];
 static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t cv = PTHREAD_COND_INITIALIZER;
 static int job = NONE, job_done, job_failed; /* guarded by mu */
+static struct place spot;                    /* so is this: where the picture goes */
 static double job_ms;
 static void *switcher(void *arg) {
     (void)arg;
@@ -88,18 +89,24 @@ static void *switcher(void *arg) {
     for (;;) {
         while (job == NONE || job_done) pthread_cond_wait(&cv, &mu);
         int j = job;
+        struct place to = spot;
         pthread_mutex_unlock(&mu);
         double t = now();
-        int bad = j == HIDE ? display_hide(&d) : display_show(&d, &buf[j]);
+        int bad = j == HIDE ? display_hide(&d) : display_show_at(&d, &buf[j], to);
         t = now() - t;
         pthread_mutex_lock(&mu);
         job_failed = bad; job_ms = t; job_done = 1;
     }
     return 0;
 }
-static void ask(int j) {
+/* The preview's place, in the direction the MPC draws its screen: a quarter turn clockwise on the XL, three on the Live III */
+static struct place corner(int turn) {
+    const int p[4] = {TUBE_PREVIEW}, x = p[0], y = p[1], w = p[2], h = p[3];
+    return turn == 3 ? (struct place){y, (int)d.h - x - w, h, w} : (struct place){(int)d.w - y - h, x, h, w};
+}
+static void ask(int j, struct place to) {
     pthread_mutex_lock(&mu);
-    job = j; job_done = 0;
+    job = j; job_done = 0; spot = to;
     pthread_cond_signal(&cv);
     pthread_mutex_unlock(&mu);
 }
@@ -191,6 +198,8 @@ int main(int argc, char **argv) {
     tube_set(&l->state, TUBE_READY);
 
     static struct voice v;
+    const struct place whole = {0, 0, (int)d.w, (int)d.h}, small = corner(setup.turn);
+    int placed = TUBE_VIDEO_FULL;             /* how the picture on screen, or on its way there, is placed */
     long shown_k = NONE;                      /* the last picture handed over, counted from the start of this hit */
     int front = NONE, coming = NONE;          /* the buffer on screen, and the job under way (a buffer, HIDE or NONE) */
     int waiting = NONE, hits = 0, overtaken = 0, given = 0, rc = TUBE_EXIT_OK, fresh = 0, notready = 0, beat = 0;
@@ -208,7 +217,11 @@ int main(int argc, char **argv) {
                 if (failed || ms > SLOW_MS) { fprintf(stderr, "switch %s after %.0f ms\n", failed ? "failed" : "done", ms); rc = TUBE_EXIT_SCREEN; break; }
                 front = j == HIDE ? NONE : j;
                 if (dry && front == NONE) unlink("covered");
-                else if (dry) close(open("covered", O_CREAT | O_WRONLY | O_CLOEXEC, 0600));
+                else if (dry) { /* tests read which part of the screen is covered */
+                    struct place at = placed == TUBE_VIDEO_PREVIEW ? small : whole;
+                    FILE *f = fopen("covered", "w");
+                    if (f) { fprintf(f, "%d %d %d %d", at.x, at.y, at.w, at.h); fclose(f); }
+                }
                 coming = NONE;
                 if (fresh && shown_k != NONE && front != NONE) {
                     double took = now() - struck;
@@ -232,9 +245,10 @@ int main(int argc, char **argv) {
             if (e.kind == TUBE_CLEAR || (e.kind == TUBE_HIT_OR_STOP && v.cue.reel && v.style != TUBE_AFTER_MPC && (int)e.n == v.note)) { voice_stop(&v); waiting = NONE; }
             else { hits++; waiting = NONE; hit = (int)e.n; struck = e.at_ns / 1e6; }
         }
-        if (!tube_get(&l->video)) { voice_stop(&v); hit = NONE; }
+        int video = (int)tube_get(&l->video);
+        if (video == TUBE_VIDEO_OFF) { voice_stop(&v); hit = NONE; }
         struct cue c;
-        if (hit == NONE && waiting != NONE && tube_get(&l->video)) hit = waiting; /* a pad that was set a moment ago: its file is being opened */
+        if (hit == NONE && waiting != NONE && video != TUBE_VIDEO_OFF) hit = waiting; /* a pad that was set a moment ago: its file is being opened */
         waiting = NONE;
         if (hit != NONE && library_cue(hit, &c)) {
             if (now() - struck < 400) waiting = hit; else notready++; /* the page says why */
@@ -253,8 +267,9 @@ int main(int argc, char **argv) {
         library_playing(v.cue.reel != 0);
         if (!v.cue.reel) {
             fresh = 0;
-            if (coming == NONE && front != NONE) ask(coming = HIDE);
+            if (coming == NONE && front != NONE) ask(coming = HIDE, whole);
         } else {
+            struct place to = video == TUBE_VIDEO_PREVIEW ? small : whole;
             int lit = coming != HIDE && (front != NONE || coming != NONE), quick = fresh && shown_k == NONE && lit;
             if (coming == NONE || quick) {
                 long k = 0;
@@ -276,8 +291,9 @@ int main(int argc, char **argv) {
                     paint(b, pic, &v.lens);
                     shown_k = k;
                     given++;
-                    ask(coming = b);
-                } else if (pic && front == NONE && coming == NONE) { paint(0, pic, &v.lens); ask(coming = 0); }
+                    ask(coming = b, to); placed = video;
+                } else if (pic && front == NONE && coming == NONE) { paint(0, pic, &v.lens); ask(coming = 0, to); placed = video; }
+                else if (coming == NONE && front != NONE && placed != video) { ask(coming = front, to); placed = video; } /* Full or Preview was tapped while a picture stands still */
                 av_frame_free(&pic);
             }
         }

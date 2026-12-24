@@ -70,10 +70,10 @@ public:
 
     // ----- audio thread ------------------------------------------------------------------
     void playing() { processing_.store(true, std::memory_order_relaxed); }   // don't start before the MPC really uses us
-    void settings(bool video, int after)
+    void settings(uint32_t video, int after)
     {
         if (link_ == nullptr) return;
-        tube_set(&link_->video, video ? 1u : 0u);
+        tube_set(&link_->video, video);
         tube_set(&link_->after, (uint32_t)after);
     }
     void hit(int note, bool orStop) { send(orStop ? TUBE_HIT_OR_STOP : TUBE_HIT, note); }

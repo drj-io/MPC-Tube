@@ -21,7 +21,9 @@ static VstIntPtr host(AEffect*, VstInt32 op, VstInt32, VstIntPtr, void*, float)
     return 0;
 }
 enum { Video = 1, After = 2, Note = 3, Forget = 11, Status = 12, Info = 13, Row = 14, RowName = 22, RowLength = 30, RowKind = 38, Where = 46, Page = 47,
-       Browsing = 48, Change = 49, Up = 50, Use = 51, Prev = 52, Next = 53, Card = 54, CardNote = 70, CardName = 86, CardsPage = 102, CardsPrev = 103, CardsNext = 104, Clear = 105 };
+       Browsing = 48, Change = 49, Up = 50, Use = 51, Prev = 52, Next = 53, Card = 54, CardNote = 70, CardName = 86, CardsPage = 102, CardsPrev = 103, CardsNext = 104, Clear = 105,
+       Preview = 106, ShowFull = 107, ShowPreview = 108, ShowOff = 109, Scroll = 110, Scrolls = 111, CardMore = 112 };
+enum { Dim = 1, Folder = 2, Film = 3, UpRow = 4 };
 
 struct Mpc
 {
@@ -40,7 +42,7 @@ struct Mpc
     void set(int i, float v) { e->setParameter(e, i, v); }
     float get(int i) { return e->getParameter(e, i); }
     void tap(int i) { set(i, get(i) < .5f ? 1.f : 0.f); }   // what the MPC does when you tap a button
-    int kind(int row) { return row < 0 ? -1 : (int)std::lround(get(RowKind + row) * 3); }
+    int kind(int row) { return row < 0 ? -1 : (int)std::lround(get(RowKind + row) * 4); }
     void block(int note = -1)   // one 128-frame block, in real time
     {
         if (note >= 0)
@@ -61,16 +63,22 @@ struct Mpc
     bool until(const char* status, int ms) { for (int i = 0; i < ms / 3; ++i) { block(); if (text(Status) == status) return true; } std::printf("      status: %s\n", text(Status).c_str()); return false; }
 };
 static int children() { FILE* p = popen(("pgrep -P " + std::to_string(getpid()) + " -f mpctube-stage").c_str(), "r"); int n = 0, x; pid_t last = 0; while (fscanf(p, "%d", &x) == 1) { ++n; last = x; } pclose(p); return n ? last : 0; }
-static bool covered() { return access((std::string(std::getenv("MPCTUBE_DRY")) + "/covered").c_str(), F_OK) == 0; }
+static std::string where()   // which part of the pretend screen is covered: x y width height, the way the MPC draws it
+{
+    char b[64] = "";
+    if (FILE* f = fopen((std::string(std::getenv("MPCTUBE_DRY")) + "/covered").c_str(), "r")) { if (!fgets(b, sizeof b, f)) b[0] = 0; fclose(f); }
+    return b;
+}
+static bool covered() { return !where().empty(); }
 template <typename F> static bool wait(Mpc& m, int ms, F ok) { for (int i = 0; i < ms / 3; ++i) { m.block(); if (ok()) return true; } return false; }
 static std::vector<uint8_t> save(Mpc& m) { void* c = nullptr; const VstIntPtr n = m.call(effGetChunk, 0, &c); return std::vector<uint8_t>((uint8_t*)c, (uint8_t*)c + n); }
 static std::string ours(const std::vector<uint8_t>& s) { const std::string t(s.begin(), s.end()); const size_t at = t.rfind("TUBE"); return at == std::string::npos ? "" : t.substr(at); }   // without the parameters: some only count
 static bool load(Mpc& m, std::vector<uint8_t>& s) { return m.call(effSetChunk, (VstIntPtr)s.size(), s.data()) == 1; }
 static int row(Mpc& m, const std::string& name) { for (int i = 0; i < 8; ++i) if (m.text(RowName + i) == name) return i; return -1; }
 static bool tapRow(Mpc& m, const std::string& name) { if (!wait(m, 2000, [&] { return row(m, name) >= 0; })) { std::printf("      no row %s\n", name.c_str()); return false; } m.tap(Row + row(m, name)); m.run(60); return true; }
-static int card(Mpc& m, const std::string& note) { for (int i = 0; i < 16; ++i) { const std::string t = m.text(CardNote + i); if (t == note || t.rfind(note + "  ", 0) == 0) return i; } return -1; }
-static std::string cardName(Mpc& m, const std::string& note) { const int c = card(m, note); return c < 0 ? "none" : m.text(CardName + c); }
-static bool ready(Mpc& m, const std::string& note, int ms = 15000) { return wait(m, ms, [&] { const int c = card(m, note); return c >= 0 && m.text(CardNote + c) == note; }); }
+static int card(Mpc& m, const std::string& note) { for (int i = 0; i < 16; ++i) if (m.text(CardNote + i) == note) return i; return -1; }
+static std::string cardName(Mpc& m, const std::string& note) { const int c = card(m, note); if (c < 0) return "none"; const std::string more = m.text(CardMore + c); return m.text(CardName + c) + (more == " " ? "" : " " + more); }
+static bool ready(Mpc& m, const std::string& note, int ms = 15000) { return wait(m, ms, [&] { const int c = card(m, note); if (c < 0) return false; const std::string t = m.text(CardMore + c); return t != "Waiting" && t != "Not found" && t != "Can't play" && t != "Drive full" && t.rfind("Copying", 0) != 0; }); }
 
 static void scenes(void* lib, bool full)
 {
@@ -118,8 +126,21 @@ static void scenes(void* lib, bool full)
         two.set(After, 1.0f); two.block(40); two.run(2600); check(covered(), "Hold keeps the last picture");
         playing = true; two.run(30); two.block(40); two.run(150); check(covered(), "while playing, the same pad starts it again");
         playing = false; two.run(150); check(!covered(), "STOP brings the screen back");
-        two.block(28); two.run(150); two.set(Video, 0); two.run(150); check(!covered(), "so does Video off");
+        // Full, Preview and Off
+        check(two.get(ShowFull) == 1 && two.get(ShowPreview) == 0 && two.get(ShowOff) == 0, "Video starts at Full");
+        two.block(40); two.run(150); check(where() == "0 0 800 1280", "which covers the whole screen");
+        two.tap(ShowPreview); two.run(150);
+        check(where() == "78 32 240 384" && two.get(Video) == 1 && two.get(Preview) == 1 && two.get(ShowFull) == 0 && two.get(ShowPreview) == 1, "Preview shrinks a playing video into the corner");
+        two.run(2300); two.tap(ShowFull); two.run(150); check(where() == "0 0 800 1280", "Full makes it big again, even when it stands still");
+        two.tap(ShowPreview); two.run(60); two.block(28); two.run(150); check(where() == "78 32 240 384", "and the next pad plays in the corner");
+        two.tap(ShowPreview); two.run(60); check(two.get(ShowPreview) == 1 && covered(), "tapping the lit one changes nothing");
+        two.tap(ShowOff); two.run(150); check(!covered() && two.get(Video) == 0 && two.get(ShowOff) == 1, "Off takes it away");
+        two.set(Video, 1); two.run(30); check(two.get(ShowPreview) == 1, "the buttons follow a knob, and Preview is remembered");
+        two.tap(ShowFull); two.run(30);
+        two.block(28); two.run(150); two.set(Video, 0); two.run(150); check(!covered(), "Video off brings the screen back");
         two.block(28); two.run(150); check(!covered(), "and then pads leave the screen alone");
+        two.set(Forget, 1); two.run(20);
+        check(card(two, "E0") >= 0 && two.text(Status) == "Tap again to clear them all", "Clear all asks first");
         two.set(Forget, 1); two.run(20);
         check(card(two, "E0") < 0 && two.e->getParameter(two.e, Forget) == 0, "clears the pads");
         const auto t = std::chrono::steady_clock::now();
@@ -142,20 +163,24 @@ static void folders(void* lib)
         m.tap(Change); m.run(100);
         check(m.text(Where) == "Pick a drive" && row(m, "CARD") == 0 && row(m, "STICK") == 1, "Change folder lists the drives");
         tapRow(m, "CARD");
-        check(m.text(Where) == "CARD" && row(m, "Empty") == 0 && row(m, "Videos") == 1 && m.kind(1) == 1, "a tap opens a drive");
+        check(m.text(Where) == "CARD" && row(m, "Up one folder") == 0 && m.kind(0) == UpRow && row(m, "Empty") == 1 && row(m, "Videos") == 2 && m.kind(2) == Folder, "a tap opens a drive, with Up one folder at the top");
         tapRow(m, "Videos");
-        check(m.text(Where) == "Videos" && m.kind(row(m, "More")) == 1 && m.kind(row(m, "clip 1")) == 3, "and a folder. Its videos show, but can't be tapped yet");
-        tapRow(m, "More"); m.tap(Up); m.run(60);
-        check(m.text(Where) == "Videos", "Up goes back up");
+        check(m.text(Where) == "Videos" && m.kind(row(m, "More")) == Folder && m.kind(row(m, "clip 1")) == Dim, "and a folder. Its videos show, but can't be tapped yet");
+        tapRow(m, "More"); tapRow(m, "Up one folder");
+        check(m.text(Where) == "Videos", "Up one folder goes back up");
+        tapRow(m, "Up one folder"); tapRow(m, "Up one folder");
+        check(m.text(Where) == "Pick a drive" && row(m, "Up one folder") < 0, "all the way to the drives, where it stops");
+        tapRow(m, "CARD"); tapRow(m, "Videos");
         m.tap(Use); m.run(100);
-        check(m.get(Browsing) == 0 && row(m, "More") < 0 && row(m, "clip 1") >= 0, "Use this folder shows only its videos");
+        check(m.get(Browsing) == 0 && row(m, "More") < 0 && row(m, "Up one folder") < 0 && row(m, "clip 1") >= 0, "Use this folder shows only its videos");
         check(row(m, "clip 2") == row(m, "clip 1") + 1 && row(m, "clip 7") == 7 && row(m, "clip 10") < 0, "clip 7 comes before clip 10");
-        check(m.text(Page) == "1 of 2", "eight on a page");
-        bool mac = false; for (int p = 0; p < 2; ++p) { for (int i = 0; i < 8; ++i) mac |= m.text(RowName + i).find("._") != std::string::npos || m.text(RowName + i) == "notes"; m.tap(Next); m.run(60); }
-        check(!mac && m.text(Page) == "2 of 2", "hidden Mac files and other files stay out, and the last page is the last");
-        m.tap(Prev); m.run(60);
+        check(m.text(Page) == "1 to 8 of 10" && m.get(Scrolls) == 1 && m.get(Scroll) == 1, "eight at a time, with the slider at the top");
+        bool mac = false; for (int p = 0; p < 2; ++p) { for (int i = 0; i < 8; ++i) mac |= m.text(RowName + i).find("._") != std::string::npos || m.text(RowName + i) == "notes"; for (int k = 100; k-- > 0;) { m.set(Scroll, (float)k / 100); m.block(); } m.run(60); }
+        check(!mac && m.text(Page) == "3 to 10 of 10", "dragging it down shows the rest. Hidden Mac files and other files stay out");
+        check(m.get(Scroll) == 0, "and it stays where the finger left it");
+        m.set(Scroll, 1); m.run(60); check(m.text(Page) == "1 to 8 of 10", "and back up");
         check(wait(m, 3000, [&] { return m.text(RowLength + row(m, "clip 1")) == "0:01"; }), "shows how long each one is");
-        check(wait(m, 3000, [&] { const int r = row(m, "broken"); return r >= 0 && m.kind(r) == 3 && m.text(RowLength + r) == "Can't play"; }), "and which can't be played");
+        check(wait(m, 3000, [&] { const int r = row(m, "broken"); return r >= 0 && m.kind(r) == Dim && m.text(RowLength + r) == "Can't play"; }), "and which can't be played");
 
         // tap a video, hit pads
         tapRow(m, "clip 1");
@@ -175,7 +200,7 @@ static void folders(void* lib)
         // long names, accents, the next page
         const std::string longName = "\xc3\x9cn\xc3\xafversal vid..." "file name";
         bool found = false;
-        for (int p = 0; p < 2 && !found; ++p) { for (int i = 0; i < 8; ++i) { const std::string t = m.text(RowName + i); if (t.find("...") != std::string::npos) { found = t.size() <= 31 && t.rfind("\xc3\x9cn\xc3\xaf", 0) == 0; m.tap(Row + i); m.run(60); m.block(40); m.run(60); m.tap(Row + i); break; } } if (!found) { m.tap(Next); m.run(60); } }
+        for (int p = 0; p < 2 && !found; ++p) { for (int i = 0; i < 8; ++i) { const std::string t = m.text(RowName + i); if (t.find("...") != std::string::npos) { found = t.size() <= 31 && t.rfind("\xc3\x9cn\xc3\xaf", 0) == 0; m.tap(Row + i); m.run(60); m.block(40); m.run(60); m.tap(Row + i); break; } } if (!found) { m.set(Scroll, 0); m.run(60); } }
         check(found && ready(m, "E1"), "a long name with accents is shortened, and plays");
 
         saved = save(m);
@@ -194,7 +219,7 @@ static void folders(void* lib)
         Mpc m(lib);
         load(m, saved);
         m.until("Ready. Hit a pad", 5000);
-        check(wait(m, 3000, [&] { const int c = card(m, "C1"); return c >= 0 && m.text(CardNote + c) == "C1  File not found"; }), "a missing file says so");
+        check(wait(m, 3000, [&] { const int c = card(m, "C1"); return c >= 0 && m.text(CardMore + c) == "Not found"; }), "a missing file says so");
         check(ready(m, "D1"), "and the other pads still work");
         m.block(36); m.run(60); check(m.text(Status) == "Not ready yet. See PADS" && !covered(), "hitting it does nothing but say so");
         m.block(38); m.run(200); check(covered(), "the others play");
@@ -215,8 +240,8 @@ static void old(void* lib)   // a project saved by version 0.1: parameters only
     Mpc m(lib);
     check(load(m, s), "opens a project from version 0.1");
     m.until("Ready. Hit a pad", 5000);
-    check(cardName(m, "C1") == "Night Drive" && cardName(m, "D1") == "Mirror Ball" && cardName(m, "F1") == "Tunnel" && m.text(CardNote + 3) == " ", "with the same scenes on the same pads");
     check(ready(m, "F1"), "ready to play");
+    check(cardName(m, "C1") == "Night Drive" && cardName(m, "D1") == "Mirror Ball" && cardName(m, "F1") == "Tunnel" && m.text(CardNote + 3) == " ", "with the same scenes on the same pads");
     std::vector<uint8_t> now = save(m);
     for (size_t cut = 0; cut < now.size(); cut += 7) { std::vector<uint8_t> part(now.begin(), now.begin() + (long)cut); load(m, part); }
     m.run(50);

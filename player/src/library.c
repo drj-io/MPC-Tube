@@ -337,9 +337,11 @@ void library_done(struct cue *c) {
 }
 
 /* ---------------------------------------------------------------- the browser */
-struct entry { int folder; double secs; char *name, *path; }; /* secs: 0 not looked at yet, -1 can't be played */
+enum { UP = 2 };
+struct entry { int folder; double secs; char *name, *path; }; /* folder: 0, 1 or UP. secs: 0 not looked at yet, -1 can't be played */
 static struct entry *list;
-static int count, room_for, page, browsing;
+static int count, room_for, first, browsing;
+static uint32_t opened;
 static char here[TUBE_PATH], folder[TUBE_PATH], pick[TUBE_PATH]; /* here: "" is the list of drives */
 static int64_t folder_time;       /* when the folder in use last changed */
 static int unsure;                /* it changed so recently that another change could carry the same time */
@@ -350,7 +352,8 @@ static pthread_cond_t bwake = PTHREAD_COND_INITIALIZER;
 
 void library_event(const struct tube_event *e) {
     pthread_mutex_lock(&bmu);
-    if (ntodo < 16) todo[ntodo++] = *e;
+    if (ntodo && e->kind == TUBE_SCROLL && todo[ntodo - 1].kind == TUBE_SCROLL) todo[ntodo - 1] = *e; /* a dragged slider sends many: only the last counts */
+    else if (ntodo < 16) todo[ntodo++] = *e;
     pthread_cond_signal(&bwake);
     pthread_mutex_unlock(&bmu);
 }
@@ -366,7 +369,7 @@ static void add(int is_folder, const char *name, const char *path) {
     if (!e.name || !e.path) { free(e.name); free(e.path); return; }
     list[count++] = e;
 }
-static int by_name(const void *a, const void *b) { /* folders first, and clip 2 before clip 10 */
+static int by_name(const void *a, const void *b) { /* Up one folder, then folders, and clip 2 before clip 10 */
     const struct entry *x = a, *y = b;
     if (x->folder != y->folder) return y->folder - x->folder;
     const char *p = x->name, *q = y->name;
@@ -422,6 +425,7 @@ static void drives(void) {
 }
 static int scan(const char *path, int folders) { /* 0 if it could be read */
     forget_list();
+    if (path[0] && folders) add(UP, "Up one folder", "");
     if (!path[0]) { if (folders) drives(); }
     else {
         DIR *d = opendir(path);
@@ -457,14 +461,13 @@ static int failed; /* the folder can't be read */
 static void show_list(void) {
     static struct tube_view v; /* only this thread */
     memset(&v, 0, sizeof v);
-    int pages = count ? (count + TUBE_ROWS - 1) / TUBE_ROWS : 1;
-    if (page >= pages) page = pages - 1;
-    if (page < 0) page = 0;
-    v.browsing = browsing; v.page = page; v.pages = pages; v.picked = -1;
-    for (int i = 0; i < TUBE_ROWS && page * TUBE_ROWS + i < count; i++) {
-        const struct entry *e = &list[page * TUBE_ROWS + i];
+    if (first > count - TUBE_ROWS) first = count - TUBE_ROWS;
+    if (first < 0) first = 0;
+    v.browsing = browsing; v.first = first; v.total = count; v.opened = opened; v.picked = -1;
+    for (int i = 0; i < TUBE_ROWS && first + i < count; i++) {
+        const struct entry *e = &list[first + i];
         const char *dot = e->folder ? 0 : strrchr(e->name, '.');
-        v.row[i].kind = e->folder ? TUBE_ROW_FOLDER : browsing || e->secs < 0 ? TUBE_ROW_DIM : TUBE_ROW_VIDEO;
+        v.row[i].kind = e->folder == UP ? TUBE_ROW_UP : e->folder ? TUBE_ROW_FOLDER : browsing || e->secs < 0 ? TUBE_ROW_DIM : TUBE_ROW_VIDEO;
         shorten(e->name, dot ? (size_t)(dot - e->name) : strlen(e->name), v.row[i].name);
         int s = (int)(e->secs + .5);
         if (e->secs < 0) snprintf(v.row[i].length, sizeof v.row[i].length, "Can't play");
@@ -508,37 +511,40 @@ static int is_drive(const char *p) {
     if (S.drives) { size_t n = strlen(p); for (const char *a = S.drives; a; a = strchr(a, ':') ? strchr(a, ':') + 1 : 0) if (!strncmp(a, p, n) && (a[n] == ':' || !a[n])) return 1; return 0; }
     return !strcmp(p, "/nvme") || (!strncmp(p, "/media/", 7) && !strchr(p + 7, '/'));
 }
+static void go(void) { first = 0; opened++; failed = scan(here, 1) != 0; }
+static void go_up(void) {
+    if (!browsing || !here[0]) return;
+    if (is_drive(here)) here[0] = 0; else *strrchr(here, '/') = 0;
+    go();
+}
 static void act(const struct tube_event *e) {
-    int i = page * TUBE_ROWS + (int)e->n;
+    int i = first + (int)e->n;
     switch (e->kind) {
         case TUBE_BROWSE:
-            browsing = !browsing; page = 0; pick[0] = 0; failed = 0;
+            browsing = !browsing; first = 0; opened++; pick[0] = 0; failed = 0;
             if (browsing) { snprintf(here, sizeof here, "%s", folder); if (!here[0] || scan(here, 1)) { here[0] = 0; scan(here, 1); } }
             else open_folder();
             break;
-        case TUBE_UP:
-            if (!browsing || !here[0]) break;
-            if (is_drive(here)) here[0] = 0; else *strrchr(here, '/') = 0;
-            page = 0; failed = scan(here, 1) != 0;
-            break;
+        case TUBE_UP: go_up(); break;
         case TUBE_USE:
             if (!browsing || !here[0]) break;
             snprintf(folder, sizeof folder, "%s", here);
-            browsing = 0; page = 0;
+            browsing = 0; first = 0; opened++;
             open_folder();
             break;
         case TUBE_ROW:
             if (e->n >= TUBE_ROWS || i >= count) break;
             if (browsing) {
                 if (!list[i].folder) break;
+                if (list[i].folder == UP) { go_up(); break; }
                 snprintf(here, sizeof here, "%s", list[i].path);
-                page = 0; failed = scan(here, 1) != 0;
+                go();
             } else if (list[i].secs >= 0) {
                 if (!strcmp(pick, list[i].path)) pick[0] = 0; /* tapped again: done */
                 else snprintf(pick, sizeof pick, "%s", list[i].path);
             }
             break;
-        case TUBE_TURN: page += e->n ? 1 : -1; break;
+        case TUBE_SCROLL: first = e->n < 5000 ? (int)e->n : 0; break;
         case TUBE_UNPICK: pick[0] = 0; break;
     }
 }
@@ -561,7 +567,7 @@ static void *browser(void *x) {
                 loaded = s; f[TUBE_PATH - 1] = 0;
                 if (strcmp(f, folder)) { /* the plugin also echoes the folder we just told it about */
                     memcpy(folder, f, sizeof folder);
-                    browsing = page = 0; pick[0] = 0;
+                    browsing = first = 0; opened++; pick[0] = 0;
                     open_folder();
                     changed = 1;
                 }
@@ -575,9 +581,9 @@ static void *browser(void *x) {
             }
         }
         if (changed) { show_list(); continue; }
-        /* nothing to do: look up the length of one more video on this page */
+        /* nothing to do: look up the length of one more of the videos you can see */
         struct entry *want = 0;
-        for (int i = page * TUBE_ROWS; !browsing && i < count && i < (page + 1) * TUBE_ROWS && !want; i++) if (!list[i].folder && !list[i].secs) want = &list[i];
+        for (int i = first; !browsing && i < count && i < first + TUBE_ROWS && !want; i++) if (!list[i].folder && !list[i].secs) want = &list[i];
         if (want) { want->secs = length_of(want->path); show_list(); continue; }
         struct timespec t;
         clock_gettime(CLOCK_REALTIME, &t);
@@ -612,6 +618,7 @@ static int choose_copies(void) {
 }
 int library_open(const struct library_setup *s) {
     S = *s; L = s->link;
+    opened = (uint32_t)time(0); /* never the number a stage before us used: the plugin compares */
     av_log_set_level(AV_LOG_FATAL);
     if (choose_copies()) { fprintf(stderr, "nowhere to keep ready copies (%s): %s\n", copies, strerror(errno)); copies[0] = 0; }
     DIR *d = opendir(copies);

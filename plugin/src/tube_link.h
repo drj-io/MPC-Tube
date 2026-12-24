@@ -7,21 +7,26 @@
 #include <string.h>
 
 #define TUBE_MAGIC 0x45425554u /* "TUBE" */
-#define TUBE_VERSION 2u
+#define TUBE_VERSION 3u
 #define TUBE_NOTES 128
 #define TUBE_RING 64u          /* a power of two */
 #define TUBE_PATH 512
-#define TUBE_ROWS 8            /* videos or folders on one page of the list */
+#define TUBE_ROWS 8            /* videos or folders you see at once in the list */
 #define TUBE_DEMO "demo:"      /* a path that starts with this is a file in the plugin's own Content folder */
+
+/* Where the small preview sits on the MPC's 1280 x 800 screen: x, y, width, height. Bottom left, just above the row of
+ * function keys. make_skin.py checks that the frame drawn on our pages is in the same place. */
+#define TUBE_PREVIEW 32, 482, 384, 240
 
 enum { TUBE_HIT = 1,           /* play this pad from the top */
        TUBE_HIT_OR_STOP = 2,   /* the same, unless it's already looping or holding: then give the screen back */
        TUBE_CLEAR = 3,         /* give the screen back */
        TUBE_OFF = 4,           /* the pad was let go */
-       TUBE_BROWSE = 5, TUBE_UP = 6, TUBE_USE = 7, /* Change folder (again: never mind), up one folder, use this folder */
+       TUBE_BROWSE = 5, TUBE_UP = 6, TUBE_USE = 7, /* Change folder (again: cancel), up one folder, use this folder */
        TUBE_ROW = 8,           /* a tap on a row of the list */
-       TUBE_TURN = 9,          /* turn the list's page: 0 back, 1 forward */
+       TUBE_SCROLL = 9,        /* n: which video or folder is on the top row */
        TUBE_UNPICK = 10 };
+enum { TUBE_VIDEO_OFF = 0, TUBE_VIDEO_FULL = 1, TUBE_VIDEO_PREVIEW = 2 };
 enum { TUBE_AFTER_MPC = 0, TUBE_AFTER_LOOP = 1, TUBE_AFTER_HOLD = 2 };
 enum { TUBE_STARTING = 0, TUBE_LOADING = 1, TUBE_READY = 2 };
 enum { TUBE_STYLE_PAGE = 0 };  /* the pad does what the page's "When a video ends" says */
@@ -46,10 +51,11 @@ struct tube_shared_pad { uint32_t seq; struct tube_pad pad; };
 enum { TUBE_PAD_NONE = 0, TUBE_PAD_LOOKING = 1, TUBE_PAD_QUEUED = 2, TUBE_PAD_COPYING = 3, TUBE_PAD_READY = 4,
        TUBE_PAD_MISSING = 5, TUBE_PAD_FAILED = 6, TUBE_PAD_FULL = 7 };
 
-enum { TUBE_ROW_EMPTY = 0, TUBE_ROW_FOLDER = 1, TUBE_ROW_VIDEO = 2, TUBE_ROW_DIM = 3 }; /* dim: shown, but a tap does nothing */
+enum { TUBE_ROW_EMPTY = 0, TUBE_ROW_DIM = 1, TUBE_ROW_FOLDER = 2, TUBE_ROW_VIDEO = 3, TUBE_ROW_UP = 4 }; /* dim: shown, but a tap does nothing */
 struct tube_row { uint32_t kind; char name[64], length[16]; };
 struct tube_view {             /* what the VIDEOS page shows */
-    uint32_t browsing, page, pages;
+    uint32_t browsing, first, total; /* first: which one is on the top row */
+    uint32_t opened;           /* goes up when another folder opens, which starts at the top again */
     int32_t picked;            /* the row waiting for pads, or -1 */
     char where[64];
     struct tube_row row[TUBE_ROWS];

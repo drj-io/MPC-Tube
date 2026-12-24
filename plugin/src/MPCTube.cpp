@@ -29,11 +29,16 @@ enum
     kCardNote0 = kCard0 + kCards,
     kCardName0 = kCardNote0 + kCards,
     kCardsPage = kCardName0 + kCards, kCardsPrev, kCardsNext, kClear,
-    kCount
+    kPreview,                              // with Video on: in the corner instead of the whole screen
+    kShow0,                                // the buttons Full, Preview and Off
+    kScroll = kShow0 + 3, kScrolls,        // the slider next to the list, and whether there's anything to scroll
+    kCardMore0,                            // the second line of a pad's name, or how its copy is doing
+    kCount = kCardMore0 + kCards
 };
 const char* const kSceneNames[kScenes] = { "Night Drive", "Mirror Ball", "Levels", "Tunnel" };
 const char kDemo[] = TUBE_DEMO "neon-night.mp4";
 constexpr uint32_t kSceneMs = 2000;
+constexpr int kScrollTop = 10000;   // the slider's value with the list at its start: the MPC draws the highest value at the top
 
 class MPCTube : public mpc::Plugin
 {
@@ -51,7 +56,7 @@ public:
         many(TUBE_ROWS, "row", "Row ", button);
         many(TUBE_ROWS, "rowname", "Row Name ", text);
         many(TUBE_ROWS, "rowlength", "Row Length ", text);
-        many(TUBE_ROWS, "rowkind", "Row Kind ", [](const char* id, const char* n) { return mpc::choiceParam(id, n, { "Empty", "Folder", "Video", "Dim" }, 0); });
+        many(TUBE_ROWS, "rowkind", "Row Kind ", [](const char* id, const char* n) { return mpc::choiceParam(id, n, { "Empty", "Dim", "Folder", "Video", "Up" }, 0); });
         hidden(text("where", "Folder"));
         hidden(text("page", "List Page"));
         hidden(button("browsing", "Browsing"));
@@ -67,6 +72,13 @@ public:
         hidden(button("cardsprev", "Pads Back"));
         hidden(button("cardsnext", "Pads Next"));
         hidden(button("clear", "Clear Pad"));
+        addParam(mpc::boolParam("preview", "Preview", false));
+        hidden(button("showfull", "Show Full"));
+        hidden(button("showpreview", "Show Preview"));
+        hidden(button("showoff", "Show Off"));
+        hidden(mpc::intParam("scroll", "Scroll", 0, kScrollTop, kScrollTop));
+        hidden(button("scrolls", "Scrolls"));
+        many(kCards, "cardmore", "Card More ", text);
         for (tube_pad& p : pads_) p = {};
         for (uint32_t& i : infoSeen_) i = 0;
         for (auto& c : cards_) c.store(-1, std::memory_order_relaxed);
@@ -83,7 +95,7 @@ public:
     void process(mpc::ProcessContext& ctx) override   // the framework has already filled the outputs with silence
     {
         stage_.playing();
-        stage_.settings(getBool(kVideo), getInt(kAfter));
+        stage_.settings((uint32_t)mode(), getInt(kAfter));
 
         // STOP always gives the MPC's screen back.
         if (wasPlaying_ && !ctx.transport.playing) stage_.clear();
@@ -182,8 +194,8 @@ public:
             out = " ";
             if (i == kPage)
             {
-                uint32_t page = 0, pages = 0;
-                if (stage_.view(&tube_view::page, page) && stage_.view(&tube_view::pages, pages) && pages > 0) out = std::to_string(page + 1) + " of " + std::to_string(pages);
+                uint32_t first = 0, total = 0;
+                if (stage_.view(&tube_view::first, first) && stage_.view(&tube_view::total, total) && total > TUBE_ROWS) out = std::to_string(first + 1) + " to " + std::to_string(std::min(first + TUBE_ROWS, total)) + " of " + std::to_string(total);
                 return true;
             }
             tube_row rows[TUBE_ROWS];
@@ -194,10 +206,11 @@ public:
             return true;
         }
         if (i == kWhere) { out = " "; char w[64]; if (where(w) && w[0]) out = w; return true; }
-        if (i >= kCardNote0 && i < kCardsPage)
+        if ((i >= kCardNote0 && i < kCardsPage) || (i >= kCardMore0 && i < kCardMore0 + kCards))
         {
-            const int note = cards_[(i - kCardNote0) % kCards].load(std::memory_order_relaxed);
-            out = note < 0 ? " " : i < kCardName0 ? cardLine(note) : padName(note);
+            const bool more = i >= kCardMore0;
+            const int note = cards_[(i - (more ? kCardMore0 : kCardNote0)) % kCards].load(std::memory_order_relaxed);
+            out = note < 0 ? std::string(" ") : more ? cardMore(note) : i < kCardName0 ? noteName(note) : wrap(padName(note), false);
             return true;
         }
         if (i == kCardsPage) { const int p = cardsPages_.load(std::memory_order_relaxed); out = std::to_string((p & 255) + 1) + " of " + std::to_string((p >> 8) + 1); return true; }
@@ -213,7 +226,7 @@ private:
         i.name = "MPC Tube";
         i.vendor = "Slow Ops";
         i.uniqueId = MPC_FOURCC('S', 'M', 't', 'b');
-        i.version = 200;
+        i.version = 201;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -242,6 +255,22 @@ private:
         if (getBool(i) == lamp) return false;
         put(i, lamp);
         return true;
+    }
+
+    // ----- Video: Full, Preview or Off --------------------------------------------------------
+    int mode() const { return !getBool(kVideo) ? TUBE_VIDEO_OFF : getBool(kPreview) ? TUBE_VIDEO_PREVIEW : TUBE_VIDEO_FULL; }
+    void showMode()   // the three buttons follow the two settings, which a knob or automation can change too
+    {
+        static const int modes[3] = { TUBE_VIDEO_FULL, TUBE_VIDEO_PREVIEW, TUBE_VIDEO_OFF };
+        for (int i = 0; i < 3; ++i)
+            if (tapped(kShow0 + i, modeShown_ == modes[i]))
+            {
+                put(kVideo, modes[i] != TUBE_VIDEO_OFF);
+                if (modes[i] != TUBE_VIDEO_OFF) put(kPreview, modes[i] == TUBE_VIDEO_PREVIEW);
+            }
+        if (modeShown_ == mode()) return;
+        modeShown_ = mode();
+        for (int i = 0; i < 3; ++i) put(kShow0 + i, modeShown_ == modes[i]);
     }
 
     // ----- pads (audio thread) ----------------------------------------------------------------
@@ -314,6 +343,9 @@ private:
         put(kForget, 0); put(kClear, 0); put(kChange, 0); put(kUp, 0); put(kUse, 0); put(kPrev, 0); put(kNext, 0); put(kCardsPrev, 0); put(kCardsNext, 0);
         for (int i = 0; i < TUBE_ROWS; ++i) put(kRow0 + i, picked_ == i);
         for (int i = 0; i < kCards; ++i) put(kCard0 + i, lamp(i));
+        modeShown_ = mode();
+        put(kShow0, modeShown_ == TUBE_VIDEO_FULL); put(kShow0 + 1, modeShown_ == TUBE_VIDEO_PREVIEW); put(kShow0 + 2, modeShown_ == TUBE_VIDEO_OFF);
+        slideTo(first_);
         viewSeq_ = 0;   // show the list again
     }
 
@@ -321,17 +353,37 @@ private:
     bool row(tube_row (&r)[TUBE_ROWS]) const { return stage_.view(&tube_view::row, reinterpret_cast<tube_row (&)[TUBE_ROWS]>(r)); }
     bool where(char (&w)[64]) const { return stage_.view(&tube_view::where, w); }
 
+    // The slider's position belongs to the finger: we only move it when another folder opens.
+    int lastFirst() const { return std::max(0, total_ - TUBE_ROWS); }
+    void slideTo(int first)
+    {
+        first_ = std::min(first, lastFirst());
+        if (lastFirst() > 0) put(kScroll, kScrollTop - (int)((int64_t)first_ * kScrollTop / lastFirst()));   // otherwise it's hidden
+        slider_ = getInt(kScroll);
+    }
+    void readSlider()
+    {
+        const int at = getInt(kScroll);
+        if (at == slider_) return;
+        slider_ = at;
+        const int first = (int)(((int64_t)(kScrollTop - at) * lastFirst() + kScrollTop / 2) / kScrollTop);
+        if (first != first_) { first_ = first; stage_.tap(TUBE_SCROLL, first); }
+    }
+    void turn(int by) { slideTo(std::max(0, first_ + by)); stage_.tap(TUBE_SCROLL, first_); }
+
     void followStage()   // the list changed, or a video was picked
     {
         const uint32_t s = stage_.viewSeq();
         if (s == viewSeq_ || (s & 1u) != 0) return;
-        uint32_t browsing = 0;
+        uint32_t browsing = 0, first = 0, total = 0, opened = 0;
         int32_t picked = -1;
+        if (!stage_.view(&tube_view::first, first) || !stage_.view(&tube_view::total, total) || !stage_.view(&tube_view::opened, opened)) return;
         if (!row(rows_) || !stage_.view(&tube_view::browsing, browsing) || !stage_.view(&tube_view::picked, picked) || !stage_.view(&tube_view::pick, pick_) || !stage_.view(&tube_view::folder, incoming_)) return;
         if (stage_.viewSeq() != s) return;   // changed under our hands: next block
         viewSeq_ = s;
         picked_ = picked;
         put(kBrowsing, browsing != 0);
+        if (opened != opened_ || (int)total != total_) { opened_ = opened; total_ = (int)total; slideTo((int)first); put(kScrolls, lastFirst() > 0); }
         for (int i = 0; i < TUBE_ROWS; ++i)
         {
             put(kRowKind0 + i, (int)rows_[i].kind);
@@ -350,8 +402,10 @@ private:
         if (tapped(kChange)) stage_.tap(TUBE_BROWSE);
         if (tapped(kUp) && browsing) stage_.tap(TUBE_UP);
         if (tapped(kUse) && browsing) stage_.tap(TUBE_USE);
-        if (tapped(kPrev)) stage_.tap(TUBE_TURN, 0);
-        if (tapped(kNext)) stage_.tap(TUBE_TURN, 1);
+        if (tapped(kPrev)) turn(-TUBE_ROWS);   // the page has a slider instead now. These still work, for anything that uses them
+        if (tapped(kNext)) turn(TUBE_ROWS);
+        readSlider();
+        showMode();
 
         for (int i = 0; i < kCards; ++i)
             if (tapped(kCard0 + i, lamp(i)))
@@ -367,8 +421,10 @@ private:
             if (selected_ >= 0 && has(selected_)) { setPad(selected_, none); say(kCleared); select(-1); }
             else say(kPickOne);
         }
-        if (tapped(kForget))
+        if (tapped(kForget) && cards_[0].load(std::memory_order_relaxed) >= 0)
         {
+            if (said_ != kSure || sayFrames_ <= 0) { say(kSure); return; }
+            sayFrames_ = 0;
             for (int n = 0; n < TUBE_NOTES; ++n) if (has(n)) setPad(n, none);
             if (pick_[0]) stage_.tap(TUBE_UNPICK);
             select(-1);
@@ -445,7 +501,7 @@ private:
             for (int i = 0; i < kCards; ++i)
             {
                 cards_[i].store(list[i], std::memory_order_relaxed);
-                nudge(kCardNote0 + i); nudge(kCardName0 + i);
+                nudge(kCardNote0 + i); nudge(kCardName0 + i); nudge(kCardMore0 + i);
                 put(kCard0 + i, lamp(i));
             }
             const int pages = cardsAt_ | cardsLast_ << 8;
@@ -455,7 +511,7 @@ private:
         {
             const int n = cards_[i].load(std::memory_order_relaxed);
             const uint32_t v = n < 0 ? 0u : stage_.info(n);
-            if (v != infoSeen_[i]) { infoSeen_[i] = v; nudge(kCardNote0 + i); }
+            if (v != infoSeen_[i]) { infoSeen_[i] = v; nudge(kCardMore0 + i); }
         }
     }
     static std::string noteName(int n)   // 60 is C3 on the MPC
@@ -463,19 +519,35 @@ private:
         static const char* const names[12] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
         return names[n % 12] + std::to_string(n / 12 - 2);
     }
-    std::string cardLine(int note) const
+    std::string cardMore(int note) const   // about 12 characters fit
     {
         const uint32_t v = stage_.info(note);
-        const std::string n = noteName(note);
         switch (v & 255u)
         {
-            case TUBE_PAD_QUEUED:  return n + "  Waiting to copy";
-            case TUBE_PAD_COPYING: return n + "  Copying " + std::to_string(v >> 8) + "%";
-            case TUBE_PAD_MISSING: return n + "  File not found";
-            case TUBE_PAD_FAILED:  return n + "  Can't play this";
-            case TUBE_PAD_FULL:    return n + "  Drive is full";
-            default:               return n;
+            case TUBE_PAD_QUEUED:  return "Waiting";
+            case TUBE_PAD_COPYING: return "Copying " + std::to_string(v >> 8) + "%";
+            case TUBE_PAD_MISSING: return "Not found";
+            case TUBE_PAD_FAILED:  return "Can't play";
+            case TUBE_PAD_FULL:    return "Drive full";
+            default:               return wrap(padName(note), true);
         }
+    }
+    // A pad has room for two lines of 12 characters. A long name keeps its end: that's where the numbers are.
+    static std::string wrap(const std::string& s, bool second)
+    {
+        constexpr size_t kLine = 12;
+        std::vector<size_t> at;   // where each character starts: they can be several bytes
+        for (size_t i = 0; i < s.size(); ++i) if ((s[i] & 0xC0) != 0x80) at.push_back(i);
+        const size_t n = at.size();
+        at.push_back(s.size());
+        if (n <= kLine) return second ? std::string(" ") : s;
+        size_t cut = kLine, next = kLine;
+        for (size_t i = kLine; i >= 4; --i)
+            if (s[at[i]] == ' ') { cut = i; next = i + 1; break; }
+            else if (i < kLine && (s[at[i]] == '_' || s[at[i]] == '-')) { cut = next = i + 1; break; }
+        if (!second) return s.substr(0, at[cut]);
+        if (n - next <= kLine) return s.substr(at[next]);
+        return "..." + s.substr(at[n - (kLine - 2)]);
     }
     std::string padName(int note) const
     {
@@ -485,18 +557,11 @@ private:
         std::string s = p.path;
         s = s.substr(s.find_last_of('/') + 1);
         s = s.substr(0, s.find_last_of('.'));
-        if (s.size() > 20)   // what fits on a card. Never cut a character in half
-        {
-            size_t a = 10, b = s.size() - 8;
-            while (a > 0 && (s[a] & 0xC0) == 0x80) --a;
-            while (b < s.size() && (s[b] & 0xC0) == 0x80) ++b;
-            s = s.substr(0, a) + "..." + s.substr(b);
-        }
         return s.empty() ? std::string(" ") : s;
     }
 
     // ----- the status line. A code goes to formatValue, and nudging the parameter makes the MPC read the words again
-    enum { kArmed = 100, kOff, kPutOn, kNothing, kNotYet, kCleared, kPickOne, kNoPads, kScenesSoon };
+    enum { kArmed = 100, kOff, kPutOn, kNothing, kNotYet, kCleared, kPickOne, kNoPads, kScenesSoon, kSure };
     void say(int what) { said_ = what; sayFrames_ = rate_ * 5 / 2; ++saidCount_; }
     void showStatus(int frames)
     {
@@ -534,6 +599,7 @@ private:
             case kNotYet:                  return "Not ready yet. See PADS";
             case kCleared:                 return "Pad cleared";
             case kPickOne:                 return "Tap a pad here first";
+            case kSure:                    return "Tap again to clear them all";
             case kNoPads:                  return "Tap a video, then hit a pad";
             case kScenesSoon:              return "Preparing the built-in scenes";
             case kOff:                     return "Video is off";
@@ -565,6 +631,8 @@ private:
     bool told_ = false, publish_ = false, relist_ = true, wasPlaying_ = false, statusSent_ = false;
     int rate_ = 44100, selected_ = -1, picked_ = -1, cardsAt_ = 0, cardsLast_ = 0;
     int said_ = 0, sayFrames_ = 0, saidCount_ = 0, saidShown_ = 0, sinceInfo_ = 0;
+    int modeShown_ = -1, first_ = 0, total_ = 0, slider_ = kScrollTop;   // first_: the video we asked to see on the top row
+    uint32_t opened_ = ~0u;
     uint32_t viewSeq_ = 0, infoCount_ = 0, infoSeen_[kCards];
     char pick_[TUBE_PATH] = {}, incoming_[TUBE_PATH] = {};
     tube_row rows_[TUBE_ROWS] = {};

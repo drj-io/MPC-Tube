@@ -8,6 +8,7 @@ because Text labels never draw. Anything drawn over a button kills its taps, so 
 """
 import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -15,7 +16,16 @@ OUT = os.path.join(HERE, '..', 'skins')
 sys.path.insert(0, os.path.join(sys.argv[1], 'tools'))
 L = json.load(open(os.path.join(HERE, 'layout.json')))
 T = json.load(open(os.path.join(HERE, '..', '..', 'theme', 'tokens.json')))
+for page in ('pads', 'videos'):
+    L[page]['buttons'] += L['both']['buttons']
 INDEX = {p['name']: p['index'] for p in json.load(open(os.path.join(HERE, '..', 'build', 'params.json')))['params']}
+
+
+# The preview is drawn by the video program, over the frame on our pages. A page starts 110 pixels down the MPC's screen.
+spot = re.search(r'TUBE_PREVIEW (\d+), (\d+), (\d+), (\d+)', open(os.path.join(HERE, '..', 'src', 'tube_link.h')).read())
+x, y, w, h = map(int, spot.groups())
+if [x, y - 110, w, h] != L['preview']:
+    sys.exit('layout.json says the preview is at %s, tube_link.h says %s' % (L['preview'], [x, y - 110, w, h]))
 
 
 def color(name):
@@ -59,6 +69,11 @@ def picture(name, box, only):
     return entry(name, 'Image', {'version': 2, 'imageType': 'Regular', 'colour': '0', 'image': name + '.png'}, box, 'Show', only)
 
 
+def slider(param, box, only):
+    return entry(param.lower(), 'Slider', {'version': 3, 'sliderType': 'TrackAndThumb', 'direction': 'Vertical', 'thumbImage': 'thumb.png',
+                                           'thumbTrackVisible': False, 'revealedImage': '', 'handleName': P(param)}, box, 'Hide', only)
+
+
 def buttons(page):
     return [button(page + '_' + b['id'], b['param'], b['box'], b.get('at', 1), b.get('of', 1),
                    'IndexedEnabling/%d/2/%s' % (b['browsing'], P('Browsing')) if 'browsing' in b else None) for b in L[page]['buttons']]
@@ -73,8 +88,9 @@ c, g = L['pads']['cards'], L['pads']['cards']['glow']
 pads = top('Last Cut')
 for i in range(c['cols'] * c['rows']):
     x, y = c['x'] + i % c['cols'] * c['dx'], c['y'] + (c['rows'] - 1 - i // c['cols']) * c['dy']
-    pads += [value('Card Note %d' % (i + 1), (x + 14, y + 8, c['w'] - 24, 30), 23, 'orchid'),
-             value('Card Name %d' % (i + 1), (x + 14, y + 38, c['w'] - 24, 38), 26, 'champagne'),
+    pads += [value('Card Note %d' % (i + 1), (x + 12, y + 6, c['w'] - 20, 32), 28, 'orchid'),
+             value('Card Name %d' % (i + 1), (x + 12, y + 39, c['w'] - 20, 36), 32, 'champagne'),
+             value('Card More %d' % (i + 1), (x + 12, y + 74, c['w'] - 20, 36), 32, 'champagne'),
              button('card', 'Card %d' % (i + 1), (x - g, y - g, c['w'] + 2 * g, c['h'] + 2 * g))]
 pads += [value('Pads Page', L['pads']['page'][:4], L['pads']['page'][4], 'champagne', side='horizontallyCentred')] + buttons('pads')
 
@@ -83,14 +99,18 @@ r, g = L['videos']['rows'], L['videos']['rows']['glow']
 videos = top('Folder')
 for i in range(r['count']):
     y, kind = r['y'] + i * r['dy'], P('Row Kind %d' % (i + 1))
-    videos += [picture('folder', (r['x'] + 14, y + 9, 32, 32), 'IndexedEnabling/1/4/' + kind),
-               picture('film', (r['x'] + 14, y + 9, 32, 32), 'RangedEnabling/2/3/4/' + kind),
-               value('Row Name %d' % (i + 1), (r['x'] + 62, y, 660, r['h']), 29, 'champagne', 'RangedEnabling/1/2/4/' + kind),
-               value('Row Name %d' % (i + 1), (r['x'] + 62, y, 660, r['h']), 29, 'orchid', 'IndexedEnabling/3/4/' + kind),
-               value('Row Length %d' % (i + 1), (r['x'] + 726, y, 150, r['h']), 27, 'orchid', side='right')]
-    videos.append(button('row', 'Row %d' % (i + 1), (r['x'] - g, y - g, r['w'] + 2 * g, r['h'] + 2 * g), only='RangedEnabling/1/2/4/' + kind))
-videos += [picture('hint', (950, 206, 298, 250), 'IndexedEnabling/0/2/' + P('Browsing')),
-           value('List Page', L['videos']['page'][:4], L['videos']['page'][4], 'champagne', side='horizontallyCentred')] + buttons('videos')
+    # kinds: 0 empty, 1 dim, 2 folder, 3 video, 4 up
+    icon, name = (r['x'] + 14, y + (r['h'] - 32) // 2, 32, 32), (r['x'] + 60, y, r['w'] - 60 - 122, r['h'])
+    videos += [picture('up', icon, 'IndexedEnabling/4/5/' + kind), picture('folder', icon, 'IndexedEnabling/2/5/' + kind),
+               picture('film', icon, 'IndexedEnabling/1/5/' + kind), picture('film', icon, 'IndexedEnabling/3/5/' + kind),
+               value('Row Name %d' % (i + 1), name, 34, 'champagne', 'RangedEnabling/2/4/5/' + kind),
+               value('Row Name %d' % (i + 1), name, 34, 'orchid', 'IndexedEnabling/1/5/' + kind),
+               value('Row Length %d' % (i + 1), (r['x'] + r['w'] - 120, y, 106, r['h']), 30, 'orchid', side='right')]
+    videos.append(button('row', 'Row %d' % (i + 1), (r['x'] - g, y - g, r['w'] + 2 * g, r['h'] + 2 * g), only='RangedEnabling/2/4/5/' + kind))
+some = 'IndexedEnabling/1/2/' + P('Scrolls')
+videos += [picture('hint', L['videos']['hint'], 'IndexedEnabling/0/2/' + P('Browsing')),
+           picture('track', L['videos']['slider'], some), slider('Scroll', L['videos']['slider'], some),
+           value('List Page', L['videos']['page'][:4], L['videos']['page'][4], 'orchid', side='right')] + buttons('videos')
 
 
 def tab(name, key, parts, art):
@@ -101,8 +121,8 @@ def tab(name, key, parts, art):
             'qlinkBoundsData': []}
 
 
-onoff = [{'key': P(n), 'value': ['Off', 'On']} for n in ['Video', 'Browsing']]
-kinds = [{'key': P('Row Kind %d' % (i + 1)), 'value': ['Empty', 'Folder', 'Video', 'Dim']} for i in range(r['count'])]
+onoff = [{'key': P(n), 'value': ['Off', 'On']} for n in ['Video', 'Browsing', 'Scrolls', 'Preview']]
+kinds = [{'key': P('Row Kind %d' % (i + 1)), 'value': ['Empty', 'Dim', 'Folder', 'Video', 'Up']} for i in range(r['count'])]
 page = {'version': 1, 'componentDefinitions': {'version': 2, 'importFiles': [], 'localComponentDefinitions': []},
         'replacementStrings': onoff + [{'key': P('Scene Ends'), 'value': ['MPC screen', 'Loop', 'Hold']}] + kinds,
         'info': {'version': 1, 'type': 'CompleteDescription'}, 'tabs': [tab('PADS', 0, pads, 'pads.png'), tab('VIDEOS', 1, videos, 'videos.png')]}
