@@ -31,8 +31,8 @@
     "page": [738, 62, 210, 36, 27], "folder": [376, 62, 356, 36, 28], "folderIcon": [330, 64, 32, 32],
     "ring": {"comment": "round the button the wheel points at: the upper or the lower one", "x": 32, "upper": 118, "lower": 202, "w": 384, "h": 72, "glow": 6},
     "captions": [],
+    "card": {"comment": "the selected pad's video, while the list shows videos", "name": [32, 206, 384, 44, 34], "more": [32, 250, 384, 44, 34], "info": [32, 306, 384, 44, 32]},
     "words": [
-      {"id": "how", "text": "Tap a video,<br>then hit a pad.", "box": [32, 206, 384, 80], "list": 0},
       {"id": "pick", "text": "Pick the drive<br>your videos are on.", "box": [32, 206, 384, 80], "list": 1},
       {"id": "open", "text": "Open the folder with your videos.", "box": [32, 290, 384, 60], "list": 2}
     ],

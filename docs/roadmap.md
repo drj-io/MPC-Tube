@@ -51,6 +51,7 @@ Before each test: save the open project. These tests shouldn't restart the MPC a
 - Copy a pad, video and all, onto an empty one (0.6.1). Works on the Live III (2026-12-24)
 - The selected pad and its place in the bank, at the top right of every page (0.6.2). Works on the Live III (2026-12-24)
 - A tapped video replaces one pad's video at most, and Undo (0.6.3). Works on the Live III (2026-12-24)
+- VIDEOS shows the selected pad's video, and a tap changes it. Start and Stop show their picture while videos play (0.6.4). Works on the Live III (2026-12-24)
 - A LOADING picture, with the percentage, when you hit a pad whose copy isn't ready (0.5.3). Works on the Live III in Preview and Full (2026-12-24)
 - ~~Picking by where you hit the pad (X/Y).~~ Dropped 2026-12-23: not worth the setup. The MPC doesn't pass it on by itself, see [architecture](architecture.md)
 - Sets saved with the project

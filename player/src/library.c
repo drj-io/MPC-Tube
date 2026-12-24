@@ -63,6 +63,7 @@ struct reel {
     int always;                   /* the built-in scenes and the loading pictures: ready before anyone hits a pad */
     struct ready ready;           /* open while state is READY */
     char copy[PATHS];
+    uint32_t about_ms;            /* how long the file says it is, until there's a copy to count */
     double again;                 /* when to look for a missing file once more */
 };
 static struct reel *reels[TUBE_NOTES + 8];
@@ -112,6 +113,9 @@ static void tell_pads(void) { /* mu held */
         if (r && r->state == TUBE_PAD_READY) {
             tube_set(&L->frame_us[n], (uint32_t)(r->ready.head.frame_ms * 1e3 + .5));
             tube_set(&L->length_ms[n], (uint32_t)(r->ready.head.frames * r->ready.head.frame_ms + .5));
+        } else if (r && r->about_ms && (r->state == TUBE_PAD_QUEUED || r->state == TUBE_PAD_COPYING)) {
+            tube_set(&L->frame_us[n], 33333);
+            tube_set(&L->length_ms[n], r->about_ms); /* so its start and stop can be set already */
         } else tube_set(&L->length_ms[n], 0);
         if (tube_get(&L->info[n]) != v) tube_set(&L->info[n], v);
     }
@@ -158,6 +162,7 @@ static int find(const char *path, char *to, size_t size, struct stat *st) {
     snprintf(to, size, "%s%s", v.folder, name);
     return !stat(to, st) && S_ISREG(st->st_mode) ? 0 : -1;
 }
+static double length_of(const char *path);
 static void settle(struct reel *r) { /* LOOKING or MISSING: work out where it stands. The caller holds a ref */
     char from[PATHS], copy[PATHS];
     struct stat st;
@@ -172,8 +177,10 @@ static void settle(struct reel *r) { /* LOOKING or MISSING: work out where it st
         if (!ready_open(&ready, copy)) { state = TUBE_PAD_READY; utimensat(AT_FDCWD, copy, 0, 0); } /* used today: the oldest go first */
         else state = TUBE_PAD_QUEUED;
     }
+    double secs = state == TUBE_PAD_QUEUED && !r->always ? length_of(from) : 0;
     pthread_mutex_lock(&mu);
     if (state == TUBE_PAD_QUEUED) snprintf(r->copy, sizeof r->copy, "%s", copy);
+    r->about_ms = secs > 0 ? (uint32_t)(secs * 1000) : 0;
     if (state == TUBE_PAD_READY) r->ready = ready;
     r->state = state;
     r->again = now() + 3000;
@@ -398,7 +405,7 @@ enum { UP = 2 };
 struct entry { int folder; double secs; char *name, *path; }; /* folder: 0, 1 or UP. secs: 0 not looked at yet, -1 can't be played */
 static struct entry *list;
 static int count, room_for, first, start = -1, browsing; /* start: where the wheel starts, -1 for the buttons above the list */
-static uint32_t opened;
+static uint32_t opened, jumped;
 static char here[TUBE_PATH], folder[TUBE_PATH], pick[TUBE_PATH]; /* here: "" is the list of drives */
 static int64_t folder_time;       /* when the folder in use last changed */
 static int unsure;                /* it changed so recently that another change could carry the same time */
@@ -520,11 +527,12 @@ static void show_list(void) {
     memset(&v, 0, sizeof v);
     if (first > count - TUBE_ROWS) first = count - TUBE_ROWS;
     if (first < 0) first = 0;
-    v.browsing = !browsing ? TUBE_AT_VIDEOS : here[0] ? TUBE_AT_FOLDER : TUBE_AT_DRIVES; v.start = start; v.first = first; v.total = count; v.opened = opened; v.picked = -1;
+    v.browsing = !browsing ? TUBE_AT_VIDEOS : here[0] ? TUBE_AT_FOLDER : TUBE_AT_DRIVES; v.start = start; v.first = first; v.total = count; v.opened = opened; v.jumped = jumped; v.picked = -1;
     for (int i = 0; i < TUBE_ROWS && first + i < count; i++) {
         const struct entry *e = &list[first + i];
         const char *dot = e->folder ? 0 : strrchr(e->name, '.');
         v.row[i].kind = e->folder == UP ? TUBE_ROW_UP : e->folder ? TUBE_ROW_FOLDER : browsing || e->secs < 0 ? TUBE_ROW_DIM : TUBE_ROW_VIDEO;
+        v.row[i].id = browsing || e->folder ? 0 : tube_id(e->path);
         shorten(e->name, dot ? (size_t)(dot - e->name) : strlen(e->name), v.row[i].name);
         int s = (int)(e->secs + .5);
         if (e->secs < 0) snprintf(v.row[i].length, sizeof v.row[i].length, "Can't play");
@@ -611,6 +619,15 @@ static void act(const struct tube_event *e) {
             break;
         case TUBE_SCROLL: first = e->n < 5000 ? (int)e->n : 0; break;
         case TUBE_UNPICK: pick[0] = 0; break;
+        case TUBE_SHOW: {
+            static struct tube_pad p; /* only this thread */
+            if (browsing || e->n >= TUBE_NOTES || !tube_read(&L->pads[e->n].seq, &p, &L->pads[e->n].pad, sizeof p, 0)) break;
+            for (int j = 0; j < count; j++) if (!strcmp(list[j].path, p.path) && (j < first || j >= first + TUBE_ROWS)) {
+                first = j - TUBE_ROWS / 2 < 0 ? 0 : j - TUBE_ROWS / 2; start = j; jumped++;
+                break;
+            }
+            break;
+        }
     }
 }
 static void *browser(void *x) {

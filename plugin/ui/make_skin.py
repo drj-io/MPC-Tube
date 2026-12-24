@@ -112,6 +112,8 @@ pointer = P('List Pointer')   # what the wheel points at: 0 nothing, 1 to 8 a ro
 # The ring lies under the buttons and shows round them: a picture on top of a button would catch its taps
 videos = top() + [picture('folder', v['folderIcon'][:2] + [ICON, 32], None), value('Folder', v['folder'][:4], v['folder'][4], 'orchid')] + \
     [picture('ring', (w['x'] - w['glow'], w[at] - w['glow'], w['w'] + 2 * w['glow'], w['h'] + 2 * w['glow']), 'IndexedEnabling/%d/11/%s' % (n, pointer)) for n, at in ((9, 'upper'), (10, 'lower'))]
+for name, k, tint in (('Video Name 2', 'name', 'champagne'), ('Video Name 3', 'more', 'champagne'), ('Video Name 4', 'info', 'orchid')):
+    videos.append(value(name, v['card'][k][:4], v['card'][k][4], tint, 'IndexedEnabling/0/3/' + P('List Shows')))
 for i in range(r['count']):
     y, kind = r['y'] + i * r['dy'], P('Row Kind %d' % (i + 1))
     # kinds: 0 empty, 1 dim, 2 folder, 3 video, 4 up

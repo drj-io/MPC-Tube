@@ -7,7 +7,7 @@
 #include <string.h>
 
 #define TUBE_MAGIC 0x45425554u /* "TUBE" */
-#define TUBE_VERSION 8u
+#define TUBE_VERSION 9u
 #define TUBE_NOTES 128
 #define TUBE_RING 64u          /* a power of two */
 #define TUBE_PATH 512
@@ -27,9 +27,12 @@ enum { TUBE_HIT = 1,           /* play this note's video from the top */
        TUBE_ROW = 8,           /* a tap on a row of the list */
        TUBE_SCROLL = 9,        /* n: which video or folder is on the top row */
        TUBE_UNPICK = 10,
+       TUBE_SHOW = 14,         /* scroll the list to the video of this pad. n: its note */
        TUBE_HEARD = 12,        /* only while `listen` is set. n: a MIDI message as it arrived, first byte highest */
        TUBE_HIT_LOADING = 13,  /* a hit on a pad whose video is still being prepared. n: its note. Shows how far that is, for a moment */
-       TUBE_PEEK = 11 };       /* show one picture of a pad in the preview's place, while its settings change. n: the note, plus TUBE_STILL_... << 16 */
+       TUBE_PEEK = 11 };       /* show one picture of a pad in the preview's place, while its settings change. n: the note, plus TUBE_STILL_... << 16,
+                                   plus TUBE_TAKE_OVER if it may show instead of playing videos, which come back afterwards */
+#define TUBE_TAKE_OVER (1 << 24)
 enum { TUBE_STILL_NO = 0, TUBE_STILL_START = 1, TUBE_STILL_STOP = 2, TUBE_STILL_MIDDLE = 3 };
 enum { TUBE_VIDEO_OFF = 0, TUBE_VIDEO_FULL = 1, TUBE_VIDEO_PREVIEW = 2 };
 enum { TUBE_AFTER_MPC = 0, TUBE_AFTER_LOOP = 1, TUBE_AFTER_HOLD = 2 };
@@ -63,12 +66,19 @@ enum { TUBE_PAD_NONE = 0, TUBE_PAD_LOOKING = 1, TUBE_PAD_QUEUED = 2, TUBE_PAD_CO
 
 enum { TUBE_ROW_EMPTY = 0, TUBE_ROW_DIM = 1, TUBE_ROW_FOLDER = 2, TUBE_ROW_VIDEO = 3, TUBE_ROW_UP = 4 }; /* dim: shown, but a tap does nothing */
 enum { TUBE_AT_VIDEOS = 0, TUBE_AT_DRIVES = 1, TUBE_AT_FOLDER = 2 }; /* the list shows the videos in use, or while changing folder: the drives, or what's in a folder */
-struct tube_row { uint32_t kind; char name[64], length[16]; };
+struct tube_row { uint32_t kind, id; char name[64], length[16]; }; /* id: tube_id() of the video, 0 for anything else */
+static inline uint32_t tube_id(const char *path) { /* tells one video from another without sending its whole path. Never 0 for a path */
+    uint32_t h = 2166136261u;
+    if (!path[0]) return 0;
+    while (*path) h = (h ^ (uint8_t)*path++) * 16777619u;
+    return h ? h : 1u;
+}
 struct tube_view {             /* what the VIDEOS page shows */
     uint32_t browsing;         /* TUBE_AT_... */
     uint32_t first, total;     /* first: which one is on the top row */
     uint32_t opened;           /* goes up when another folder opens, which starts at the top again */
     int32_t start;             /* where the wheel starts in it: which video or folder, or -1 for the buttons above the list */
+    uint32_t jumped;           /* goes up when TUBE_SHOW moved the list: `start` says where the video is */
     int32_t picked;            /* the row waiting for pads, or -1 */
     char where[64];
     struct tube_row row[TUBE_ROWS];
@@ -92,7 +102,7 @@ struct tube_link {
     struct tube_view view;
     uint32_t info[TUBE_NOTES]; /* stage: TUBE_PAD_... */
     uint32_t demo;             /* stage: the same, for the built-in scenes */
-    uint32_t length_ms[TUBE_NOTES], frame_us[TUBE_NOTES]; /* stage: the whole video, and one picture of it. 0: not known yet */
+    uint32_t length_ms[TUBE_NOTES], frame_us[TUBE_NOTES]; /* stage: the whole video, and one picture of it. 0: not known yet. Close enough while the copy is being made, exact after */
     struct tube_event ring[TUBE_RING];
     struct tube_shared_pad pads[TUBE_NOTES];
 };

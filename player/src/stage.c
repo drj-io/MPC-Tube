@@ -163,6 +163,27 @@ static int running(const struct side *s) { return s->v.cue.reel && !s->v.still; 
 static int level(const struct side *s) { return s->v.cue.layer ? s->v.cue.layer : 5; }
 static int loops(const struct side *s) { return running(s) && s->v.style != TUBE_AFTER_MPC && s->v.cue.style != TUBE_STYLE_HELD; }
 static void drop(struct side *s) { voice_stop(&s->v); av_frame_free(&s->pic); s->k = NONE; }
+/* While a pad's start or stop is being moved, that picture shows instead of the videos that were playing. They come back
+ * where they would have been, and the pad itself starts over, so you see what you made of it. */
+static struct { int note; double t0; uint32_t born; } away[2];
+static int naway;
+static void send_away(int edited) {
+    for (int i = 0; i < 2; i++) if (running(&up[i]) && !up[i].v.cue.card && naway < 2) {
+        away[naway].note = up[i].v.note; away[naway].born = up[i].born;
+        away[naway++].t0 = up[i].v.note == edited ? -1 : up[i].v.t0;
+    }
+}
+static void bring_back(int after) {
+    if (!naway) return;
+    drop(&up[0]); drop(&up[1]);
+    for (int i = 0; i < naway; i++) {
+        struct cue c;
+        if (library_cue(away[i].note, &c)) continue;
+        voice_start(&up[i].v, &c, away[i].note, away[i].t0 < 0 ? now() : away[i].t0, tube_after(c.style, after), (int)d.w, (int)d.h);
+        up[i].born = away[i].born;
+    }
+    naway = 0;
+}
 /* Where a new hit goes: in place of the same pad or its mute group, else beside the other video, else in place of the oldest */
 static struct side *side_for(int note, int group) {
     struct side *s = 0;
@@ -311,8 +332,14 @@ int main(int argc, char **argv) {
         double card_at = 0;
         while (tube_pop(l, &e)) {
             if (e.kind == TUBE_HEARD) { if (++told <= 3000) fprintf(stderr, "midi %.1f: %02x %d %d\n", e.at_ns / 1e6, e.n >> 16, e.n >> 8 & 255, e.n & 255); continue; }
-            if (e.kind == TUBE_PEEK) { if (!running(&up[0]) && !running(&up[1])) { peek = (int)e.n; peek_until = now() + 400; } continue; }
+            if (e.kind == TUBE_PEEK) {
+                int what = (int)(e.n >> 16 & 255), on = 0; /* on: this pad is playing, so a new look shows by itself */
+                for (int i = 0; i < 2; i++) on |= running(&up[i]) && up[i].v.note == (int)(e.n & 0xffff);
+                if ((!running(&up[0]) && !running(&up[1])) || ((e.n & TUBE_TAKE_OVER) && !(on && what == TUBE_STILL_MIDDLE))) { peek = (int)e.n; peek_until = now() + 400; } continue; }
             if (e.kind >= TUBE_BROWSE && e.kind != TUBE_HIT_LOADING) { library_event(&e); continue; }
+            if (e.kind == TUBE_HIT || e.kind == TUBE_HIT_OR_STOP) /* a hit on the pad being edited plays it: it looks stopped */
+                for (int i = 0; i < naway; i++) if (away[i].t0 < 0 && away[i].note == (int)e.n) { away[i] = away[--naway]; break; }
+            bring_back((int)after); /* what the pads do next, they do to the videos that were playing */
             if (e.kind == TUBE_OFF) {
                 if ((hit != NONE && (int)e.n == hit) || (waiting != NONE && (int)e.n == waiting)) let_go = 1;
                 else for (int i = 0; i < 2; i++) if (running(&up[i]) && up[i].v.cue.style == TUBE_STYLE_HELD && (int)e.n == up[i].v.note) drop(&up[i]);
@@ -331,7 +358,7 @@ int main(int argc, char **argv) {
             else { hits++; hit = (int)e.n; struck = e.at_ns / 1e6; }
         }
         int video = (int)tube_get(&l->video);
-        if (video == TUBE_VIDEO_OFF) { drop(&up[0]); drop(&up[1]); hit = peek = card = NONE; }
+        if (video == TUBE_VIDEO_OFF) { drop(&up[0]); drop(&up[1]); hit = peek = card = NONE; naway = 0; }
         struct cue c;
         if (hit == NONE && waiting != NONE && video != TUBE_VIDEO_OFF) hit = waiting; /* a pad that was set a moment ago: its file is being opened */
         waiting = NONE;
@@ -372,14 +399,15 @@ int main(int argc, char **argv) {
             int note = peek & 0xffff;
             int ok = !library_cue(note, &c);
             if (ok && c.seq == tube_get(&l->pads[note].seq)) {
+                send_away(note);
                 drop(&up[1]); drop(&up[0]);
                 voice_start(&up[0].v, &c, note, now(), TUBE_AFTER_HOLD, (int)d.w, (int)d.h);
-                up[0].v.still = peek >> 16;
+                up[0].v.still = peek >> 16 & 255;
                 fresh = 0; peek = NONE;
                 peek_until = now() + 1300;
             } else { if (ok) library_done(&c); if (now() > peek_until) peek = NONE; }
         } else if (up[0].v.cue.reel && up[0].v.still) {
-            if (now() > peek_until) drop(&up[0]);
+            if (now() > peek_until) { drop(&up[0]); bring_back((int)after); }
         } else for (int i = 0; i < 2; i++) {
             struct voice *v = &up[i].v;
             if (!v->cue.reel || v->cue.seq == tube_get(&l->pads[v->note].seq)) continue;
