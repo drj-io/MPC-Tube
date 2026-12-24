@@ -11,20 +11,20 @@ body{width:1280px;font:600 24px/1.2 var(--font-ui);color:var(--champagne)}
 [data-b]{position:absolute}
 .slot{position:absolute;border-radius:12px;background:var(--velvet);box-shadow:inset 0 0 0 2px var(--satin)}
 .line{position:absolute;border-radius:10px;background:var(--velvet)}
-.num{position:absolute;display:flex;align-items:center;justify-content:center;font-size:25px;font-weight:600;color:var(--orchid)}
 .mark{border-radius:12px;width:100%;height:100%}
 .on .mark{box-shadow:0 0 0 4px var(--pink),0 0 9px 2px var(--pink)}
-.ring{border-radius:10px;width:100%;height:100%}
-.on .ring{box-shadow:0 0 0 3px var(--champagne);background:color-mix(in srgb,var(--champagne) 13%,transparent)}
+.point,.round{border-radius:10px;width:100%;height:100%;box-shadow:0 0 0 3px var(--champagne);background:color-mix(in srgb,var(--champagne) 13%,transparent)}
+.round{border-radius:12px;box-shadow:0 0 0 5px var(--champagne);background:none}
 .btn{border-radius:12px;background:var(--satin);box-shadow:inset 0 0 0 2px var(--mulberry);display:flex;align-items:center;justify-content:center;gap:14px;font-size:26px;width:100%;height:100%}
-.btn.swap,.btn.add,.btn.change,.btn.use,.btn.cancel,.btn.reset,.btn.remove{font-size:22px;line-height:1.15;text-align:center}
+.btn.copy,.btn.paste,.btn.reset,.btn.clear{font-size:23px}
 .btn.arrow{font-size:46px}
 .btn.arrow span{transform:rotate(90deg)}
 .btn.less,.btn.more{font-size:38px}
 .on .btn{background:var(--mulberry)}
-.on .btn.show,.on .btn.take,.on .btn.swap,.on .btn.add,.on .btn.hits,.on .btn.style,.on .btn.key,.on .btn.behind,.on .btn.reverse,.on .btn.fit,.on .btn.flipx,.on .btn.flipy,.on .btn.invert{background:var(--champagne);color:var(--plum);box-shadow:none}
+.on .btn.show,.on .btn.style,.on .btn.key,.on .btn.behind,.on .btn.reverse,.on .btn.fit,.on .btn.flipx,.on .btn.flipy,.on .btn.invert{background:var(--champagne);color:var(--plum);box-shadow:none}
 .btn.use{background:var(--pink);color:var(--plum);box-shadow:none;font-weight:700}.on .btn.use{background:var(--champagne)}
 .cap{position:absolute;display:flex;align-items:center;font-size:23px;font-weight:500}
+.word{color:var(--orchid);line-height:1.4}
 .tv{position:absolute;border-radius:6px;background:var(--velvet);box-shadow:inset 0 0 0 2px var(--satin);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:500;color:var(--orchid)}
 .icon,.part,#tile{visibility:hidden}
 .icon{position:absolute;width:32px;height:32px}

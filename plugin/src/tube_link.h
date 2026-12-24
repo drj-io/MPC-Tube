@@ -7,12 +7,8 @@
 #include <string.h>
 
 #define TUBE_MAGIC 0x45425554u /* "TUBE" */
-#define TUBE_VERSION 7u
+#define TUBE_VERSION 8u
 #define TUBE_NOTES 128
-#define TUBE_TAKES 4           /* videos on one pad. A hit plays one of them: see TUBE_MODE_... */
-#define TUBE_SLOTS (TUBE_NOTES * TUBE_TAKES) /* a slot is one video on one pad: its note, plus 128 for each video before it */
-#define TUBE_NOTE(slot) ((slot) & (TUBE_NOTES - 1))
-#define TUBE_TAKE(slot) ((slot) / TUBE_NOTES)
 #define TUBE_RING 64u          /* a power of two */
 #define TUBE_PATH 512
 #define TUBE_ROWS 8            /* videos or folders you see at once in the list */
@@ -22,7 +18,7 @@
  * function keys. make_skin.py checks that the frame drawn on our pages is in the same place. */
 #define TUBE_PREVIEW 32, 482, 384, 240
 
-enum { TUBE_HIT = 1,           /* play this slot from the top */
+enum { TUBE_HIT = 1,           /* play this note's video from the top */
        TUBE_HIT_OR_STOP = 2,   /* the same, unless it's already looping or holding: then give the screen back */
        TUBE_CLEAR = 3,         /* give the screen back. n: how we know STOP was pressed with nothing running.
                                    1 all notes off, 2 the MPC restarted us, 3 back to the start */
@@ -32,16 +28,14 @@ enum { TUBE_HIT = 1,           /* play this slot from the top */
        TUBE_SCROLL = 9,        /* n: which video or folder is on the top row */
        TUBE_UNPICK = 10,
        TUBE_HEARD = 12,        /* only while `listen` is set. n: a MIDI message as it arrived, first byte highest */
-       TUBE_HIT_LOADING = 13,  /* a hit on a pad with nothing ready to play. n: its slot that's being prepared. Shows how far that is, for a moment */
-       TUBE_PEEK = 11 };       /* show one picture of a pad in the preview's place, while its settings change. n: the slot, plus TUBE_STILL_... << 16 */
+       TUBE_HIT_LOADING = 13,  /* a hit on a pad whose video is still being prepared. n: its note. Shows how far that is, for a moment */
+       TUBE_PEEK = 11 };       /* show one picture of a pad in the preview's place, while its settings change. n: the note, plus TUBE_STILL_... << 16 */
 enum { TUBE_STILL_NO = 0, TUBE_STILL_START = 1, TUBE_STILL_STOP = 2, TUBE_STILL_MIDDLE = 3 };
 enum { TUBE_VIDEO_OFF = 0, TUBE_VIDEO_FULL = 1, TUBE_VIDEO_PREVIEW = 2 };
 enum { TUBE_AFTER_MPC = 0, TUBE_AFTER_LOOP = 1, TUBE_AFTER_HOLD = 2 };
 enum { TUBE_STARTING = 0, TUBE_LOADING = 1, TUBE_READY = 2 };
 /* What a pad does. PAGE: whatever the setting "Scene Ends" says, as every pad did before 0.3 */
 enum { TUBE_STYLE_PAGE = 0, TUBE_STYLE_ONCE = 1, TUBE_STYLE_LOOP = 2, TUBE_STYLE_FREEZE = 3, TUBE_STYLE_HELD = 4 };
-/* Which of a pad's videos a hit plays. Kept with the first one */
-enum { TUBE_MODE_CYCLE = 0, TUBE_MODE_VELOCITY = 1, TUBE_MODE_RANDOM = 2 };
 
 /* why the stage stopped (its exit code) */
 enum { TUBE_EXIT_OK = 0, TUBE_EXIT_BUSY = 10, TUBE_EXIT_NO_SCREEN = 11, TUBE_EXIT_SCREEN = 12, TUBE_EXIT_MEMORY = 14, TUBE_EXIT_LINK = 15 };
@@ -57,7 +51,7 @@ struct tube_how {
     struct look look;
     uint8_t scene;             /* 1 to 4: a built-in scene */
     uint8_t group;             /* mute group: a pad cuts off the others in its group. 0 is none */
-    uint8_t mode;              /* TUBE_MODE_... Only counts in a pad's first video */
+    uint8_t was_mode;          /* only 0.5 used it, when a pad could have several videos */
     uint8_t spare;
 };
 struct tube_pad { struct tube_how how; char path[TUBE_PATH]; }; /* no path: nothing on this pad */
@@ -68,10 +62,13 @@ enum { TUBE_PAD_NONE = 0, TUBE_PAD_LOOKING = 1, TUBE_PAD_QUEUED = 2, TUBE_PAD_CO
        TUBE_PAD_MISSING = 5, TUBE_PAD_FAILED = 6, TUBE_PAD_FULL = 7 };
 
 enum { TUBE_ROW_EMPTY = 0, TUBE_ROW_DIM = 1, TUBE_ROW_FOLDER = 2, TUBE_ROW_VIDEO = 3, TUBE_ROW_UP = 4 }; /* dim: shown, but a tap does nothing */
+enum { TUBE_AT_VIDEOS = 0, TUBE_AT_DRIVES = 1, TUBE_AT_FOLDER = 2 }; /* the list shows the videos in use, or while changing folder: the drives, or what's in a folder */
 struct tube_row { uint32_t kind; char name[64], length[16]; };
 struct tube_view {             /* what the VIDEOS page shows */
-    uint32_t browsing, first, total; /* first: which one is on the top row */
+    uint32_t browsing;         /* TUBE_AT_... */
+    uint32_t first, total;     /* first: which one is on the top row */
     uint32_t opened;           /* goes up when another folder opens, which starts at the top again */
+    int32_t start;             /* where the wheel starts in it: which video or folder, or -1 for the buttons above the list */
     int32_t picked;            /* the row waiting for pads, or -1 */
     char where[64];
     struct tube_row row[TUBE_ROWS];
@@ -93,11 +90,11 @@ struct tube_link {
     char folder[TUBE_PATH];
     uint32_t view_seq;         /* stage */
     struct tube_view view;
-    uint32_t info[TUBE_SLOTS]; /* stage: TUBE_PAD_... */
+    uint32_t info[TUBE_NOTES]; /* stage: TUBE_PAD_... */
     uint32_t demo;             /* stage: the same, for the built-in scenes */
-    uint32_t length_ms[TUBE_SLOTS], frame_us[TUBE_SLOTS]; /* stage: the whole video, and one picture of it. 0: not known yet */
+    uint32_t length_ms[TUBE_NOTES], frame_us[TUBE_NOTES]; /* stage: the whole video, and one picture of it. 0: not known yet */
     struct tube_event ring[TUBE_RING];
-    struct tube_shared_pad pads[TUBE_SLOTS];
+    struct tube_shared_pad pads[TUBE_NOTES];
 };
 
 static inline uint32_t tube_get(const uint32_t *p) { return __atomic_load_n(p, __ATOMIC_ACQUIRE); }

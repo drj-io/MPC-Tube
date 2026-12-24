@@ -78,7 +78,7 @@ public:
     }
     void hit(int note, bool orStop) { send(orStop ? TUBE_HIT_OR_STOP : TUBE_HIT, note); }
     void off(int note) { send(TUBE_OFF, note); }
-    void loading(int slot) { send(TUBE_HIT_LOADING, slot); }   // nothing on the pad can play yet: show how far this one is
+    void loading(int note) { send(TUBE_HIT_LOADING, note); }   // it can't play yet: show how far it is
     void clear(int why = 0) { send(TUBE_CLEAR, why); }
     void tap(uint32_t what, int n = 0) { send(what, n); }
     // The stage may start later, or start again after a crash: pads and folder wait for it in the shared memory.
@@ -94,7 +94,7 @@ public:
     bool linked() const { return link_ != nullptr; }
 
     // ----- any thread ---------------------------------------------------------------------
-    uint32_t info(int slot) const { return link_ ? tube_get(&link_->info[slot]) : 0u; }
+    uint32_t info(int note) const { return link_ ? tube_get(&link_->info[note]) : 0u; }
     uint32_t lengthMs(int note) const { return link_ && note >= 0 ? tube_get(&link_->length_ms[note]) : 0u; }   // 0: not known yet
     double frameMs(int note) const { return link_ && note >= 0 ? tube_get(&link_->frame_us[note]) / 1e3 : 0; }
     uint32_t demo() const { return link_ ? tube_get(&link_->demo) : 0u; }

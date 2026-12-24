@@ -65,8 +65,8 @@ struct reel {
     char copy[PATHS];
     double again;                 /* when to look for a missing file once more */
 };
-static struct reel *reels[TUBE_SLOTS + 8];
-static struct { struct tube_pad pad; uint32_t seq; struct reel *reel; AVFrame *head[HEAD]; int tried; } slots[TUBE_SLOTS];
+static struct reel *reels[TUBE_NOTES + 8];
+static struct { struct tube_pad pad; uint32_t seq; struct reel *reel; AVFrame *head[HEAD]; int tried; } slots[TUBE_NOTES];
 static int heads_mb;
 
 static void heads_drop(int n) {
@@ -106,7 +106,7 @@ static void range(const struct tube_how *h, const struct ready *r, uint32_t *in,
 static struct reel *demo, *card;
 static void tell_pads(void) { /* mu held */
     if (demo) tube_set(&L->demo, (uint32_t)demo->state);
-    for (int n = 0; n < TUBE_SLOTS; n++) {
+    for (int n = 0; n < TUBE_NOTES; n++) {
         struct reel *r = slots[n].reel;
         uint32_t v = !r ? TUBE_PAD_NONE : (uint32_t)r->state | (uint32_t)(r->state == TUBE_PAD_COPYING ? r->percent : 0) << 8;
         if (r && r->state == TUBE_PAD_READY) {
@@ -121,7 +121,7 @@ static int same_start(const struct tube_how *a, const struct tube_how *b) {
 }
 static void take_pads(void) { /* what changed in the plugin */
     static struct tube_pad p; /* only this thread */
-    for (int n = 0; n < TUBE_SLOTS; n++) {
+    for (int n = 0; n < TUBE_NOTES; n++) {
         uint32_t seq;
         if (tube_get(&L->pads[n].seq) == slots[n].seq || !tube_read(&L->pads[n].seq, &p, &L->pads[n].pad, sizeof p, &seq)) continue;
         p.path[TUBE_PATH - 1] = 0;
@@ -134,7 +134,7 @@ static void take_pads(void) { /* what changed in the plugin */
     }
     pthread_mutex_lock(&mu);
     for (unsigned i = 0; i < sizeof reels / sizeof *reels; i++) if (reels[i]) reels[i]->wanted = reels[i]->always;
-    for (int n = 0; n < TUBE_SLOTS; n++) if (slots[n].reel) slots[n].reel->wanted = 1;
+    for (int n = 0; n < TUBE_NOTES; n++) if (slots[n].reel) slots[n].reel->wanted = 1;
     reel_sweep();
     tell_pads();
     pthread_mutex_unlock(&mu);
@@ -249,7 +249,7 @@ static void *shelf(void *x) {
             settle(r);
             pthread_mutex_lock(&mu); r->refs--; pthread_mutex_unlock(&mu);
         }
-        if (can) for (int n = 0; n < TUBE_SLOTS; n++) first_pictures(&u, n);
+        if (can) for (int n = 0; n < TUBE_NOTES; n++) first_pictures(&u, n);
         if (!tidy && tube_get(&L->demo) == TUBE_PAD_READY) { tidy = 1; drop_twins(); }
     }
     return 0;
@@ -348,7 +348,7 @@ static void *copier(void *x) {
 
 int library_cue(int note, struct cue *c) {
     memset(c, 0, sizeof *c);
-    if (note < 0 || note >= TUBE_SLOTS) return -1;
+    if (note < 0 || note >= TUBE_NOTES) return -1;
     pthread_mutex_lock(&mu);
     struct reel *r = slots[note].reel;
     const struct tube_how *h = &slots[note].pad.how;
@@ -367,11 +367,11 @@ int library_cue(int note, struct cue *c) {
     pthread_mutex_unlock(&mu);
     return ok ? 0 : -1;
 }
-int library_card(int slot, struct cue *c) {
-    if (!library_cue(slot, c)) return 0;
-    if (slot < 0 || slot >= TUBE_SLOTS) return -1;
+int library_card(int note, struct cue *c) {
+    if (!library_cue(note, c)) return 0;
+    if (note < 0 || note >= TUBE_NOTES) return -1;
     pthread_mutex_lock(&mu);
-    struct reel *r = slots[slot].reel;
+    struct reel *r = slots[note].reel;
     int ok = card && card->state == TUBE_PAD_READY && r && (r->state == TUBE_PAD_LOOKING || r->state == TUBE_PAD_QUEUED || r->state == TUBE_PAD_COPYING);
     if (ok) {
         card->refs++;
@@ -379,7 +379,7 @@ int library_card(int slot, struct cue *c) {
         c->in = 0; c->out = card->ready.head.frames;
         c->speed = 1; c->style = TUBE_STYLE_ONCE;
         c->look = tube_how_plain().look;
-        c->card = &L->info[slot];
+        c->card = &L->info[note];
     }
     pthread_mutex_unlock(&mu);
     return ok ? 0 : -1;
@@ -397,7 +397,7 @@ void library_done(struct cue *c) {
 enum { UP = 2 };
 struct entry { int folder; double secs; char *name, *path; }; /* folder: 0, 1 or UP. secs: 0 not looked at yet, -1 can't be played */
 static struct entry *list;
-static int count, room_for, first, browsing;
+static int count, room_for, first, start = -1, browsing; /* start: where the wheel starts, -1 for the buttons above the list */
 static uint32_t opened;
 static char here[TUBE_PATH], folder[TUBE_PATH], pick[TUBE_PATH]; /* here: "" is the list of drives */
 static int64_t folder_time;       /* when the folder in use last changed */
@@ -520,7 +520,7 @@ static void show_list(void) {
     memset(&v, 0, sizeof v);
     if (first > count - TUBE_ROWS) first = count - TUBE_ROWS;
     if (first < 0) first = 0;
-    v.browsing = browsing; v.first = first; v.total = count; v.opened = opened; v.picked = -1;
+    v.browsing = !browsing ? TUBE_AT_VIDEOS : here[0] ? TUBE_AT_FOLDER : TUBE_AT_DRIVES; v.start = start; v.first = first; v.total = count; v.opened = opened; v.picked = -1;
     for (int i = 0; i < TUBE_ROWS && first + i < count; i++) {
         const struct entry *e = &list[first + i];
         const char *dot = e->folder ? 0 : strrchr(e->name, '.');
@@ -568,26 +568,34 @@ static int is_drive(const char *p) {
     if (S.drives) { size_t n = strlen(p); for (const char *a = S.drives; a; a = strchr(a, ':') ? strchr(a, ':') + 1 : 0) if (!strncmp(a, p, n) && (a[n] == ':' || !a[n])) return 1; return 0; }
     return !strcmp(p, "/nvme") || (!strncmp(p, "/media/", 7) && !strchr(p + 7, '/'));
 }
-static void go(void) { first = 0; opened++; failed = scan(here, 1) != 0; }
+static void go(void) {
+    first = 0; opened++; failed = scan(here, 1) != 0;
+    start = failed || !here[0] ? 0 : -1; /* nothing but videos in it: the wheel starts on Use this folder */
+    for (int i = count; i-- > 0;) if (list[i].folder == 1) start = i;
+    if (!count) start = -1;
+}
 static void go_up(void) {
     if (!browsing || !here[0]) return;
+    char from[TUBE_PATH];
+    memcpy(from, here, sizeof from);
     if (is_drive(here)) here[0] = 0; else *strrchr(here, '/') = 0;
     go();
+    for (int i = 0; i < count; i++) if (list[i].folder == 1 && !strcmp(list[i].path, from)) { start = i; first = i - TUBE_ROWS / 2; } /* back where we came from. show_list() keeps first in range */
 }
 static void act(const struct tube_event *e) {
     int i = first + (int)e->n;
     switch (e->kind) {
         case TUBE_BROWSE:
             browsing = !browsing; first = 0; opened++; pick[0] = 0; failed = 0;
-            if (browsing) { snprintf(here, sizeof here, "%s", folder); if (!here[0] || scan(here, 1)) { here[0] = 0; scan(here, 1); } }
-            else open_folder();
+            if (browsing) { snprintf(here, sizeof here, "%s", folder); go(); if (failed) { here[0] = 0; go(); } }
+            else { open_folder(); start = count ? 0 : -1; }
             break;
         case TUBE_UP: go_up(); break;
         case TUBE_USE:
             if (!browsing || !here[0]) break;
             snprintf(folder, sizeof folder, "%s", here);
             browsing = 0; first = 0; opened++;
-            open_folder();
+            open_folder(); start = count ? 0 : -1;
             break;
         case TUBE_ROW:
             if (e->n >= TUBE_ROWS || i >= count) break;
@@ -625,7 +633,7 @@ static void *browser(void *x) {
                 if (strcmp(f, folder)) { /* the plugin also echoes the folder we just told it about */
                     memcpy(folder, f, sizeof folder);
                     browsing = first = 0; opened++; pick[0] = 0;
-                    open_folder();
+                    open_folder(); start = count ? 0 : -1;
                     changed = 1;
                 }
             }
@@ -688,7 +696,7 @@ int library_open(const struct library_setup *s) {
         if (is_copy(name)) unlink(path);
     }
     if (d) closedir(d);
-    for (int n = 0; n < TUBE_SLOTS; n++) tube_set(&L->info[n], TUBE_PAD_NONE);
+    for (int n = 0; n < TUBE_NOTES; n++) tube_set(&L->info[n], TUBE_PAD_NONE);
     demo = reel_for(TUBE_DEMO "neon-night.mp4");
     if (demo) demo->always = demo->wanted = 1;
     card = reel_for(TUBE_DEMO "loading.mp4");
