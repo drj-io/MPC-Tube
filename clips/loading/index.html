@@ -1,0 +1,41 @@
+<!doctype html><meta charset="utf-8"><title>Loading</title>
+<!-- What a pad shows while its video is still being prepared: 101 pictures, one for each percent. frame(p) draws p percent.
+     The sun comes up as it gets there. The stage picks the picture that matches how far the copy is (player/src/voice.c). -->
+<link rel="stylesheet" href="../../theme/tokens.css">
+<body style="margin:0;background:#0D0612"><canvas id="c" width="1280" height="800"></canvas>
+<script src="../../theme/tokens.js"></script>
+<script>
+const C=Object.fromEntries(Object.entries(MPC_TUBE.color).map(([k,v])=>[k,v.hex])),x=c.getContext('2d'),W=1280,H=800,PI=Math.PI,SEA=540;
+const vg=(y0,y1,...s)=>{const g=x.createLinearGradient(0,y0,0,y1);s.forEach((h,i)=>g.addColorStop(i/(s.length-1),h));return g};
+const R=(X,Y,w,h,f)=>{x.fillStyle=f;x.fillRect(X,Y,w,h)};
+const hash=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)};
+function frame(p){
+ const k=p/100,up=1-Math.pow(1-k,1.6);                    // the sun moves most at the start, so the first percents show
+ x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.shadowBlur=0;
+ R(0,0,W,H,vg(0,SEA,C.lacquer,C.plum,'#2A0F3A','#6A1763'));
+ for(let i=0;i<70;i++){x.globalAlpha=(.25+.6*hash(i+9))*(1-.75*k);R(hash(i)*W,hash(i+70)*330,hash(i+3)>.8?3:2,hash(i+3)>.8?3:2,C.champagne)}   // stars fade as it gets light
+ x.globalAlpha=1;
+ // glow, then the sun, with the slits it always has in pictures like this
+ const sy=SEA+190-up*250,sr=205;   // at the end its top stays under the bar
+ const g=x.createRadialGradient(640,SEA,40,640,SEA,620);g.addColorStop(0,'#FF1F8F'+(Math.round(60+110*k)).toString(16));g.addColorStop(1,'#FF1F8F00');R(0,0,W,SEA,g);
+ x.save();x.beginPath();x.rect(0,0,W,SEA);x.clip();
+ x.fillStyle=vg(sy-sr,sy+sr,C.champagne,C.sunset,C.pink,'#B01C8A');x.beginPath();x.arc(640,sy,sr,0,2*PI);x.fill();
+ for(let i=0;i<7;i++){const y=sy+sr*(-.05+i*.16);R(640-sr,y,2*sr,3+i*2.6,'#3A0F45')}
+ x.restore();
+ // the sea: dark, with the sun's light lying on it
+ R(0,SEA,W,H-SEA,vg(SEA,H,'#3B1048',C.plum,C.lacquer));
+ for(let i=0;i<16;i++){const y=SEA+8+i*i*.95+i*4,w=(sr*1.5*up+30)*(1-i/26)*(.7+.3*hash(i+p*.11));x.globalAlpha=(.2+.5*up)*(1-i/18);R(640-w/2,y,w,3+i*.5,i%3?C.pink:C.sunset)}
+ x.globalAlpha=1;
+ for(let i=1;i<10;i++){const y=SEA+i*i*2.6;x.globalAlpha=.16;R(0,y,W,2,C.orchid)}
+ x.globalAlpha=1;R(0,SEA-2,W,4,C.pink);
+ // the word, the number and the bar
+ x.textBaseline='alphabetic';x.fillStyle=C.champagne;x.shadowColor=C.lacquer;x.shadowBlur=18;
+ x.font='600 88px Outfit';x.letterSpacing='22px';x.textAlign='left';x.fillText('LOADING',238,168);
+ x.letterSpacing='2px';x.textAlign='right';x.fillText(p+'%',1042,168);
+ x.shadowBlur=0;
+ const bx=240,by=206,bw=800,bh=30;
+ x.fillStyle=C.velvet;x.beginPath();x.roundRect(bx,by,bw,bh,bh/2);x.fill();x.strokeStyle=C.mulberry;x.lineWidth=3;x.stroke();
+ if(p>0){const w=Math.max(bh,bw*k);x.save();x.shadowColor=C.pink;x.shadowBlur=34;x.fillStyle=C.pink;x.beginPath();x.roundRect(bx,by,w,bh,bh/2);x.fill();x.restore();
+  x.fillStyle='#FFFFFF55';x.beginPath();x.roundRect(bx+10,by+6,Math.max(4,w-20),6,3);x.fill()}
+}
+</script>

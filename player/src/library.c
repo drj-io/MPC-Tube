@@ -60,7 +60,7 @@ struct reel {
     int state, percent;           /* TUBE_PAD_... */
     int refs;                     /* videos playing from it, or threads busy with it */
     int wanted;                   /* some pad uses it */
-    int always;                   /* the built-in scenes: ready before anyone hits a pad */
+    int always;                   /* the built-in scenes and the loading pictures: ready before anyone hits a pad */
     struct ready ready;           /* open while state is READY */
     char copy[PATHS];
     double again;                 /* when to look for a missing file once more */
@@ -103,7 +103,7 @@ static void range(const struct tube_how *h, const struct ready *r, uint32_t *in,
     *in = a >= n ? n - 1 : (uint32_t)a;
     *out = b > n ? n : b <= *in ? *in + 1 : (uint32_t)b;
 }
-static struct reel *demo;
+static struct reel *demo, *card;
 static void tell_pads(void) { /* mu held */
     if (demo) tube_set(&L->demo, (uint32_t)demo->state);
     for (int n = 0; n < TUBE_SLOTS; n++) {
@@ -164,7 +164,7 @@ static void settle(struct reel *r) { /* LOOKING or MISSING: work out where it st
     struct ready ready = {.fd = -1};
     int state = TUBE_PAD_MISSING;
     if (!find(r->path, from, sizeof from, &st)) {
-        int ours = r == demo; /* the built-in scenes get a new date with every update of the plugin, but it's the same video */
+        int ours = r->always; /* the built-in videos get a new date with every update of the plugin, but they're the same videos */
         uint64_t h = fnv(14695981039346656037ull, ours ? r->path : from, strlen(ours ? r->path : from));
         int64_t what[4] = {st.st_size, ours ? 0 : st.st_mtime, S.turn, COPY_VERSION};
         h = fnv(h, what, sizeof what);
@@ -258,6 +258,13 @@ static void *shelf(void *x) {
 /* ---------------------------------------------------------------- the copier */
 static int copying(double done, void *ctx) {
     struct reel *r = ctx;
+    static int slow = -1; /* tests: a file "slow" next to the pretend screen says how many ms each picture of a pad's video takes, so there's time to see it loading */
+    if (slow < 0) {
+        FILE *f = getenv("MPCTUBE_DRY") ? fopen("slow", "r") : 0;
+        if (!f || fscanf(f, "%d", &slow) != 1 || slow < 0) slow = 0;
+        if (f) fclose(f);
+    }
+    if (slow && !r->always) nap(slow);
     pthread_mutex_lock(&mu);
     int stop = !r->wanted;
     if (r->percent != (int)(done * 99)) { r->percent = (int)(done * 99); tell_pads(); }
@@ -356,6 +363,23 @@ int library_cue(int note, struct cue *c) {
         c->style = h->style; c->layer = h->layer; c->group = h->group; c->look = h->look;
         if (S.turn == 3) { c->look.pos_x = (int8_t)-c->look.pos_x; c->look.pos_y = (int8_t)-c->look.pos_y; } /* the mixer thinks in the XL's direction */
         for (int i = 0; i < HEAD; i++) if (slots[note].head[i]) c->head[i] = av_frame_clone(slots[note].head[i]);
+    }
+    pthread_mutex_unlock(&mu);
+    return ok ? 0 : -1;
+}
+int library_card(int slot, struct cue *c) {
+    if (!library_cue(slot, c)) return 0;
+    if (slot < 0 || slot >= TUBE_SLOTS) return -1;
+    pthread_mutex_lock(&mu);
+    struct reel *r = slots[slot].reel;
+    int ok = card && card->state == TUBE_PAD_READY && r && (r->state == TUBE_PAD_LOOKING || r->state == TUBE_PAD_QUEUED || r->state == TUBE_PAD_COPYING);
+    if (ok) {
+        card->refs++;
+        c->reel = card; c->ready = &card->ready; c->frame_ms = card->ready.head.frame_ms;
+        c->in = 0; c->out = card->ready.head.frames;
+        c->speed = 1; c->style = TUBE_STYLE_ONCE;
+        c->look = tube_how_plain().look;
+        c->card = &L->info[slot];
     }
     pthread_mutex_unlock(&mu);
     return ok ? 0 : -1;
@@ -667,6 +691,8 @@ int library_open(const struct library_setup *s) {
     for (int n = 0; n < TUBE_SLOTS; n++) tube_set(&L->info[n], TUBE_PAD_NONE);
     demo = reel_for(TUBE_DEMO "neon-night.mp4");
     if (demo) demo->always = demo->wanted = 1;
+    card = reel_for(TUBE_DEMO "loading.mp4");
+    if (card) card->always = card->wanted = 1;
     pthread_t t;
     pthread_attr_t a;
     pthread_attr_init(&a);

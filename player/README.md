@@ -1,10 +1,11 @@
 # Player
 
-Three programs that put video on the MPC's screen, over the running MPC app. Each is a single file with everything built in. Nothing is installed, and the MPC app isn't restarted.
+Programs that put video on the MPC's screen, over the running MPC app. Each is a single file with everything built in. Nothing is installed, and the MPC app isn't restarted.
 
 - **mpctube-player** loops one MP4.
 - **mpctube-pads** is the prototype for "hit a pad, get a picture". It cuts one MP4 into equal scenes and plays them from notes.
 - **mpctube-stage** is the video half of the [plugin](../plugin/README.md), which starts it. It isn't meant to be started by hand.
+- **mpctube-look** is a test tool. It saves what a person sees on the MPC's screen, video layer included, as a PNG. A screenshot from the MPC app can't: it only has the app's own drawing. `player/look.sh picture.png [host]` runs it on the MPC and brings the picture back. It only reads the display, and leaves one small file in the MPC's `/tmp`. Works on the Live III (2026-12-24). Untried on the XL.
 
 ## Use it
 

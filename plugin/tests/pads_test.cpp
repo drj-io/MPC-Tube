@@ -1,5 +1,5 @@
 // Plays the real plugin like the MPC would, with the real stage program on a pretend screen. Run it with test.sh.
-//   pads_test PLUGIN.dylib scenes|folders|looks|layers|takes|old
+//   pads_test PLUGIN.dylib scenes|folders|looks|layers|takes|loading|old
 #include "mpc_plugin.h"
 #include "tube_link.h"
 #include <chrono>
@@ -25,7 +25,7 @@ enum { Video = 1, After = 2, Note = 3, Forget = 11, Status = 12, Info = 13, Row 
        Browsing = 48, Change = 49, Up = 50, Use = 51, Prev = 52, Next = 53, Card = 54, CardNote = 70, CardName = 86, CardsPage = 102, CardsPrev = 103, CardsNext = 104, Clear = 105,
        Preview = 106, ShowFull = 107, ShowPreview = 108, ShowOff = 109, Scroll = 110, Scrolls = 111, CardMore = 112,
        TouchY = 129, Title = 130, Start = 131, Stop = 132, Speed = 133, Color = 134, Dark = 135, Zoom = 136, PosX = 137, PosY = 138, Style = 139, Reverse = 140,
-       FlipX = 141, FlipY = 142, Invert = 143, Fit = 144, Nudge = 145, Copy = 157, Paste = 158, Reset = 159, Center = 160, SetA1 = 161, Layer = 162, Group = 163, Amount = 164, Soft = 165, Key = 166, Behind = 167, Step = 168, Take = 176, PutAs = 177, Hits = 178, Remove = 179 };
+       FlipX = 141, FlipY = 142, Invert = 143, Fit = 144, Nudge = 145, Copy = 157, Paste = 158, Reset = 159, Center = 160, SetA1 = 161, Layer = 162, Group = 163, Amount = 164, Soft = 165, Key = 166, Behind = 167, Step = 168, Take = 176, PutAs = 177, Hits = 178, Remove = 179, Videos = 180, TakeName = 181 };
 enum { Dim = 1, Folder = 2, Film = 3, UpRow = 4 };
 
 struct Mpc
@@ -50,12 +50,12 @@ struct Mpc
     int kind(int row) { return row < 0 ? -1 : (int)std::lround(get(RowKind + row) * 4); }
     void off(int note) { block(note, true); }
     void allOff() { block(123, false, true); }   // what the MPC sends on STOP
-    void block(int note = -1, bool off = false, bool controller = false)   // one 128-frame block, in real time
+    void block(int note = -1, bool off = false, bool controller = false, int also = -1)   // one 128-frame block, in real time. also: a second note in the same block
     {
-        if (note >= 0)
+        for (int n : { note, also }) if (n >= 0)
         {
             VstMidiEvent m{}; m.type = kVstMidiType; m.byteSize = sizeof m;
-            m.midiData[0] = (char)(controller ? 0xB0 : off ? 0x80 : 0x90); m.midiData[1] = (char)note; m.midiData[2] = (char)velocity;
+            m.midiData[0] = (char)(controller ? 0xB0 : off ? 0x80 : 0x90); m.midiData[1] = (char)n; m.midiData[2] = (char)velocity;
             VstEvents ev{}; ev.numEvents = 1; ev.events[0] = (VstEvent*)&m;
             call(effProcessEvents, 0, &ev);
         }
@@ -99,7 +99,7 @@ static int cell(Mpc& m, const std::string& note)   // turns to the pad's bank, a
 }
 static int card(Mpc& m, const std::string& note) { const int c = cell(m, note); return m.text(CardName + c) == " " || m.text(CardMore + c) == "Hit a pad" ? -1 : c; }
 static std::string cardName(Mpc& m, const std::string& note) { const int c = card(m, note); if (c < 0) return "none"; const std::string more = m.text(CardMore + c); return m.text(CardName + c) + (more == " " ? "" : " " + more); }
-static bool ready(Mpc& m, const std::string& note, int ms = 15000) { return wait(m, ms, [&] { const int c = card(m, note); if (c < 0) return false; const std::string t = m.text(CardMore + c); return t != "Waiting" && t != "Not found" && t != "Can't play" && t != "Drive full" && t.rfind("Copying", 0) != 0; }); }
+static bool ready(Mpc& m, const std::string& note, int ms = 15000) { return wait(m, ms, [&] { const int c = card(m, note); if (c < 0) return false; const std::string t = m.text(CardMore + c); return t != "Waiting" && t != "Not found" && t != "Can't play" && t != "Drive full" && t.rfind("Loading", 0) != 0; }); }
 
 static void scenes(void* lib, bool full)
 {
@@ -323,7 +323,10 @@ static void looks(void* lib)
         m.block(47); m.run(150); check(where() == whole, "a pad that already has the video plays it, even now");
         playing = true; m.run(30); tapRow(m, "clip 2"); m.block(47); m.run(60);
         check(cardName(m, "B1") == "clip 1", "while a sequence plays, nothing gets replaced");
-        playing = false; m.run(60); m.block(48); m.run(4300);
+        playing = false; m.run(60); m.block(48); m.run(3800);
+        check(m.get(Row + row(m, "clip 2")) == 1, "the video stays chosen for 4 seconds after the last pad");
+        wait(m, 1500, [&] { return m.get(Row + row(m, "clip 2")) == 0; });   // a busy computer gets a moment more
+        if (m.get(Row + row(m, "clip 2")) != 0 || cardName(m, "C2") != "clip 2") std::printf("      row %d lit %g, C2 has \"%s\", status \"%s\"\n", row(m, "clip 2"), m.get(Row + row(m, "clip 2")), cardName(m, "C2").c_str(), m.text(Status).c_str());
         check(m.get(Row + row(m, "clip 2")) == 0 && cardName(m, "C2") == "clip 2", "a few seconds after the last pad, the video lets go by itself");
         m.run(1200);
 
@@ -480,14 +483,20 @@ static void takes(void* lib)   // several videos on one pad, and which one a hit
         m.until("Ready. Hit a pad", 30000);
         m.tap(Change); m.run(60); tapRow(m, "CARD"); tapRow(m, "Videos"); m.tap(Use); m.run(100);
         wait(m, 3000, [&] { return m.kind(row(m, "clip 1")) == Film && m.kind(row(m, "clip 3")) == Film; });
-        tapRow(m, "clip 1"); m.set(PutAs, 1); m.run(30); check(m.text(Status) == "Goes in as video 4", "says where it goes");
-        m.block(36); m.run(30); check(m.text(Status) == "A01 needs a video 1 first" && card(m, "C1") < 0, "no gaps: the first video comes first");
-        m.set(PutAs, 0); m.run(30); m.block(36); m.block(37); m.run(60);
-        m.set(PutAs, 1 / 3.f); m.run(30); tapRow(m, "clip 1"); tapRow(m, "clip 2"); m.block(36); m.run(60);
-        check(m.text(Title) == "A01 2/2  clip 2" && std::lround(m.get(Take) * 3) == 1, "a second video");
-        m.set(PutAs, 2 / 3.f); m.run(30); tapRow(m, "clip 2"); tapRow(m, "clip 3"); m.block(36); m.run(60);
-        m.set(PutAs, 1); m.run(30); tapRow(m, "clip 3"); tapRow(m, "clip 4"); m.block(36); m.run(60); tapRow(m, "clip 4");
-        check(m.text(Title) == "A01 4/4  clip 4", "and four of them");
+        check(std::lround(m.get(Videos) * 4) == 0 && m.text(TakeName) == "Hit a pad to see its videos" && m.text(TakeName + 1) == " ", "no pad yet: the list of its videos says so");
+        tapRow(m, "clip 1"); m.set(PutAs, 1); m.run(30); check(m.text(Status) == "A hit adds it to the pad" && std::lround(m.get(PutAs) * 3) == 1, "Add says what a hit does now");
+        m.block(36); m.run(30); check(m.text(Status) == "It's on A01. Hit more pads" && m.text(Title) == "A01 C1  clip 1" && std::lround(m.get(Videos) * 4) == 1, "an empty pad just takes it");
+        m.block(36); m.block(36); m.block(37); m.run(60); m.block(36); m.run(30);
+        check(m.text(Title) == "A01 C1  clip 1" && card(m, "C#1") >= 0, "more hits don't add it again: once for each tap in the list");
+        tapRow(m, "clip 1"); tapRow(m, "clip 2"); check(m.until("Now hit the pads to add it", 4000), "the next one waits");
+        m.block(36); m.run(60);
+        check(m.text(Title) == "A01 2/2  clip 2" && std::lround(m.get(Take) * 3) == 1 && std::lround(m.get(Videos) * 4) == 2 && m.text(Status) == "Added. A01 has 2 videos", "a second video, and the buttons for two");
+        check(m.text(TakeName) == "clip 1" && m.text(TakeName + 1) == "clip 2" && m.text(TakeName + 2) == "Empty" && m.text(TakeName + 3) == "Empty", "the list names them");
+        tapRow(m, "clip 2"); tapRow(m, "clip 3"); m.block(36); m.run(60);
+        tapRow(m, "clip 3"); tapRow(m, "clip 4"); m.block(36); m.run(60);
+        check(m.text(Title) == "A01 4/4  clip 4" && std::lround(m.get(Videos) * 4) == 4, "and four of them");
+        tapRow(m, "clip 4"); tapRow(m, "clip 5"); m.block(36); m.run(60);
+        check(m.text(Status) == "A01 is full: 4 videos" && m.text(Title) == "A01 4/4  clip 4", "four is the most"); tapRow(m, "clip 5");
         check(wait(m, 20000, [&] { return m.text(CardMore) == "4 videos"; }) && cardName(m, "C1") == "clip 1 4 videos", "the PADS page counts them");
         m.run(300);
         const std::string round = four(m); check(round == "12341234", ("Cycle takes turns: " + round).c_str());
@@ -503,10 +512,16 @@ static void takes(void* lib)   // several videos on one pad, and which one a hit
         m.set(Take, 1 / 3.f); m.run(60); check(m.text(Title) == "A01 2/4  clip 2", "picking video 2");
         m.set(Zoom, 1); m.run(400); check(m.text(Zoom) == "400%", "its own zoom");
         m.set(Take, 0); m.run(60); check(m.text(Title) == "A01 1/4  clip 1" && m.text(Zoom) == "100%", "and not video 1's");
-        m.block(37); m.run(60); check(m.text(Title) == "A02 C#1  clip 1", "a pad with one video looks as it did"); m.set(Take, 1); m.run(60); check(m.text(Status) == "Add it on the VIDEOS page" && m.get(Take) == 0, "it has no video 4"); stop(m);
+        m.block(37); m.run(60); check(m.text(Title) == "A02 C#1  clip 1" && std::lround(m.get(Videos) * 4) == 1, "a pad with one video looks as it did, and has no video buttons"); m.set(Take, 1); m.run(60); check(m.text(Status) == "Add it on the VIDEOS page" && m.get(Take) == 0, "it has no video 4"); stop(m);
         m.block(36); m.run(60); stop(m); m.set(Take, 1 / 3.f); m.run(60);
         saved = save(m);
-        m.tap(Remove); m.run(60); check(m.text(Title) == "A01 2/3  clip 3" && m.text(Zoom) == "100%", "removing video 2 moves the others up");
+        m.set(PutAs, 0); m.run(30); check(m.text(Status) == "A hit replaces the pad's video", "Replace says so too");
+        tapRow(m, "clip 6"); m.block(36); m.run(60); check(m.text(Title) == "A01 2/4  clip 6" && m.text(Zoom) == "400%", "Replace swaps the video the pages are on, and keeps its look");
+        m.block(37); m.run(60); check(m.text(Title) == "A02 C#1  clip 6" && std::lround(m.get(Videos) * 4) == 1, "and on another pad its first");
+        m.block(36); m.run(60); check(m.text(Title) == "A01 1/4  clip 1", "a pad that has it already plays"); tapRow(m, "clip 6"); stop(m);
+        m.set(Take, 1 / 3.f); m.run(60);
+        m.tap(Remove); m.run(60); check(m.text(Title) == "A01 2/3  clip 3" && m.text(Zoom) == "100%" && std::lround(m.get(Videos) * 4) == 3, "removing video 2 moves the others up");
+        check(m.text(TakeName + 1) == "clip 3" && m.text(TakeName + 2) == "clip 4" && m.text(TakeName + 3) == "Empty", "in the list too");
         check(std::lround(m.get(Hits) * 2) == 2, "and keeps the mode");
         m.set(Take, 0); m.run(60); m.tap(Remove); m.run(60); check(m.text(Title) == "A01 1/2  clip 3" && std::lround(m.get(Hits) * 2) == 2, "removing the first one too");
         m.tap(Remove); m.run(30); m.tap(Remove); m.run(60); check(m.text(Title) == "Hit a pad to change it" && card(m, "C1") < 0, "removing them all empties the pad");
@@ -514,7 +529,7 @@ static void takes(void* lib)   // several videos on one pad, and which one a hit
     }
     Mpc m(lib);
     check(load(m, saved), "saved and loaded"); m.run(100);
-    check(m.text(Title) == "A01 1/4  clip 1" && std::lround(m.get(Hits) * 2) == 2, "the project remembers the mode"); check(std::lround(m.get(PutAs) * 3) == 3, "and where the next video goes");
+    check(m.text(Title) == "A01 1/4  clip 1" && std::lround(m.get(Hits) * 2) == 2, "the project remembers the mode"); check(std::lround(m.get(PutAs) * 3) == 1 && std::lround(m.get(Videos) * 4) == 4, "and that hits add");
     m.set(Take, 1 / 3.f); m.run(60); check(m.text(Title) == "A01 2/4  clip 2" && m.text(Zoom) == "400%", "and every video's settings");
     m.until("Ready. Hit a pad", 10000); check(wait(m, 5000, [&] { return m.text(CardMore) == "4 videos"; }), "four again"); m.set(Hits, 0); m.run(1500);
     const std::string round = four(m); check(round == "12341234", ("and they all play: " + round).c_str());
@@ -522,6 +537,39 @@ static void takes(void* lib)   // several videos on one pad, and which one a hit
     std::vector<uint8_t> now = saved;
     for (size_t cut = 0; cut < now.size(); cut += 11) { std::vector<uint8_t> part(now.begin(), now.begin() + (long)cut); load(m, part); }
     m.run(50); check(true, "survives damaged projects");
+    std::printf("      slowest audio block %.0f us, of which %.0f its own work\n", m.worst, m.work);
+}
+
+static void loading(void* lib)   // a pad that's hit while its video is still being prepared shows how far that is. test.sh makes copying slow, and looks at the pictures
+{
+    Mpc m(lib);
+    m.until("Ready. Hit a pad", 30000);
+    m.tap(Change); m.run(60); tapRow(m, "CARD"); tapRow(m, "Videos"); m.tap(Use); m.run(100);
+    wait(m, 3000, [&] { return m.kind(row(m, "clip 1")) == Film; });
+    m.run(800);   // the loading pictures have a copy of their own to make first
+    tapRow(m, "clip 1"); m.block(36); m.run(40); tapRow(m, "clip 1");
+    check(wait(m, 2000, [&] { return m.text(CardMore + cell(m, "C1")).rfind("Loading", 0) == 0; }) && !covered(), "a new video says Loading on its pad");
+    m.block(36);
+    check(wait(m, 1000, [&] { return covered(); }), "a hit shows the loading picture");
+    m.run(900); check(covered() && m.text(CardMore + cell(m, "C1")).rfind("Loading", 0) == 0, "for a moment, while it's still loading");
+    check(wait(m, 1500, [&] { return !covered(); }), "then the MPC's screen is back");
+    check(ready(m, "C1", 20000), "the copy gets made behind it");
+    m.run(300); m.block(36); m.run(200); check(covered(), "and then the pad plays its video");
+    m.allOff(); m.run(100);
+    m.set(PutAs, 1); m.run(30); tapRow(m, "clip 2"); m.block(36); m.run(40); tapRow(m, "clip 2"); m.run(200);
+    m.block(36); m.run(200); check(covered() && m.text(Status).rfind("Not ready", 0) != 0, "with a second video loading, the first one plays");
+    // The loading picture never gets in a playing video's way. test.sh counts how often it was shown, and looks at the last picture
+    m.allOff(); m.run(100);
+    m.set(PutAs, 0); m.run(30); tapRow(m, "clip 1"); m.block(37); m.run(40); tapRow(m, "clip 1");
+    tapRow(m, "clip 3"); m.block(40); m.run(40); tapRow(m, "clip 3"); m.run(100);
+    const auto loading = [&] { const std::string t = m.text(CardMore + cell(m, "E1")); return t == "Waiting" || t.rfind("Loading", 0) == 0; };
+    check(ready(m, "C#1") && loading(), "one more pad plays, and another waits for its copy");
+    m.allOff(); m.run(1200);
+    m.block(36); m.run(60); m.block(37); m.run(60); m.block(40); m.run(200);
+    check(covered() && loading(), "while videos play, a hit on the waiting pad leaves them be");
+    m.allOff(); m.run(300);
+    m.block(37, false, false, 40); m.run(200);
+    check(covered() && loading(), "hit together with a pad that's ready, the ready one plays");
     std::printf("      slowest audio block %.0f us, of which %.0f its own work\n", m.worst, m.work);
 }
 
@@ -556,7 +604,7 @@ int main(int argc, char** argv)
     void* lib = dlopen(argv[1], RTLD_NOW);
     if (!lib) { std::printf("%s\n", dlerror()); return 2; }
     const std::string part = argv[2];
-    if (part == "scenes") scenes(lib, true); else if (part == "folders") folders(lib); else if (part == "looks") looks(lib); else if (part == "layers") layers(lib); else if (part == "takes") takes(lib); else if (part == "old") old(lib); else return 2;
+    if (part == "scenes") scenes(lib, true); else if (part == "folders") folders(lib); else if (part == "looks") looks(lib); else if (part == "layers") layers(lib); else if (part == "takes") takes(lib); else if (part == "loading") loading(lib); else if (part == "old") old(lib); else return 2;
     std::printf(bad ? "%d FAILED\n" : "all good\n", bad);
     return bad != 0;
 }

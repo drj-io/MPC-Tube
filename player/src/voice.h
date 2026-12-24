@@ -3,6 +3,7 @@
 #include "library.h"
 
 #define AHEAD 4                   /* pictures unpacked before they're due */
+#define CARD_MS 1600              /* how long a hit shows the loading picture */
 struct voice {
     struct cue cue;               /* reel == 0: free */
     int note;

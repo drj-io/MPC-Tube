@@ -8,7 +8,7 @@ rm -rf "$B"; mkdir -p "$B/Content" "$B/drives/CARD/Videos/More" "$B/drives/CARD/
 cc -O2 -Wall -Wextra -Wno-deprecated-declarations -I"$FF/include" -Isrc -o "$B/Content/mpctube-stage" $P/stage.c $P/display.c $P/library.c $P/voice.c $P/ready.c $P/mixer.c \
   -L"$FF/lib" -lavformat -lavcodec -lswscale -lavutil & A1=$!
 c++ -std=c++17 -O2 -I"$SDK/framework" -Isrc -o "$B/pads_test" tests/pads_test.cpp & A2=$!
-cp Content/neon-night.mp4 "$B/Content/"
+cp Content/neon-night.mp4 Content/loading.mp4 "$B/Content/"
 # test videos: a different picture each, so a wrong one can't pass
 V=$B/drives/CARD/Videos
 mk() { ffmpeg -v error -y -f lavfi -i "testsrc2=s=$2:r=$3:d=$4" -vf "$5,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:v libx264 -preset ultrafast -crf 12 "$V/$1"; }
@@ -23,15 +23,15 @@ wait
 for i in 3 4 5 6 7; do cp "$V/clip 1.mp4" "$V/clip $i.mp4"; done
 cp "$V/clip 1.mp4" "$V/More/inside.mp4"; echo "not a video" > "$V/broken.mp4"; echo x > "$V/._clip 1.mp4"; echo x > "$V/notes.txt"
 export MPC_PLUGIN_FOLDER=$B MPCTUBE_CARD=$B/drives/CARD MPCTUBE_DRIVES=$B/drives/CARD:$B/drives/STICK
-for t in scenes folders looks layers takes old; do
-  mkdir -p "$B/$t"; [ $t = folders ] && touch "$B/$t/listen"
+for t in scenes folders looks layers takes loading old; do
+  mkdir -p "$B/$t"; [ $t = folders ] && touch "$B/$t/listen"; [ $t = loading ] && echo 100 > "$B/$t/slow"
   (MPCTUBE_DRY=$B/$t MPCTUBE_COPIES=$B/$t/copies "$B/pads_test" "$PWD/build/native/mpc-tube.dylib" $t > "$B/$t.txt" 2>&1; echo $? > "$B/$t.code") 2>/dev/null &
 done
 wait
 BAD=0
 grep -qE '^midi [0-9.]+: 9' "$B"/folders/stage-*.log || { echo "FAIL  listening heard no notes"; BAD=1; }
 grep -q '^midi' "$B"/scenes/stage-*.log && { echo "FAIL  it listened without being asked"; BAD=1; }
-for t in scenes folders looks layers takes old; do
+for t in scenes folders looks layers takes loading old; do
   echo "--- $t"; cat "$B/$t.txt"
   c=$(cat "$B/$t.code"); [ "$c" = 0 ] || { [ $t = old ] && [ "$c" = 137 ]; } || { echo "FAIL  $t stopped with $c"; BAD=1; }
 done
@@ -69,8 +69,15 @@ for n in 36 37 38 39 40 41 42 43 44 45; do
   f=${line%%|*}; rest=${line#*|}; judge "$f" "$V/clip 1.mp4" "${rest%%|*}" "${rest#*|}"
 done
 while IFS='|' read -r f k; do judge "$f" "$S/base.mp4" 0 "$k" </dev/null; done < "$B/layers/expected"
-[ $N -ge 48 ] || { echo "FAIL  only $N pictures"; BAD=1; }
+# a pad hit while its video was loading shows the loading pictures, a few percent in. Once it's ready it plays its video
+f=$(ls "$B"/loading/hit-*.gray 2>/dev/null | sed -n 1p); top=0; at=0
+for n in 0 3 6 9 12 15 18 21 24 27 30; do r=$(pic "$f" Content/loading.mp4 $n); [ "$r" = inf ] && r=99; [ "${r:-0}" -gt $top ] && { top=$r; at=$n; }; done
+printf "      the loading picture is most like the one for %s percent: %s dB\n" $at $top
+if [ -n "$f" ]; then judge "$f" Content/loading.mp4 $at; judge "$(ls -tr "$B"/loading/hit-*.gray | sed -n '$p')" "$V/clip 1.mp4" 0; else echo "FAIL  no loading picture"; BAD=1; fi
+# it was shown once: not while videos played, and not instead of a pad that was ready in the same moment
+grep -q "8 hits, .* 1 shown as loading" "$B"/loading/stage-*.log || { echo "FAIL  the loading picture was shown when it shouldn't be, or not at all: $(grep -h 'hits,' "$B"/loading/stage-*.log)"; BAD=1; }
+[ $N -ge 50 ] || { echo "FAIL  only $N pictures"; BAD=1; }
 echo "      $N pictures compared, least alike $LOW dB (28 or more is the same picture)"
-for t in scenes folders looks layers takes old; do sed "s/^/      $t: /" "$B/$t/mpc-tube.log" 2>/dev/null; cat "$B/$t"/stage-*.log | grep -E "hits,|cut while|first picture" | sed "s/^/      $t: /"; done
+for t in scenes folders looks layers takes loading old; do sed "s/^/      $t: /" "$B/$t/mpc-tube.log" 2>/dev/null; cat "$B/$t"/stage-*.log | grep -E "hits,|cut while|first picture" | sed "s/^/      $t: /"; done
 if grep -hE "failed|bad|can.t|differ" "$B"/*/stage-*.log; then BAD=1; fi
 [ $BAD = 0 ] && echo "ALL GOOD" || { echo "SOMETHING FAILED"; exit 1; }

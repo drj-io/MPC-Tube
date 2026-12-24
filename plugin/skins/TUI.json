@@ -120,6 +120,16 @@
    {
     "key": "Parameter 177",
     "value": [
+     "Replace",
+     "Add",
+     "Add",
+     "Add"
+    ]
+   },
+   {
+    "key": "Parameter 180",
+    "value": [
+     "0",
      "1",
      "2",
      "3",
@@ -2618,6 +2628,93 @@
        "version": 2,
        "componentData": {
         "version": 1,
+        "name": "pads_show0",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "pads_show0_on.png",
+         "offImage": "pads_show0_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 107",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "148 118 124 72"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "pads_show1",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "pads_show1_on.png",
+         "offImage": "pads_show1_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 108",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "281 118 124 72"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "pads_show2",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "pads_show2_on.png",
+         "offImage": "pads_show2_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 109",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "414 118 124 72"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
         "name": "pads_copy",
         "type": "Button",
         "data": {
@@ -2816,93 +2913,6 @@
         "boundsType": "Absolute",
         "bounds": "428 528 110 84"
        }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "pads_show0",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "pads_show0_on.png",
-         "offImage": "pads_show0_off.png",
-         "buttonId": 1,
-         "numButtonsInGroup": 1,
-         "handleName": "Parameter 107",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "148 118 124 72"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "pads_show1",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "pads_show1_on.png",
-         "offImage": "pads_show1_off.png",
-         "buttonId": 1,
-         "numButtonsInGroup": 1,
-         "handleName": "Parameter 108",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "281 118 124 72"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "pads_show2",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "pads_show2_on.png",
-         "offImage": "pads_show2_off.png",
-         "buttonId": 1,
-         "numButtonsInGroup": 1,
-         "handleName": "Parameter 109",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "414 118 124 72"
-       }
       }
      ]
     },
@@ -2936,7 +2946,7 @@
        "version": 2,
        "componentData": {
         "version": 1,
-        "name": "status",
+        "name": "pad title",
         "type": "Label",
         "data": {
          "version": 1,
@@ -2949,6 +2959,43 @@
            "height": 40.0
           },
           "colour": "ffffe9f3",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 130"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "330 12 900 52"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "status",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 28.0
+          },
+          "colour": "ffbfa3cf",
           "justification": "left verticallyCentred",
           "case": "Original"
          },
@@ -2966,7 +3013,33 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "330 12 900 52"
+        "bounds": "330 62 240 36"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "folder",
+        "type": "Image",
+        "data": {
+         "version": 2,
+         "imageType": "Regular",
+         "colour": "0",
+         "image": "folder.png"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Show",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "576 64 136 32"
        }
       },
       {
@@ -3003,7 +3076,455 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "330 62 620 36"
+        "bounds": "622 62 330 36"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 1",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffffe9f3",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 181"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 118 442 54",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/1/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 1",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffbfa3cf",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 181"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 118 442 54",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/0/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "take",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "take_on.png",
+         "offImage": "take_off.png",
+         "buttonId": 0,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "26 112 518 66",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/1/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 2",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffffe9f3",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 182"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 180 442 54",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/2/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 2",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffbfa3cf",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 182"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 180 442 54",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/0/1/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "take",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "take_on.png",
+         "offImage": "take_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "26 174 518 66",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/2/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 3",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffffe9f3",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 183"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 242 442 54",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/3/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 3",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffbfa3cf",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 183"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 242 442 54",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/0/2/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "take",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "take_on.png",
+         "offImage": "take_off.png",
+         "buttonId": 2,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "26 236 518 66",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/3/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 4",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffffe9f3",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 184"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 304 442 54",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 4",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffbfa3cf",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 184"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 304 442 54",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/0/3/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "take",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "take_on.png",
+         "offImage": "take_off.png",
+         "buttonId": 3,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "26 298 518 66",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/4/5/Parameter 180"
+        ]
        }
       },
       {
@@ -3029,7 +3550,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 129 32 32",
+        "bounds": "576 129 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/4/5/Parameter 38"
         ]
@@ -3058,7 +3579,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 129 32 32",
+        "bounds": "576 129 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/2/5/Parameter 38"
         ]
@@ -3087,7 +3608,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 129 32 32",
+        "bounds": "576 129 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/1/5/Parameter 38"
         ]
@@ -3116,7 +3637,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 129 32 32",
+        "bounds": "576 129 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/3/5/Parameter 38"
         ]
@@ -3291,7 +3812,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 191 32 32",
+        "bounds": "576 191 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/4/5/Parameter 39"
         ]
@@ -3320,7 +3841,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 191 32 32",
+        "bounds": "576 191 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/2/5/Parameter 39"
         ]
@@ -3349,7 +3870,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 191 32 32",
+        "bounds": "576 191 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/1/5/Parameter 39"
         ]
@@ -3378,7 +3899,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 191 32 32",
+        "bounds": "576 191 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/3/5/Parameter 39"
         ]
@@ -3553,7 +4074,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 253 32 32",
+        "bounds": "576 253 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/4/5/Parameter 40"
         ]
@@ -3582,7 +4103,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 253 32 32",
+        "bounds": "576 253 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/2/5/Parameter 40"
         ]
@@ -3611,7 +4132,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 253 32 32",
+        "bounds": "576 253 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/1/5/Parameter 40"
         ]
@@ -3640,7 +4161,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 253 32 32",
+        "bounds": "576 253 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/3/5/Parameter 40"
         ]
@@ -3815,7 +4336,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 315 32 32",
+        "bounds": "576 315 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/4/5/Parameter 41"
         ]
@@ -3844,7 +4365,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 315 32 32",
+        "bounds": "576 315 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/2/5/Parameter 41"
         ]
@@ -3873,7 +4394,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 315 32 32",
+        "bounds": "576 315 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/1/5/Parameter 41"
         ]
@@ -3902,7 +4423,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 315 32 32",
+        "bounds": "576 315 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/3/5/Parameter 41"
         ]
@@ -4077,7 +4598,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 377 32 32",
+        "bounds": "576 377 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/4/5/Parameter 42"
         ]
@@ -4106,7 +4627,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 377 32 32",
+        "bounds": "576 377 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/2/5/Parameter 42"
         ]
@@ -4135,7 +4656,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 377 32 32",
+        "bounds": "576 377 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/1/5/Parameter 42"
         ]
@@ -4164,7 +4685,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 377 32 32",
+        "bounds": "576 377 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/3/5/Parameter 42"
         ]
@@ -4339,7 +4860,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 439 32 32",
+        "bounds": "576 439 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/4/5/Parameter 43"
         ]
@@ -4368,7 +4889,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 439 32 32",
+        "bounds": "576 439 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/2/5/Parameter 43"
         ]
@@ -4397,7 +4918,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 439 32 32",
+        "bounds": "576 439 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/1/5/Parameter 43"
         ]
@@ -4426,7 +4947,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 439 32 32",
+        "bounds": "576 439 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/3/5/Parameter 43"
         ]
@@ -4601,7 +5122,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 501 32 32",
+        "bounds": "576 501 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/4/5/Parameter 44"
         ]
@@ -4630,7 +5151,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 501 32 32",
+        "bounds": "576 501 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/2/5/Parameter 44"
         ]
@@ -4659,7 +5180,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 501 32 32",
+        "bounds": "576 501 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/1/5/Parameter 44"
         ]
@@ -4688,7 +5209,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 501 32 32",
+        "bounds": "576 501 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/3/5/Parameter 44"
         ]
@@ -4863,7 +5384,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 563 32 32",
+        "bounds": "576 563 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/4/5/Parameter 45"
         ]
@@ -4892,7 +5413,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 563 32 32",
+        "bounds": "576 563 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/2/5/Parameter 45"
         ]
@@ -4921,7 +5442,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 563 32 32",
+        "bounds": "576 563 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/1/5/Parameter 45"
         ]
@@ -4950,7 +5471,7 @@
         "showWhenDataModelInvalid": "Show",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "576 563 32 32",
+        "bounds": "576 563 136 32",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/3/5/Parameter 45"
         ]
@@ -5132,35 +5653,6 @@
        "version": 2,
        "componentData": {
         "version": 1,
-        "name": "hint",
-        "type": "Image",
-        "data": {
-         "version": 2,
-         "imageType": "Regular",
-         "colour": "0",
-         "image": "hint.png"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 2,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Show",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "32 286 506 72",
-        "additionalInvalidatingHandles": [
-         "IndexedEnabling/0/2/Parameter 48"
-        ]
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
         "name": "track",
         "type": "Image",
         "data": {
@@ -5259,12 +5751,12 @@
        "version": 2,
        "componentData": {
         "version": 1,
-        "name": "videos_take0",
+        "name": "videos_swap",
         "type": "Button",
         "data": {
          "version": 2,
-         "onImage": "videos_take0_on.png",
-         "offImage": "videos_take0_off.png",
+         "onImage": "videos_swap_on.png",
+         "offImage": "videos_swap_off.png",
          "buttonId": 0,
          "numButtonsInGroup": 4,
          "handleName": "Parameter 177",
@@ -5276,24 +5768,27 @@
         "map": []
        },
        "bounds": {
-        "version": 1,
+        "version": 2,
         "acceptsHWFocus": "No",
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "428 372 110 54"
+        "bounds": "428 372 110 72",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/0/2/Parameter 48"
+        ]
        }
       },
       {
        "version": 2,
        "componentData": {
         "version": 1,
-        "name": "videos_take1",
+        "name": "videos_add",
         "type": "Button",
         "data": {
          "version": 2,
-         "onImage": "videos_take1_on.png",
-         "offImage": "videos_take1_off.png",
+         "onImage": "videos_add_on.png",
+         "offImage": "videos_add_off.png",
          "buttonId": 1,
          "numButtonsInGroup": 4,
          "handleName": "Parameter 177",
@@ -5305,70 +5800,15 @@
         "map": []
        },
        "bounds": {
-        "version": 1,
+        "version": 2,
         "acceptsHWFocus": "No",
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "428 434 110 54"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "videos_take2",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "videos_take2_on.png",
-         "offImage": "videos_take2_off.png",
-         "buttonId": 2,
-         "numButtonsInGroup": 4,
-         "handleName": "Parameter 177",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "428 496 110 54"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "videos_take3",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "videos_take3_on.png",
-         "offImage": "videos_take3_off.png",
-         "buttonId": 3,
-         "numButtonsInGroup": 4,
-         "handleName": "Parameter 177",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "428 558 110 54"
+        "bounds": "428 456 110 72",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/0/2/Parameter 48"
+        ]
        }
       },
       {
@@ -5397,41 +5837,9 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "32 202 506 72",
+        "bounds": "428 540 110 72",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/0/2/Parameter 48"
-        ]
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "videos_cancel",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "videos_cancel_on.png",
-         "offImage": "videos_cancel_off.png",
-         "buttonId": 1,
-         "numButtonsInGroup": 1,
-         "handleName": "Parameter 49",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 2,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "32 202 248 72",
-        "additionalInvalidatingHandles": [
-         "IndexedEnabling/1/2/Parameter 48"
         ]
        }
       },
@@ -5461,7 +5869,7 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "290 202 248 72",
+        "bounds": "428 372 110 72",
         "additionalInvalidatingHandles": [
          "IndexedEnabling/1/2/Parameter 48"
         ]
@@ -5471,15 +5879,15 @@
        "version": 2,
        "componentData": {
         "version": 1,
-        "name": "videos_show0",
+        "name": "videos_cancel",
         "type": "Button",
         "data": {
          "version": 2,
-         "onImage": "videos_show0_on.png",
-         "offImage": "videos_show0_off.png",
+         "onImage": "videos_cancel_on.png",
+         "offImage": "videos_cancel_off.png",
          "buttonId": 1,
          "numButtonsInGroup": 1,
-         "handleName": "Parameter 107",
+         "handleName": "Parameter 49",
          "gestureBehaviour": "Instant"
         }
        },
@@ -5488,70 +5896,15 @@
         "map": []
        },
        "bounds": {
-        "version": 1,
+        "version": 2,
         "acceptsHWFocus": "No",
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "148 118 124 72"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "videos_show1",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "videos_show1_on.png",
-         "offImage": "videos_show1_off.png",
-         "buttonId": 1,
-         "numButtonsInGroup": 1,
-         "handleName": "Parameter 108",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "281 118 124 72"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "videos_show2",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "videos_show2_on.png",
-         "offImage": "videos_show2_off.png",
-         "buttonId": 1,
-         "numButtonsInGroup": 1,
-         "handleName": "Parameter 109",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "414 118 124 72"
+        "bounds": "428 456 110 72",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/1/2/Parameter 48"
+        ]
        }
       }
      ]
@@ -6032,6 +6385,483 @@
        "version": 2,
        "componentData": {
         "version": 1,
+        "name": "video name 1",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffffe9f3",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 181"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 118 442 54",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/1/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 1",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffbfa3cf",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 181"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 118 442 54",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/0/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "take",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "take_on.png",
+         "offImage": "take_off.png",
+         "buttonId": 0,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "26 112 518 66",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/1/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 2",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffffe9f3",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 182"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 180 442 54",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/2/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 2",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffbfa3cf",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 182"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 180 442 54",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/0/1/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "take",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "take_on.png",
+         "offImage": "take_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "26 174 518 66",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/2/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 3",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffffe9f3",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 183"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 242 442 54",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/3/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 3",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffbfa3cf",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 183"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 242 442 54",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/0/2/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "take",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "take_on.png",
+         "offImage": "take_off.png",
+         "buttonId": 2,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "26 236 518 66",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/3/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 4",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffffe9f3",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 184"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 304 442 54",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 4",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffbfa3cf",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 184"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 304 442 54",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/0/3/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "take",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "take_on.png",
+         "offImage": "take_off.png",
+         "buttonId": 3,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "26 298 518 66",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "play_each",
+        "type": "Image",
+        "data": {
+         "version": 2,
+         "imageType": "Regular",
+         "colour": "0",
+         "image": "play_each.png"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Show",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "562 538 84 72",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/2/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
         "name": "play_style0",
         "type": "Button",
         "data": {
@@ -6194,12 +7024,15 @@
         "map": []
        },
        "bounds": {
-        "version": 1,
+        "version": 2,
         "acceptsHWFocus": "No",
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "650 538 193 72"
+        "bounds": "650 538 193 72",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/2/4/5/Parameter 180"
+        ]
        }
       },
       {
@@ -6223,12 +7056,15 @@
         "map": []
        },
        "bounds": {
-        "version": 1,
+        "version": 2,
         "acceptsHWFocus": "No",
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "853 538 192 72"
+        "bounds": "853 538 192 72",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/2/4/5/Parameter 180"
+        ]
        }
       },
       {
@@ -6252,157 +7088,15 @@
         "map": []
        },
        "bounds": {
-        "version": 1,
+        "version": 2,
         "acceptsHWFocus": "No",
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "1055 538 193 72"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "play_show0",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "play_show0_on.png",
-         "offImage": "play_show0_off.png",
-         "buttonId": 1,
-         "numButtonsInGroup": 1,
-         "handleName": "Parameter 107",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "148 118 124 72"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "play_show1",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "play_show1_on.png",
-         "offImage": "play_show1_off.png",
-         "buttonId": 1,
-         "numButtonsInGroup": 1,
-         "handleName": "Parameter 108",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "281 118 124 72"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "play_show2",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "play_show2_on.png",
-         "offImage": "play_show2_off.png",
-         "buttonId": 1,
-         "numButtonsInGroup": 1,
-         "handleName": "Parameter 109",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "414 118 124 72"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "play_copy",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "play_copy_on.png",
-         "offImage": "play_copy_off.png",
-         "buttonId": 1,
-         "numButtonsInGroup": 1,
-         "handleName": "Parameter 157",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "32 202 248 72"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "play_paste",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "play_paste_on.png",
-         "offImage": "play_paste_off.png",
-         "buttonId": 1,
-         "numButtonsInGroup": 1,
-         "handleName": "Parameter 158",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "290 202 248 72"
+        "bounds": "1055 538 193 72",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/2/4/5/Parameter 180"
+        ]
        }
       },
       {
@@ -6431,7 +7125,7 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "32 286 248 72"
+        "bounds": "428 372 110 72"
        }
       },
       {
@@ -6455,128 +7149,15 @@
         "map": []
        },
        "bounds": {
-        "version": 1,
+        "version": 2,
         "acceptsHWFocus": "No",
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "290 286 248 72"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "play_take0",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "play_take0_on.png",
-         "offImage": "play_take0_off.png",
-         "buttonId": 0,
-         "numButtonsInGroup": 4,
-         "handleName": "Parameter 176",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "428 372 110 54"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "play_take1",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "play_take1_on.png",
-         "offImage": "play_take1_off.png",
-         "buttonId": 1,
-         "numButtonsInGroup": 4,
-         "handleName": "Parameter 176",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "428 434 110 54"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "play_take2",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "play_take2_on.png",
-         "offImage": "play_take2_off.png",
-         "buttonId": 2,
-         "numButtonsInGroup": 4,
-         "handleName": "Parameter 176",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "428 496 110 54"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "play_take3",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "play_take3_on.png",
-         "offImage": "play_take3_off.png",
-         "buttonId": 3,
-         "numButtonsInGroup": 4,
-         "handleName": "Parameter 176",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "428 558 110 54"
+        "bounds": "428 456 110 72",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/2/4/5/Parameter 180"
+        ]
        }
       }
      ]
@@ -7057,6 +7638,454 @@
        "version": 2,
        "componentData": {
         "version": 1,
+        "name": "video name 1",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffffe9f3",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 181"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 118 442 54",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/1/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 1",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffbfa3cf",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 181"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 118 442 54",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/0/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "take",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "take_on.png",
+         "offImage": "take_off.png",
+         "buttonId": 0,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "26 112 518 66",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/1/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 2",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffffe9f3",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 182"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 180 442 54",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/2/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 2",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffbfa3cf",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 182"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 180 442 54",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/0/1/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "take",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "take_on.png",
+         "offImage": "take_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "26 174 518 66",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/2/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 3",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffffe9f3",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 183"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 242 442 54",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/3/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 3",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffbfa3cf",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 183"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 242 442 54",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/0/2/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "take",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "take_on.png",
+         "offImage": "take_off.png",
+         "buttonId": 2,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "26 236 518 66",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/3/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 4",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffffe9f3",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 184"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 304 442 54",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 4",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffbfa3cf",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 184"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 304 442 54",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/0/3/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "take",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "take_on.png",
+         "offImage": "take_off.png",
+         "buttonId": 3,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "26 298 518 66",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
         "name": "look_fit",
         "type": "Button",
         "data": {
@@ -7202,151 +8231,6 @@
        "version": 2,
        "componentData": {
         "version": 1,
-        "name": "look_show0",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "look_show0_on.png",
-         "offImage": "look_show0_off.png",
-         "buttonId": 1,
-         "numButtonsInGroup": 1,
-         "handleName": "Parameter 107",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "148 118 124 72"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "look_show1",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "look_show1_on.png",
-         "offImage": "look_show1_off.png",
-         "buttonId": 1,
-         "numButtonsInGroup": 1,
-         "handleName": "Parameter 108",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "281 118 124 72"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "look_show2",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "look_show2_on.png",
-         "offImage": "look_show2_off.png",
-         "buttonId": 1,
-         "numButtonsInGroup": 1,
-         "handleName": "Parameter 109",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "414 118 124 72"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "look_copy",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "look_copy_on.png",
-         "offImage": "look_copy_off.png",
-         "buttonId": 1,
-         "numButtonsInGroup": 1,
-         "handleName": "Parameter 157",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "32 202 248 72"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "look_paste",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "look_paste_on.png",
-         "offImage": "look_paste_off.png",
-         "buttonId": 1,
-         "numButtonsInGroup": 1,
-         "handleName": "Parameter 158",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "290 202 248 72"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
         "name": "look_reset",
         "type": "Button",
         "data": {
@@ -7369,7 +8253,7 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "32 286 248 72"
+        "bounds": "428 372 110 72"
        }
       },
       {
@@ -7393,128 +8277,15 @@
         "map": []
        },
        "bounds": {
-        "version": 1,
+        "version": 2,
         "acceptsHWFocus": "No",
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "290 286 248 72"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "look_take0",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "look_take0_on.png",
-         "offImage": "look_take0_off.png",
-         "buttonId": 0,
-         "numButtonsInGroup": 4,
-         "handleName": "Parameter 176",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "428 372 110 54"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "look_take1",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "look_take1_on.png",
-         "offImage": "look_take1_off.png",
-         "buttonId": 1,
-         "numButtonsInGroup": 4,
-         "handleName": "Parameter 176",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "428 434 110 54"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "look_take2",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "look_take2_on.png",
-         "offImage": "look_take2_off.png",
-         "buttonId": 2,
-         "numButtonsInGroup": 4,
-         "handleName": "Parameter 176",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "428 496 110 54"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "look_take3",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "look_take3_on.png",
-         "offImage": "look_take3_off.png",
-         "buttonId": 3,
-         "numButtonsInGroup": 4,
-         "handleName": "Parameter 176",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "428 558 110 54"
+        "bounds": "428 456 110 72",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/2/4/5/Parameter 180"
+        ]
        }
       },
       {
@@ -8145,6 +8916,454 @@
        "version": 2,
        "componentData": {
         "version": 1,
+        "name": "video name 1",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffffe9f3",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 181"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 118 442 54",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/1/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 1",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffbfa3cf",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 181"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 118 442 54",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/0/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "take",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "take_on.png",
+         "offImage": "take_off.png",
+         "buttonId": 0,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "26 112 518 66",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/1/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 2",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffffe9f3",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 182"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 180 442 54",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/2/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 2",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffbfa3cf",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 182"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 180 442 54",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/0/1/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "take",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "take_on.png",
+         "offImage": "take_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "26 174 518 66",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/2/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 3",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffffe9f3",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 183"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 242 442 54",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/3/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 3",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffbfa3cf",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 183"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 242 442 54",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/0/2/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "take",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "take_on.png",
+         "offImage": "take_off.png",
+         "buttonId": 2,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "26 236 518 66",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/3/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 4",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffffe9f3",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 184"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 304 442 54",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "video name 4",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 32.0
+          },
+          "colour": "ffbfa3cf",
+          "justification": "left verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 184"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "84 304 442 54",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/0/3/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "take",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "take_on.png",
+         "offImage": "take_off.png",
+         "buttonId": 3,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 176",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "26 298 518 66",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/4/5/Parameter 180"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
         "name": "layer_key0",
         "type": "Button",
         "data": {
@@ -8406,151 +9625,6 @@
        "version": 2,
        "componentData": {
         "version": 1,
-        "name": "layer_show0",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "layer_show0_on.png",
-         "offImage": "layer_show0_off.png",
-         "buttonId": 1,
-         "numButtonsInGroup": 1,
-         "handleName": "Parameter 107",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "148 118 124 72"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "layer_show1",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "layer_show1_on.png",
-         "offImage": "layer_show1_off.png",
-         "buttonId": 1,
-         "numButtonsInGroup": 1,
-         "handleName": "Parameter 108",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "281 118 124 72"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "layer_show2",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "layer_show2_on.png",
-         "offImage": "layer_show2_off.png",
-         "buttonId": 1,
-         "numButtonsInGroup": 1,
-         "handleName": "Parameter 109",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "414 118 124 72"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "layer_copy",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "layer_copy_on.png",
-         "offImage": "layer_copy_off.png",
-         "buttonId": 1,
-         "numButtonsInGroup": 1,
-         "handleName": "Parameter 157",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "32 202 248 72"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "layer_paste",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "layer_paste_on.png",
-         "offImage": "layer_paste_off.png",
-         "buttonId": 1,
-         "numButtonsInGroup": 1,
-         "handleName": "Parameter 158",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "290 202 248 72"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
         "name": "layer_reset",
         "type": "Button",
         "data": {
@@ -8573,7 +9647,7 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "32 286 248 72"
+        "bounds": "428 372 110 72"
        }
       },
       {
@@ -8597,128 +9671,15 @@
         "map": []
        },
        "bounds": {
-        "version": 1,
+        "version": 2,
         "acceptsHWFocus": "No",
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "290 286 248 72"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "layer_take0",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "layer_take0_on.png",
-         "offImage": "layer_take0_off.png",
-         "buttonId": 0,
-         "numButtonsInGroup": 4,
-         "handleName": "Parameter 176",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "428 372 110 54"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "layer_take1",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "layer_take1_on.png",
-         "offImage": "layer_take1_off.png",
-         "buttonId": 1,
-         "numButtonsInGroup": 4,
-         "handleName": "Parameter 176",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "428 434 110 54"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "layer_take2",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "layer_take2_on.png",
-         "offImage": "layer_take2_off.png",
-         "buttonId": 2,
-         "numButtonsInGroup": 4,
-         "handleName": "Parameter 176",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "428 496 110 54"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "layer_take3",
-        "type": "Button",
-        "data": {
-         "version": 2,
-         "onImage": "layer_take3_on.png",
-         "offImage": "layer_take3_off.png",
-         "buttonId": 3,
-         "numButtonsInGroup": 4,
-         "handleName": "Parameter 176",
-         "gestureBehaviour": "Instant"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "428 558 110 54"
+        "bounds": "428 456 110 72",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/2/4/5/Parameter 180"
+        ]
        }
       }
      ]

@@ -58,6 +58,11 @@ void voice_stop(struct voice *v) {
 }
 long voice_at(const struct voice *v, double t) {
     long n = v->cue.out - v->cue.in;
+    if (v->cue.card) { /* the loading pictures: the one for how far the copy is right now */
+        uint32_t s = tube_get(v->cue.card), state = s & 255u;
+        long k = state == TUBE_PAD_COPYING ? (long)(s >> 8) : state == TUBE_PAD_QUEUED ? 0 : state == TUBE_PAD_LOOKING || state == TUBE_PAD_READY ? 100 : -1;
+        return t - v->t0 > CARD_MS || k < 0 ? -1 : k < n ? k : n - 1;
+    }
     if (v->still) { long i = v->still == TUBE_STILL_START ? 0 : v->still == TUBE_STILL_STOP ? n - 1 : n / 2; return v->cue.backwards ? n - 1 - i : i; }
     long k = (long)floor((t - v->t0) / v->cue.frame_ms * v->cue.speed + 1e-6);
     if (k < 0) k = 0;

@@ -7,7 +7,7 @@
 #include <string.h>
 
 #define TUBE_MAGIC 0x45425554u /* "TUBE" */
-#define TUBE_VERSION 6u
+#define TUBE_VERSION 7u
 #define TUBE_NOTES 128
 #define TUBE_TAKES 4           /* videos on one pad. A hit plays one of them: see TUBE_MODE_... */
 #define TUBE_SLOTS (TUBE_NOTES * TUBE_TAKES) /* a slot is one video on one pad: its note, plus 128 for each video before it */
@@ -32,6 +32,7 @@ enum { TUBE_HIT = 1,           /* play this slot from the top */
        TUBE_SCROLL = 9,        /* n: which video or folder is on the top row */
        TUBE_UNPICK = 10,
        TUBE_HEARD = 12,        /* only while `listen` is set. n: a MIDI message as it arrived, first byte highest */
+       TUBE_HIT_LOADING = 13,  /* a hit on a pad with nothing ready to play. n: its slot that's being prepared. Shows how far that is, for a moment */
        TUBE_PEEK = 11 };       /* show one picture of a pad in the preview's place, while its settings change. n: the slot, plus TUBE_STILL_... << 16 */
 enum { TUBE_STILL_NO = 0, TUBE_STILL_START = 1, TUBE_STILL_STOP = 2, TUBE_STILL_MIDDLE = 3 };
 enum { TUBE_VIDEO_OFF = 0, TUBE_VIDEO_FULL = 1, TUBE_VIDEO_PREVIEW = 2 };

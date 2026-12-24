@@ -16,8 +16,6 @@ OUT = os.path.join(HERE, '..', 'skins')
 sys.path.insert(0, os.path.join(sys.argv[1], 'tools'))
 L = json.load(open(os.path.join(HERE, 'layout.json')))
 T = json.load(open(os.path.join(HERE, '..', '..', 'theme', 'tokens.json')))
-for page in ('pads', 'videos', 'play', 'look', 'layer'):
-    L[page]['buttons'] += L['both']['buttons']
 for page in ('play', 'look', 'layer'):
     L[page]['buttons'] += L['pad']['buttons']
 INDEX = {p['name']: p['index'] for p in json.load(open(os.path.join(HERE, '..', 'build', 'params.json')))['params']}
@@ -80,9 +78,16 @@ def pad(name, x, y, box, puck):
     return entry(name, 'XYPad', {'version': 1, 'xPositionHandle': P(x), 'yPositionHandle': P(y), 'image': puck + '.png'}, box)
 
 
+def only(b):   # when a button or some words are there at all
+    if 'browsing' in b:
+        return 'IndexedEnabling/%d/2/%s' % (b['browsing'], P('Browsing'))
+    if 'videos' in b:   # the selected pad has this many videos or more, out of 0 to 4
+        return ('IndexedEnabling/4/5/' if b['videos'] == 4 else 'RangedEnabling/%d/4/5/' % b['videos']) + P('Videos')
+
+
 def buttons(page):
-    return [button(page + '_' + b['id'], b['param'], b['box'], b.get('at', 1), b.get('of', 1),
-                   'IndexedEnabling/%d/2/%s' % (b['browsing'], P('Browsing')) if 'browsing' in b else None) for b in L[page]['buttons']]
+    return [picture(page + '_' + w['id'], w['box'], only(w)) for w in L[page].get('words', [])] + \
+           [button(page + '_' + b['id'], b['param'], b['box'], b.get('at', 1), b.get('of', 1), only(b)) for b in L[page]['buttons']]
 
 
 def top(second):
@@ -100,13 +105,31 @@ for i in range(c['cols'] * c['rows']):
              button('card', 'Card %d' % (i + 1), (x - g, y - g, c['w'] + 2 * g, c['h'] + 2 * g))]
 pads += [value('Pads Page', L['pads']['page'][:4], L['pads']['page'][4], 'champagne', side='horizontallyCentred')] + buttons('pads')
 
+# The selected pad's videos, by name, on VIDEOS, PLAY, LOOK and LAYER. A tap picks the one those pages change. Only the
+# ones the pad has are buttons: the names lie under them, and are dim where there's no video.
+def takes():
+    t, parts = L['takes'], []
+    for k in range(4):
+        y, n = t['y'] + k * t['dy'], P('Videos')
+        there = ('IndexedEnabling/4/5/' if k == 3 else 'RangedEnabling/%d/4/5/' % (k + 1)) + n
+        gone = ('IndexedEnabling/0/5/' if k == 0 else 'RangedEnabling/0/%d/5/' % k) + n
+        name = (t['x'] + t['name'], y, t['w'] - t['name'] - 12, t['h'])   # after the number, which is part of the page's picture
+        parts += [value('Video Name %d' % (k + 1), name, 32, 'champagne', there), value('Video Name %d' % (k + 1), name, 32, 'orchid', gone),
+                  button('take', 'Video Number', (t['x'] - t['glow'], y - t['glow'], t['w'] + 2 * t['glow'], t['h'] + 2 * t['glow']), k, 4, there)]
+    return parts
+
+
 # VIDEOS
 r, g = L['videos']['rows'], L['videos']['rows']['glow']
-videos = top('Folder')
+ICON = 136   # an icon's picture is this wide, most of it clear: the MPC draws no picture of fewer than 4096 pixels
+# The top is the same on all four pad pages: the pad, then what's going on. Here the folder's name sits over its list
+v = L['videos']
+videos = [value('Pad Title', L['status'][:4], L['status'][4], 'champagne'), value('Status', v['status'][:4], v['status'][4], 'orchid'),
+          picture('folder', v['folderIcon'][:2] + [ICON, 32], None), value('Folder', v['folder'][:4], v['folder'][4], 'orchid')] + takes()
 for i in range(r['count']):
     y, kind = r['y'] + i * r['dy'], P('Row Kind %d' % (i + 1))
     # kinds: 0 empty, 1 dim, 2 folder, 3 video, 4 up
-    icon, name = (r['x'] + 14, y + (r['h'] - 32) // 2, 32, 32), (r['x'] + 60, y, r['w'] - 60 - 122, r['h'])
+    icon, name = (r['x'] + 14, y + (r['h'] - 32) // 2, ICON, 32), (r['x'] + 60, y, r['w'] - 60 - 122, r['h'])
     videos += [picture('up', icon, 'IndexedEnabling/4/5/' + kind), picture('folder', icon, 'IndexedEnabling/2/5/' + kind),
                picture('film', icon, 'IndexedEnabling/1/5/' + kind), picture('film', icon, 'IndexedEnabling/3/5/' + kind),
                value('Row Name %d' % (i + 1), name, 34, 'champagne', 'RangedEnabling/2/4/5/' + kind),
@@ -116,8 +139,7 @@ for i in range(r['count']):
 # One see-through touch pad over the whole list: the plugin works out which row was tapped, or how far to scroll
 videos.append(pad('list', 'Touch X', 'Touch Y', (r['x'], r['y'], r['w'], r['dy'] * (r['count'] - 1) + r['h']), 'nib'))
 some = 'IndexedEnabling/1/2/' + P('Scrolls')
-videos += [picture('hint', L['videos']['hint'], 'IndexedEnabling/0/2/' + P('Browsing')),
-           picture('track', L['videos']['slider'], some), slider('Scroll', L['videos']['slider'], some),
+videos += [picture('track', L['videos']['slider'], some), slider('Scroll', L['videos']['slider'], some),
            value('List Page', L['videos']['page'][:4], L['videos']['page'][4], 'orchid', side='right')] + buttons('videos')
 
 
@@ -129,7 +151,7 @@ def settings(page):
         parts += [button('less', '%s %d' % (step, nudge), (s['less'][0], y, s['less'][1], s['h'])), slider(param, (s['bar'][0], y, s['bar'][1], s['h']), across=True),
                   button('more', '%s %d' % (step, nudge + 1), (s['more'][0], y, s['more'][1], s['h'])),
                   value(param, (s['value'][0], y, s['value'][1], s['h']), s['value'][2], 'champagne', side='right')]
-    return parts + buttons(page)
+    return parts + takes() + buttons(page)
 
 
 play = settings('play')
@@ -149,7 +171,7 @@ onoff = [{'key': P(n), 'value': ['Off', 'On']} for n in ['Video', 'Browsing', 'S
 kinds = [{'key': P('Row Kind %d' % (i + 1)), 'value': ['Empty', 'Dim', 'Folder', 'Video', 'Up']} for i in range(r['count'])]
 page = {'version': 1, 'componentDefinitions': {'version': 2, 'importFiles': [], 'localComponentDefinitions': []},
         'replacementStrings': onoff + [{'key': P('Scene Ends'), 'value': ['MPC screen', 'Loop', 'Hold']}, {'key': P('Play Style'), 'value': ['One shot', 'Loop', 'Freeze', 'While held']},
-                                         {'key': P('Video Number'), 'value': ['1', '2', '3', '4']}, {'key': P('Goes In As'), 'value': ['1', '2', '3', '4']},
+                                         {'key': P('Video Number'), 'value': ['1', '2', '3', '4']}, {'key': P('Goes In As'), 'value': ['Replace', 'Add', 'Add', 'Add']}, {'key': P('Videos'), 'value': ['0', '1', '2', '3', '4']},
                                          {'key': P('Each Hit'), 'value': ['Cycle', 'Velocity', 'Random']}, {'key': P('Key'), 'value': ['Off', 'Green', 'Blue', 'Black', 'White']}, {'key': P('Behind'), 'value': ['Black', 'White', 'Pink', 'MPC']}] + kinds,
         'info': {'version': 1, 'type': 'CompleteDescription'}, 'tabs': [tab('PADS', 0, pads, 'pads.png'), tab('VIDEOS', 1, videos, 'videos.png'),
                                                                          tab('PLAY', 2, play, 'play.png'), tab('LOOK', 3, look, 'look.png'), tab('LAYER', 4, layer, 'layer.png')]}

@@ -31,4 +31,6 @@ for p in player pads; do
 done
 "$ZIG" cc $T -static -O3 -s -Wall -Wextra -Wno-deprecated-declarations -I"$B/ff/include" -I../plugin/src -o "$B/mpctube-stage" \
   src/stage.c src/display.c src/library.c src/voice.c src/ready.c src/mixer.c -L"$B/ff/lib" -lavformat -lavcodec -lswscale -lavutil -lm -lpthread
-ls -l "$B/mpctube-stage" "$B/mpctube-player" "$B/mpctube-pads"
+# A test tool, not part of the plugin: saves what the MPC's screen really shows, video layer included (see look.sh)
+"$ZIG" cc $T -static -O2 -s -Wall -Wextra -o "$B/mpctube-look" src/look.c src/display.c
+ls -l "$B/mpctube-stage" "$B/mpctube-player" "$B/mpctube-pads" "$B/mpctube-look"

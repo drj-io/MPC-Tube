@@ -8,7 +8,6 @@ const puppeteer = createRequire(process.env.PUPPETEER_FROM || import.meta.url)('
 const at = (p) => fileURLToPath(new URL(p, import.meta.url));
 const L = JSON.parse(readFileSync(at('layout.json')));
 const pages = ['pads', 'videos', 'play', 'look', 'layer'];
-for (const page of pages) L[page].buttons.push(...L.both.buttons);
 for (const page of ['play', 'look', 'layer']) L[page].buttons.push(...L.pad.buttons);
 const skins = at('../skins/'), tiles = at('../browser_images/');
 mkdirSync(skins, { recursive: true }); mkdirSync(tiles, { recursive: true });
@@ -23,15 +22,18 @@ await p.evaluate((L, pages) => {
     if (id) e.dataset.b = id;
     document.getElementById(page).append(e);
   };
-  const c = L.pads.cards, r = L.videos.rows;
+  const c = L.pads.cards, r = L.videos.rows, t = L.takes;
   for (let i = 0; i < c.cols * c.rows; i++) put('pads', 'slot', [c.x + (i % c.cols) * c.dx, c.y + Math.floor(i / c.cols) * c.dy, c.w, c.h]);
   for (let i = 0; i < r.count; i++) put('videos', 'line', [r.x, r.y + i * r.dy, r.w, r.h]);
   put('pads', '', [c.x, c.y, c.w, c.h], '<div class="mark"></div>', 'card');
   put('videos', '', [r.x, r.y, r.w, r.h], '<div class="mark"></div>', 'row');
+  for (const page of ['videos', 'play', 'look', 'layer']) for (let i = 0; i < 4; i++) { put(page, 'line', [t.x, t.y + i * t.dy, t.w, t.h]); put(page, 'num', [t.x, t.y + i * t.dy, t.name, t.h], i + 1); }
+  put('play', '', [t.x, t.y, t.w, t.h], '<div class="ring"></div>', 'take');
   const [px, py, pw, ph] = L.preview;
   for (const page of pages) {
     put(page, 'tv', [px - 4, py - 4, pw + 8, ph + 8], 'Preview shows here');
-    for (const [text, ...box] of [...L.both.captions, ...L[page].captions]) put(page, 'cap', box, text);
+    for (const [text, ...box] of L[page].captions) put(page, 'cap', box, text);
+    for (const w of L[page].words || []) put(page, 'cap', w.box, w.text, page + '-' + w.id);   // words that come and go: a picture of their own
     for (const k of L[page].buttons) {
       const kind = k.id.replace(/\d/, '');
       put(page, '', k.box, `<div class="btn ${kind} ${/back|next/.test(kind) ? 'arrow' : ''}"><span>${k.text}</span></div>`, page + '-' + k.id);
@@ -45,7 +47,7 @@ await p.evaluate((L, pages) => {
   for (const [id, sign, at] of [['less', '\u2212', s.less], ['more', '+', s.more]]) put('play', '', [at[0], 202, at[1], s.h], `<div class="btn ${id}"><span>${sign}</span></div>`, id);
   put('look', 'slot', L.look.position);
   put('look', 'note', L.look.note, 'Zoom in, then drag to move the picture.');
-  for (const [id, box] of [['hint', L.videos.hint], ['track', L.videos.slider], ['thumb', L.videos.slider]]) {
+  for (const [id, box] of [['track', L.videos.slider], ['thumb', L.videos.slider]]) {
     const e = document.getElementById(id); e.style.width = box[2] + 'px'; if (id !== 'thumb') e.style.height = box[3] + 'px';
   }
 }, L, pages);
@@ -59,16 +61,17 @@ const shot = async (path, page, x, y, width, height, alone) => {
   await p.screenshot({ path, clip: { x, y: y + top, width, height }, omitBackground: true });
   if (alone) await p.evaluate(() => document.body.classList.remove('alone'));
 };
-await p.addStyleTag({ content: '.alone .page{background:none}.alone .slot,.alone .line,.alone .bar,.alone .note,.alone .page>.cap,.alone .tv,.alone .hair,.alone .logo{visibility:hidden}' });
+await p.addStyleTag({ content: '.alone .page{background:none}.alone .slot,.alone .line,.alone .num,.alone .bar,.alone .note,.alone .page>.cap,.alone .tv,.alone .hair,.alone .logo{visibility:hidden}' });
 for (const page of pages) {
   await show('', false);
   await shot(`${skins}${page}.png`, page, 0, 0, 1280, 628);
+  for (const w of L[page].words || []) { await show(`${page}-${w.id}`, false); await shot(`${skins}${page}_${w.id}.png`, page, ...w.box, true); }
   for (const k of L[page].buttons) for (const on of [false, true]) {
     await show(`${page}-${k.id}`, on);
     await shot(`${skins}${page}_${k.id}_${on ? 'on' : 'off'}.png`, page, ...k.box, true);
   }
 }
-for (const [id, page, k] of [['card', 'pads', L.pads.cards], ['row', 'videos', L.videos.rows]]) for (const on of [false, true]) {
+for (const [id, page, k] of [['card', 'pads', L.pads.cards], ['row', 'videos', L.videos.rows], ['take', 'play', L.takes]]) for (const on of [false, true]) {
   await show(id, on);
   await shot(`${skins}${id}_${on ? 'on' : 'off'}.png`, page, k.x - k.glow, k.y - k.glow, k.w + 2 * k.glow, k.h + 2 * k.glow, true);
 }
@@ -76,11 +79,14 @@ for (const [id, at] of [['less', L.sliders.less], ['more', L.sliders.more]]) for
   await show(id, on);
   await shot(`${skins}${id}_${on ? 'on' : 'off'}.png`, 'play', at[0], 202, at[1], L.sliders.h, true);
 }
-for (const id of ['hint', 'folder', 'film', 'up', 'track', 'thumb', 'grip', 'puck', 'nib']) {
-  await p.evaluate((id) => { const e = document.getElementById(id); Object.assign(e.style, { left: '0', top: '3330px' }); document.querySelectorAll('#hint,.icon,.part').forEach((o) => (o.style.visibility = o === e ? 'visible' : 'hidden')); }, id);
-  await (await p.$('#' + id)).screenshot({ path: `${skins}${id}.png`, omitBackground: true });
+const ICON = { folder: 136, film: 136, up: 136 };
+for (const id of ['folder', 'film', 'up', 'track', 'thumb', 'grip', 'puck', 'nib']) {
+  await p.evaluate((id) => { const e = document.getElementById(id); Object.assign(e.style, { left: '0', top: '3330px' }); document.querySelectorAll('.icon,.part').forEach((o) => (o.style.visibility = o === e ? 'visible' : 'hidden')); }, id);
+  // The MPC draws no picture of fewer than 4096 pixels (seen on the Live III), so the 32 x 32 icons get clear room on their right
+  if (ICON[id]) await p.screenshot({ path: `${skins}${id}.png`, omitBackground: true, clip: { x: 0, y: 3330, width: ICON[id], height: 32 } });
+  else await (await p.$('#' + id)).screenshot({ path: `${skins}${id}.png`, omitBackground: true });
 }
-await p.evaluate(() => { document.querySelectorAll('#hint,.icon,.part').forEach((o) => (o.style.visibility = 'hidden')); document.getElementById('tile').style.visibility = 'visible'; });
+await p.evaluate(() => { document.querySelectorAll('.icon,.part').forEach((o) => (o.style.visibility = 'hidden')); document.getElementById('tile').style.visibility = 'visible'; });
 await (await p.$('#tile')).screenshot({ path: `${tiles}soundsmode.png`, omitBackground: true });
 await b.close();
 console.log('drew the pages and the tile');

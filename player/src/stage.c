@@ -9,6 +9,9 @@
  *
  * library.c finds the videos and makes ready copies, voice.c has the right picture unpacked in time, mixer.c draws it.
  *
+ * A pad that's hit while its copy is still being made shows the loading pictures for a moment: one for each percent,
+ * played like a video whose picture follows the copy instead of the clock (cue.card).
+ *
  * Two videos can play at once, one over the other (struct side). The newest is on top, unless a pad's layer says otherwise.
  * What nothing covers is a color, or the MPC's own screen: then the picture goes into a see-through buffer.
  *
@@ -265,7 +268,7 @@ int main(int argc, char **argv) {
     const struct place whole = {0, 0, (int)d.w, (int)d.h}, small = corner(setup.turn);
     int placed = TUBE_VIDEO_FULL;             /* how the picture on screen, or on its way there, is placed */
     int front = NONE, coming = NONE;          /* the buffer on screen, and the job under way (a buffer, HIDE or NONE) */
-    int waiting = NONE, hits = 0, overtaken = 0, given = 0, rc = TUBE_EXIT_OK, notready = 0, beat = 0;
+    int waiting = NONE, hits = 0, overtaken = 0, given = 0, rc = TUBE_EXIT_OK, notready = 0, beat = 0, cards = 0;
     struct side *fresh = 0;                   /* the last hit, until it's on screen */
     uint32_t drawn[2] = {0, 0};               /* which videos the last picture was made of, bottom first */
     int redo = 0;                             /* draw again, even if no video moved on */
@@ -304,20 +307,23 @@ int main(int argc, char **argv) {
         /* 2. notes: the newest wins */
         uint32_t after = tube_get(&l->after);
         struct tube_event e;
-        int hit = NONE;
+        int hit = NONE, card = NONE; /* card: a pad that isn't ready was hit. The screen shows how far it is, unless a video is playing */
+        double card_at = 0;
         while (tube_pop(l, &e)) {
             if (e.kind == TUBE_HEARD) { if (++told <= 3000) fprintf(stderr, "midi %.1f: %02x %d %d\n", e.at_ns / 1e6, e.n >> 16, e.n >> 8 & 255, e.n & 255); continue; }
             if (e.kind == TUBE_PEEK) { if (!running(&up[0]) && !running(&up[1])) { peek = (int)e.n; peek_until = now() + 400; } continue; }
-            if (e.kind >= TUBE_BROWSE) { library_event(&e); continue; }
+            if (e.kind >= TUBE_BROWSE && e.kind != TUBE_HIT_LOADING) { library_event(&e); continue; }
             if (e.kind == TUBE_OFF) {
                 if ((hit != NONE && (int)e.n == TUBE_NOTE(hit)) || (waiting != NONE && (int)e.n == TUBE_NOTE(waiting))) let_go = 1;
                 else for (int i = 0; i < 2; i++) if (running(&up[i]) && up[i].v.cue.style == TUBE_STYLE_HELD && (int)e.n == TUBE_NOTE(up[i].v.note)) drop(&up[i]);
                 continue;
             }
+            if (e.kind == TUBE_HIT_LOADING) { hits++; card = (int)e.n; card_at = e.at_ns / 1e6; continue; } /* never in the way of a real hit */
             peek = NONE; let_go = 0;
             if (e.kind == TUBE_CLEAR && e.n && ++stops <= 60) fprintf(stderr, "STOP with nothing running (%s)%s\n", e.n == 1 ? "all notes off" : e.n == 2 ? "restarted" : "back to the start", running(&up[0]) || running(&up[1]) ? ": video off the screen" : "");
             if (hit != NONE) overtaken++;
-            hit = waiting = NONE;
+            if (card != NONE) overtaken++;
+            hit = waiting = card = NONE;
             if (e.kind == TUBE_CLEAR) { drop(&up[0]); drop(&up[1]); continue; }
             struct side *same = 0;
             for (int i = 0; i < 2; i++) if (e.kind == TUBE_HIT_OR_STOP && loops(&up[i]) && (int)e.n == up[i].v.note) same = &up[i];
@@ -325,17 +331,37 @@ int main(int argc, char **argv) {
             else { hits++; hit = (int)e.n; struck = e.at_ns / 1e6; }
         }
         int video = (int)tube_get(&l->video);
-        if (video == TUBE_VIDEO_OFF) { drop(&up[0]); drop(&up[1]); hit = peek = NONE; }
+        if (video == TUBE_VIDEO_OFF) { drop(&up[0]); drop(&up[1]); hit = peek = card = NONE; }
         struct cue c;
         if (hit == NONE && waiting != NONE && video != TUBE_VIDEO_OFF) hit = waiting; /* a pad that was set a moment ago: its file is being opened */
         waiting = NONE;
-        if (hit != NONE && library_cue(hit, &c)) {
-            if (now() - struck < 400) waiting = hit; else notready++; /* the page says why */
-            hit = NONE;
+        struct side *to = 0;
+        if (hit != NONE) {
+            if (card != NONE) overtaken++;
+            if (library_cue(hit, &c)) {
+                if (now() - struck < 400) waiting = hit; else notready++; /* the page says why */
+                hit = NONE;
+            }
+        } else if (card != NONE) {
+            if (library_card(card, &c)) notready++;
+            else {
+                hit = card; struck = card_at;
+                if (c.card) { /* the loading picture only shows while no video plays: in a free place, or another loading picture's */
+                    int busy = 0;
+                    for (int i = 0; i < 2; i++) { if (running(&up[i]) && !up[i].v.cue.card) busy = 1; else if (!to || up[i].v.cue.card) to = &up[i]; }
+                    if (busy) { library_done(&c); notready++; hit = NONE; to = 0; }
+                }
+            }
         }
+        if (hit != NONE && c.card) cards++;
         if (hit != NONE && c.style == TUBE_STYLE_HELD && let_go) { library_done(&c); hit = NONE; }
         if (hit != NONE) {
-            fresh = side_for(hit, c.group);
+            if (to) drop(to);
+            else {
+                for (int i = 0; i < 2; i++) if (up[i].v.cue.card) drop(&up[i]); /* a video takes the loading picture's place */
+                to = side_for(hit, c.group);
+            }
+            fresh = to;
             voice_start(&fresh->v, &c, hit, opened = now(), tube_after(c.style, (int)after), (int)d.w, (int)d.h);
             fresh->born = (uint32_t)hits;
             struct side *other = &up[fresh == up];
@@ -371,7 +397,7 @@ int main(int argc, char **argv) {
             if (up[i].v.cue.reel && voice_at(&up[i].v, at) < 0) drop(&up[i]);
             if (up[i].v.cue.reel) in[n++] = &up[i];
         }
-        library_playing(n > 0);
+        library_playing((n > 0 && !in[0]->v.cue.card) || (n > 1 && !in[1]->v.cue.card)); /* copying goes on behind a loading picture */
         int still = n && in[0]->v.still;
         if (n == 2 && (level(in[0]) > level(in[1]) || (level(in[0]) == level(in[1]) && (int32_t)(in[0]->born - in[1]->born) > 0))) { struct side *x = in[0]; in[0] = in[1]; in[1] = x; }
         if (n == 2 && lens_solid(&in[1]->v.lens, (int)d.w, (int)d.h)) { /* the top one hides the other, which only needs its pictures again just before it reappears */
@@ -420,7 +446,7 @@ int main(int argc, char **argv) {
                     fresh = 0;
                 } else if (go && new && coming == NONE) {
                     int b = clear * 2 + (front == clear * 2);
-                    for (int i = 0; i < n; i++) if (in[i]->k != NONE && in[i]->v.cue.speed <= 1 && k[i] > in[i]->k + 1) dropped += k[i] - in[i]->k - 1;
+                    for (int i = 0; i < n; i++) if (in[i]->k != NONE && !in[i]->v.cue.card && in[i]->v.cue.speed <= 1 && k[i] > in[i]->k + 1) dropped += k[i] - in[i]->k - 1;
                     paint(b, NONE, in, pic, n, clear);
                     if (dry && still) save(b, -1, in[0]->v.note);
                     given++;
@@ -443,7 +469,7 @@ int main(int argc, char **argv) {
     signal(SIGALRM, SIG_DFL);
     if (coming != NONE) { double ms; int failed; for (int i = 0; i < 300 && finished(&ms, &failed) == NONE; i++) nanosleep(&(struct timespec){.tv_nsec = 1000000}, 0); }
     display_close(&d); /* screen first */
-    fprintf(stderr, "%d hits, %d overtaken by a newer one, %d not ready | %d frames shown, %ld dropped | slowest switch %.1f ms\n", hits, overtaken, notready, given, dropped, slowest);
+    fprintf(stderr, "%d hits, %d overtaken by a newer one, %d not ready, %d shown as loading | %d frames shown, %ld dropped | slowest switch %.1f ms\n", hits, overtaken, notready, cards, given, dropped, slowest);
     for (int i = 0; i < 2; i++) if (painted[i]) fprintf(stderr, "drawing %s: %ld times, average %.1f, worst %.1f ms\n", i ? "two videos at once" : "one video", painted[i], paint_sum[i] / painted[i], paint_worst[i]);
     report("cut while a video was up (fast)", lat[0], nlat[0]);
     report("first picture over the MPC's screen", lat[1], nlat[1]);

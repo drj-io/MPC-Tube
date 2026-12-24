@@ -1,21 +1,17 @@
 {
-  "comment": "Where everything sits on the five 1280 x 628 pages. art.mjs draws it, make_skin.py wires it to the plugin. box: x, y, width, height",
+  "comment": "Where everything sits on the five 1280 x 628 pages. art.mjs draws it, make_skin.py wires it to the plugin. box: x, y, width, height. videos: only there while the selected pad has that many videos or more. browsing: only while picking a folder (1), or while not (0)",
   "status": [330, 12, 900, 52, 40],
   "line2": [330, 62, 620, 36, 28],
   "preview": [32, 372, 384, 240],
-  "both": {
+  "takes": {"comment": "the selected pad's videos, on VIDEOS, PLAY, LOOK and LAYER", "x": 32, "y": 118, "w": 506, "h": 54, "dy": 62, "glow": 6, "name": 52},
+  "pads": {
+    "cards": {"x": 562, "y": 118, "w": 164, "h": 116, "dx": 174, "dy": 126, "cols": 4, "rows": 4, "glow": 8},
+    "page": [428, 460, 110, 64, 27],
     "captions": [["Video", 32, 118, 110, 72]],
     "buttons": [
       {"id": "show0", "param": "Show Full", "text": "Full", "box": [148, 118, 124, 72]},
       {"id": "show1", "param": "Show Preview", "text": "Preview", "box": [281, 118, 124, 72]},
-      {"id": "show2", "param": "Show Off", "text": "Off", "box": [414, 118, 124, 72]}
-    ]
-  },
-  "pads": {
-    "cards": {"x": 562, "y": 118, "w": 164, "h": 116, "dx": 174, "dy": 126, "cols": 4, "rows": 4, "glow": 8},
-    "page": [428, 460, 110, 64, 27],
-    "captions": [],
-    "buttons": [
+      {"id": "show2", "param": "Show Off", "text": "Off", "box": [414, 118, 124, 72]},
       {"id": "copy", "param": "Copy", "text": "Copy settings", "box": [32, 202, 248, 72]},
       {"id": "paste", "param": "Paste", "text": "Paste settings", "box": [290, 202, 248, 72]},
       {"id": "clear", "param": "Clear Pad", "text": "Clear pad", "box": [32, 286, 162, 72]},
@@ -28,22 +24,20 @@
   "videos": {
     "rows": {"x": 562, "y": 118, "w": 602, "h": 54, "dy": 62, "count": 8, "glow": 6},
     "slider": [1180, 118, 68, 488],
-    "page": [960, 62, 288, 36, 27],
-    "hint": [32, 286, 506, 72],
+    "page": [960, 62, 288, 36, 27], "status": [330, 62, 240, 36, 28], "folder": [622, 62, 330, 36, 28], "folderIcon": [576, 64, 32, 32],
     "captions": [],
     "buttons": [
-      {"id": "take0", "param": "Goes In As", "of": 4, "at": 0, "text": "Video 1", "box": [428, 372, 110, 54]},
-      {"id": "take1", "param": "Goes In As", "of": 4, "at": 1, "text": "Video 2", "box": [428, 434, 110, 54]},
-      {"id": "take2", "param": "Goes In As", "of": 4, "at": 2, "text": "Video 3", "box": [428, 496, 110, 54]},
-      {"id": "take3", "param": "Goes In As", "of": 4, "at": 3, "text": "Video 4", "box": [428, 558, 110, 54]},
-      {"id": "change", "param": "Change Folder", "text": "Change folder", "box": [32, 202, 506, 72], "browsing": 0},
-      {"id": "cancel", "param": "Change Folder", "text": "Cancel", "box": [32, 202, 248, 72], "browsing": 1},
-      {"id": "use", "param": "Use Folder", "text": "Use this folder", "box": [290, 202, 248, 72], "browsing": 1}
+      {"id": "swap", "param": "Goes In As", "of": 4, "at": 0, "text": "Replace", "box": [428, 372, 110, 72], "browsing": 0},
+      {"id": "add", "param": "Goes In As", "of": 4, "at": 1, "text": "Add", "box": [428, 456, 110, 72], "browsing": 0},
+      {"id": "change", "param": "Change Folder", "text": "Change<br>folder", "box": [428, 540, 110, 72], "browsing": 0},
+      {"id": "use", "param": "Use Folder", "text": "Use this<br>folder", "box": [428, 372, 110, 72], "browsing": 1},
+      {"id": "cancel", "param": "Change Folder", "text": "Cancel", "box": [428, 456, 110, 72], "browsing": 1}
     ]
   },
   "sliders": {"caption": [562, 84], "less": [650, 56], "bar": [714, 372], "more": [1094, 56], "value": [1154, 94, 34], "h": 72},
   "play": {
-    "captions": [["Each<br>hit", 562, 538, 84, 72]],
+    "captions": [],
+    "words": [{"id": "each", "text": "Each<br>hit", "box": [562, 538, 84, 72], "videos": 2}],
     "sliders": [["Start", "Start", 1, 202], ["Stop", "Stop", 3, 286], ["Speed", "Speed", 5, 370]],
     "buttons": [
       {"id": "style0", "param": "Play Style", "of": 4, "at": 0, "text": "One shot", "box": [562, 118, 164, 72]},
@@ -51,9 +45,9 @@
       {"id": "style2", "param": "Play Style", "of": 4, "at": 2, "text": "Freeze", "box": [910, 118, 164, 72]},
       {"id": "style3", "param": "Play Style", "of": 4, "at": 3, "text": "While held", "box": [1084, 118, 164, 72]},
       {"id": "reverse", "param": "Reverse", "text": "Backwards", "box": [714, 454, 248, 72]},
-      {"id": "hits0", "param": "Each Hit", "of": 3, "at": 0, "text": "Cycle", "box": [650, 538, 193, 72]},
-      {"id": "hits1", "param": "Each Hit", "of": 3, "at": 1, "text": "Velocity", "box": [853, 538, 192, 72]},
-      {"id": "hits2", "param": "Each Hit", "of": 3, "at": 2, "text": "Random", "box": [1055, 538, 193, 72]}
+      {"id": "hits0", "param": "Each Hit", "of": 3, "at": 0, "text": "Cycle", "box": [650, 538, 193, 72], "videos": 2},
+      {"id": "hits1", "param": "Each Hit", "of": 3, "at": 1, "text": "Velocity", "box": [853, 538, 192, 72], "videos": 2},
+      {"id": "hits2", "param": "Each Hit", "of": 3, "at": 2, "text": "Random", "box": [1055, 538, 193, 72], "videos": 2}
     ]
   },
   "look": {
@@ -86,15 +80,10 @@
     ]
   },
   "pad": {
+    "comment": "on PLAY, LOOK and LAYER, for the video that's lit in the list",
     "buttons": [
-      {"id": "copy", "param": "Copy", "text": "Copy settings", "box": [32, 202, 248, 72]},
-      {"id": "paste", "param": "Paste", "text": "Paste settings", "box": [290, 202, 248, 72]},
-      {"id": "reset", "param": "Reset Pad", "text": "Reset video", "box": [32, 286, 248, 72]},
-      {"id": "remove", "param": "Remove Video", "text": "Remove video", "box": [290, 286, 248, 72]},
-      {"id": "take0", "param": "Video Number", "of": 4, "at": 0, "text": "Video 1", "box": [428, 372, 110, 54]},
-      {"id": "take1", "param": "Video Number", "of": 4, "at": 1, "text": "Video 2", "box": [428, 434, 110, 54]},
-      {"id": "take2", "param": "Video Number", "of": 4, "at": 2, "text": "Video 3", "box": [428, 496, 110, 54]},
-      {"id": "take3", "param": "Video Number", "of": 4, "at": 3, "text": "Video 4", "box": [428, 558, 110, 54]}
+      {"id": "reset", "param": "Reset Pad", "text": "Reset<br>video", "box": [428, 372, 110, 72]},
+      {"id": "remove", "param": "Remove Video", "text": "Remove<br>video", "box": [428, 456, 110, 72], "videos": 2}
     ]
   }
 }
