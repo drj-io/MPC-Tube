@@ -46,7 +46,7 @@ const char* const kSceneNames[kScenes] = { "Night Drive", "Mirror Ball", "Levels
 const char kDemo[] = TUBE_DEMO "neon-night.mp4";
 constexpr uint32_t kSceneMs = 2000;
 constexpr int kBanks = 8;            // 8 banks of 16 pads are all 128 notes. They start at pad A1's note and go round
-constexpr int kFirst = 48;           // C2: Pad Perform on Chromatic, octave 2, as in most projects. Set A1 changes it
+constexpr int kFirst = 36;           // C1: pad A1 of a drum program. Set A1 changes it
 constexpr int kSpare = -2;           // on the PADS page: built-in scene 0 waiting for a pad, -3 is scene 1, and so on. -1 is an empty place
 constexpr int kScrollTop = 10000;   // the slider's value with the list at its start: the MPC draws the highest value at the top
 
@@ -187,7 +187,7 @@ public:
         }
         const char magic[4] = { 'T', 'U', 'B', 'E' };
         out.insert(out.end(), magic, magic + 4);
-        put16(out, 1);
+        put16(out, 2);
         putText(out, folder);
         put16(out, n);
         out.insert(out.end(), pads.begin(), pads.end());
@@ -224,6 +224,17 @@ public:
         }
         if (at < size && d[at] <= TUBE_NOTES) p->selected = (int)d[at] - 1;
         if (at + 1 < size) p->first = d[at + 1] & 127;
+        if (version == 1 && at < size)   // 0.3.1 and 0.3.2 had A01 an octave above the drum pads: keep the page, bring the notes down
+        {
+            int low = 0;
+            while (low < TUBE_NOTES && !p->pads[low].path[0]) ++low;
+            p->first = kFirst;
+            if (low >= kFirst + 12)
+            {
+                std::rotate(p->pads, p->pads + 12, p->pads + TUBE_NOTES);
+                if (p->selected >= 12) p->selected -= 12;
+            }
+        }
         // The audio thread may still be copying the previous one. It never waits, so we do, for a block or two at most.
         for (int i = 0; i < 200 && taking_.load(std::memory_order_acquire); ++i) usleep(500);
         if (!staged_) staged_.reset(new Project());
@@ -298,7 +309,7 @@ private:
         i.name = "MPC Tube";
         i.vendor = "Slow Ops";
         i.uniqueId = MPC_FOURCC('S', 'M', 't', 'b');
-        i.version = 302;
+        i.version = 303;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -546,7 +557,7 @@ private:
         {
             if (wasPlaying_) say(kStopFirst);
             else if (settingA1()) sayFrames_ = 0;
-            else { say(kHitA1); sayFrames_ = rate_ * 8; }
+            else { say(kHitA1); sayFrames_ = rate_ * 30; }
         }
         const tube_pad none = {};
         if (tapped(kClear))
@@ -720,7 +731,18 @@ private:
     {
         if (settingA1() && !wasPlaying_)
         {
-            a01_.store(note, std::memory_order_relaxed);
+            // the page stays as it is, and the notes move: what's on A01 now plays from the pad you hit
+            const int by = (note - a01_.load(std::memory_order_relaxed) + TUBE_NOTES) % TUBE_NOTES;
+            if (by)
+            {
+                for (int n = 0; n < TUBE_NOTES; ++n) moved_[(n + by) % TUBE_NOTES] = pads_[n];
+                stage_.clear();
+                change(pads_, moved_, sizeof pads_);
+                a01_.store(note, std::memory_order_relaxed);
+                if (selected_ >= 0) selected_ = (selected_ + by) % TUBE_NOTES;
+                settled_ = true;
+                publishAll();
+            }
             bank(0);
             relist_ = true;
             saidNote_.store(note, std::memory_order_relaxed);
@@ -979,6 +1001,7 @@ private:
     bool settled_ = false;   // we have pads of our own: version 0.1's notes no longer count
     bool told_ = false, publish_ = false, relist_ = true, wasPlaying_ = false, statusSent_ = false;
     std::atomic<int> a01_{kFirst};   // the note pad A1 plays
+    tube_pad moved_[TUBE_NOTES];     // room for Set A1 to move the pads
     double beat_ = 0;   // where the song was, in quarter notes
     int rate_ = 44100, selected_ = -1, picked_ = -1, cardsAt_ = 0 /* the bank on the page */, used_ = 0;
     int said_ = 0, sayFrames_ = 0, saidCount_ = 0, saidShown_ = 0, sinceInfo_ = 0;

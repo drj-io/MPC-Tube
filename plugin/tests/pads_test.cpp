@@ -33,8 +33,7 @@ struct Mpc
     AEffect* e;
     double worst = 0, work = 0;   // the slowest block: by the clock, and the plugin's own work without waiting for a busy Mac
     static double cpu() { timespec t; clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t); return t.tv_sec * 1e6 + t.tv_nsec / 1e3; }
-    int first;   // the note for A01, set before the first block. -1 leaves it alone
-    explicit Mpc(void* lib, int a01 = 36) : first(a01)   // most tests have A01 on C1
+    explicit Mpc(void* lib)
     {
         auto main = (AEffect * (*)(audioMasterCallback)) dlsym(lib, "VSTPluginMain");
         e = main(host);
@@ -52,7 +51,6 @@ struct Mpc
     void allOff() { block(123, false, true); }   // what the MPC sends on STOP
     void block(int note = -1, bool off = false, bool controller = false)   // one 128-frame block, in real time
     {
-        if (first >= 0) { const int n = first; first = -1; block(); tap(SetA1); block(); block(n); }
         if (note >= 0)
         {
             VstMidiEvent m{}; m.type = kVstMidiType; m.byteSize = sizeof m;
@@ -113,15 +111,21 @@ static void scenes(void* lib, bool full)
 
         check(m.text(CardsPage) == "Bank A" && m.text(CardNote) == "A01 C1" && m.text(CardNote + 15) == "A16 D#2" && m.text(CardMore) == "Hit a pad" && m.text(CardName) == "Night Drive" && m.text(CardName + 1) == "Mirror Ball" && m.text(CardName + 2) == "Levels" && m.text(CardName + 3) == "Tunnel" && m.text(CardName + 4) == " ", "shows the four scenes before any pad is hit");
         {
-            Mpc other(lib, -1);   // lining up with the pads
+            Mpc other(lib);   // lining up with the pads
             other.run(60);
-            check(other.text(CardNote) == "A01 C2" && other.text(CardNote + 15) == "A16 D#3", "A01 is C2 to begin with");
+            check(other.text(CardNote) == "A01 C1" && other.text(CardNote + 15) == "A16 D#2", "A01 is C1 to begin with, like a drum program");
+            other.block(36); other.run(30); other.block(37); other.run(60);
             other.tap(SetA1); other.run(300); other.block(74); other.run(30);
-            check(other.text(CardsPage) == "Bank A" && other.text(CardNote) == "A01 D4" && other.text(CardName) == "Night Drive" && other.text(CardMore) == "Hit a pad" && !covered(), "Set A1 takes the next pad as A01, without playing it");
-            std::vector<uint8_t> s = save(other); Mpc again(lib, -1); load(again, s); again.run(60); check(again.text(CardNote) == "A01 D4", "and the project remembers");
+            check(other.text(CardsPage) == "Bank A" && other.text(CardNote) == "A01 D4" && other.text(CardName) == "Night Drive" && other.text(CardName + 1) == "Mirror Ball" && other.get(Card + 1) == 1 && !covered(), "Set A1 takes the next pad as A01. What's on the page stays there");
+            std::vector<uint8_t> s = save(other); Mpc again(lib); load(again, s); again.run(60); check(again.text(CardNote) == "A01 D4" && again.text(CardName) == "Night Drive", "and the project remembers");
             playing = true; other.run(20); other.tap(SetA1); other.run(20); other.block(50); other.run(30); playing = false;
             for (int i = 0; i < 8; ++i) { other.tap(CardsPrev); other.run(10); }
             check(other.text(CardNote) == "A01 D4", "but never takes it from a sequence");
+            Mpc third(lib);   // a project from 0.3.2
+            third.run(30); third.block(48); third.run(20); third.block(50); third.run(60);
+            s = save(third); const std::string t(s.begin(), s.end()); s[t.rfind("TUBE") + 4] = 1; s.back() = 48;
+            load(again, s); again.run(60);
+            check(again.text(CardsPage) == "Bank A" && cardName(again, "C1").rfind("Night Drive", 0) == 0 && cardName(again, "D1").rfind("Mirror Ball", 0) == 0 && again.get(Card + 2) == 1, "a project from version 0.3.2 comes down to the drum pads");
         }
         {
             Mpc other(lib);   // choosing which pad gets which
@@ -261,7 +265,7 @@ static void folders(void* lib)
         m.tap(Clear); m.run(60); check(card(m, "C#1") < 0 && card(m, "C1") >= 0, "Clear pad clears that one");
         m.tap(Card + 0); m.run(30);
         check(load(m, saved), "loads the project"); m.run(100);
-        { Mpc again(lib, -1); m.tap(Card + card(m, "D1")); m.run(30); std::vector<uint8_t> with = save(m); load(again, with); again.run(60);
+        { Mpc again(lib); m.tap(Card + card(m, "D1")); m.run(30); std::vector<uint8_t> with = save(m); load(again, with); again.run(60);
           int lit = 0; for (int i = 0; i < 16; ++i) lit += again.get(Card + i) == 1;
           check(lit == 1 && again.get(Card + card(again, "D1")) == 1, "a selected pad is still selected after loading");
           m.tap(CardsNext); m.run(30); with = save(m); load(again, with); again.run(60);
