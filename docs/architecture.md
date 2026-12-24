@@ -98,7 +98,16 @@ Memory for step 2: one picture is about 1.6 MB. Six for each of 16 pads is about
 | A keyed video over it | 32.2 ms | 11.5 ms |
 | Two keyed videos over the MPC's screen | 45.1 ms | 16.5 ms |
 
-Playing real clips of that size on 0.4.1 gave 171 hits: 67 frames dropped and 1,199 shown, fast cuts 25.7 ms on average and 64.4 ms at worst. 0.4.2 hasn't been measured while playing yet.
+Playing real clips of that size, keyed and layered (**Seen, Live III**, 2026-12-23). The two sessions weren't the same performance:
+
+| | 0.4.1 | 0.4.2 |
+|---|---|---|
+| Hits | 171 | 81 |
+| Frames dropped, and shown | 67, 1,199 | 1, 1,056 |
+| Fast cuts, average and worst | 25.7 and 64.4 ms | 14.1 and 33.4 ms |
+| Fast cuts within 36 ms | 102 of 132 | 74 of 74 |
+| Hits without the fast cut, average and worst | 41.7 and 90.5 ms | 23.1 and 44.9 ms |
+| Drawing two videos, average and worst | 18.6 and 30.0 ms | 7.5 and 12.2 ms |
 
 ## When things go wrong
 

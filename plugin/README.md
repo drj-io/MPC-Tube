@@ -2,7 +2,7 @@
 
 An instrument for the MPC. Put it on a plugin track, hit a pad, and a video covers the screen. It makes no sound.
 
-**Status, 2026-12-23:** version 0.1, with four built-in scenes, runs on an MPC XL. Version 0.2.0 adds your own videos and is installed on an MPC Live III. Version 0.2.1 adds the corner preview and the new page layout, and runs there too. Version 0.2.2 shows the built-in scenes before the first hit, and plays real screen recordings there. Version 0.3.0 adds settings for each pad. It runs on the Live III, except that STOP with nothing running didn't clear the video. Version 0.3.1 fixed that, and works there. Version 0.3.3 lines the pad page up with a drum program's pads, and runs there too. Version 0.4.0 adds layers, mute groups and a chroma key. It runs on the Live III. Version 0.4.2 draws enlarged, keyed and layered videos 2 to 3 times faster in a speed test on the Live III, and is loaded there now.
+**Status, 2026-12-23:** version 0.1, with four built-in scenes, runs on an MPC XL. Version 0.2.0 adds your own videos and is installed on an MPC Live III. Version 0.2.1 adds the corner preview and the new page layout, and runs there too. Version 0.2.2 shows the built-in scenes before the first hit, and plays real screen recordings there. Version 0.3.0 adds settings for each pad. It runs on the Live III, except that STOP with nothing running didn't clear the video. Version 0.3.1 fixed that, and works there. Version 0.3.3 lines the pad page up with a drum program's pads, and runs there too. Version 0.4.0 adds layers, mute groups and a chroma key. It runs on the Live III. Version 0.4.2 draws enlarged, keyed and layered videos 2 to 3 times faster on the Live III, where all 74 fast cuts in a test session were within 36 ms.
 
 ## Playing it
 
