@@ -85,9 +85,12 @@ def buttons(page):
            [button(page + '_' + b['id'], b['param'], b['box'], b.get('at', 1), b.get('of', 1), only(b)) for b in L[page]['buttons']]
 
 
-# The top line is the same on every page: what's going on
+# The top is the same on every page: what's going on, and which pad is selected. The page's picture has the small grid with
+# nothing lit. Each of the 16 places has a picture of the whole grid, so none is too small for the MPC to draw
 def top():
-    return [value('Status', L['status'][:4], L['status'][4], 'champagne')]
+    w = L['where']
+    return [value('Status', L['status'][:4], L['status'][4], 'champagne'), value('Video Name 1', w['name'][:4], w['name'][4], 'champagne', side='right')] + \
+        [picture('place%d' % n, (w['x'], w['y'], w['size'], w['size']), 'IndexedEnabling/%d/17/%s' % (n, P('Pad Place'))) for n in range(1, 17)]
 
 
 # PADS. A01 sits at the bottom left, like the pads themselves
@@ -127,10 +130,10 @@ videos += [picture('track', L['videos']['slider'], some), slider('Scroll', L['vi
            value('List Page', L['videos']['page'][:4], L['videos']['page'][4], 'orchid', side='right')] + buttons('videos')
 
 
-# PLAY, LOOK and LAYER: the settings of the pad that was hit last
+# PLAY, LOOK and LAYER: the settings of the selected pad
 def settings(page):
-    s, c = L['sliders'], L['card']   # the card says which pad, and which video is on it
-    parts = top() + [value(name, c[k][:4], c[k][4], tint) for name, k, tint in (('Video Name 1', 'place', 'champagne'), ('Video Name 2', 'name', 'champagne'),
+    s, c = L['sliders'], L['card']   # the card says which video is on it
+    parts = top() + [value(name, c[k][:4], c[k][4], tint) for name, k, tint in (('Video Name 2', 'name', 'champagne'),
                                                                               ('Video Name 3', 'more', 'champagne'), ('Video Name 4', 'info', 'orchid'))]
     step = L[page].get('step', 'Nudge')
     for param, _, nudge, y in L[page]['sliders']:
@@ -166,7 +169,7 @@ onoff = [{'key': P(n), 'value': ['Off', 'On']} for n in ['Video', 'Browsing', 'S
 kinds = [{'key': P('Row Kind %d' % (i + 1)), 'value': ['Empty', 'Dim', 'Folder', 'Video', 'Up']} for i in range(r['count'])]
 page = {'version': 1, 'componentDefinitions': {'version': 2, 'importFiles': [], 'localComponentDefinitions': [{'key': 'browser', 'value': browser}]},
         'replacementStrings': onoff + [{'key': P('Scene Ends'), 'value': ['MPC screen', 'Loop', 'Hold']}, {'key': P('Play Style'), 'value': ['One shot', 'Loop', 'Freeze', 'While held']},
-                                         {'key': pointer, 'value': ['None'] + [str(n) for n in range(1, 9)] + ['Upper', 'Lower']}, {'key': P('List Shows'), 'value': ['Videos', 'Drives', 'Folder']},
+                                         {'key': pointer, 'value': ['None'] + [str(n) for n in range(1, 9)] + ['Upper', 'Lower']}, {'key': P('Pad Place'), 'value': ['None'] + [str(n) for n in range(1, 17)]}, {'key': P('List Shows'), 'value': ['Videos', 'Drives', 'Folder']},
                                          {'key': P('Key'), 'value': ['Off', 'Green', 'Blue', 'Black', 'White']}, {'key': P('Behind'), 'value': ['Black', 'White', 'Pink', 'MPC']}] + kinds,
         'info': {'version': 1, 'type': 'CompleteDescription'}, 'tabs': [tab('PADS', 0, pads, 'pads.png'), tab('VIDEOS', 1, [page_of_videos], 'videos.png'),
                                                                          tab('PLAY', 2, play, 'play.png'), tab('LOOK', 3, look, 'look.png'), tab('LAYER', 4, layer, 'layer.png')]}

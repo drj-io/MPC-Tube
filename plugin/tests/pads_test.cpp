@@ -25,7 +25,7 @@ enum { Video = 1, After = 2, Note = 3, Forget = 11, Status = 12, Info = 13, Row 
        Browsing = 48, Change = 49, Up = 50, Use = 51, Prev = 52, Next = 53, Card = 54, CardNote = 70, CardName = 86, CardsPage = 102, CardsPrev = 103, CardsNext = 104, Clear = 105,
        Preview = 106, ShowFull = 107, ShowPreview = 108, ShowOff = 109, Scroll = 110, Scrolls = 111, CardMore = 112,
        TouchY = 129, Title = 130, Start = 131, Stop = 132, Speed = 133, Color = 134, Dark = 135, Zoom = 136, PosX = 137, PosY = 138, Style = 139, Reverse = 140,
-       FlipX = 141, FlipY = 142, Invert = 143, Fit = 144, Nudge = 145, Copy = 157, Paste = 158, Reset = 159, Center = 160, SetA1 = 161, Layer = 162, Group = 163, Amount = 164, Soft = 165, Key = 166, Behind = 167, Step = 168, PadPlace = 181, PadName = 182, PadMore = 183, PadInfo = 184, Turn = 185, Press = 186, Pointer = 187, ListAt = 188 };
+       FlipX = 141, FlipY = 142, Invert = 143, Fit = 144, Nudge = 145, Copy = 157, Paste = 158, Reset = 159, Center = 160, SetA1 = 161, Layer = 162, Group = 163, Amount = 164, Soft = 165, Key = 166, Behind = 167, Step = 168, PadPlace = 181, PadName = 182, PadMore = 183, PadInfo = 184, Turn = 185, Press = 186, Pointer = 187, ListAt = 188, Spot = 189, Undo = 190 };
 enum { Dim = 1, Folder = 2, Film = 3, UpRow = 4 };
 
 struct Mpc
@@ -82,6 +82,7 @@ template <typename F> static bool wait(Mpc& m, int ms, F ok) { for (int i = 0; i
 static std::vector<uint8_t> save(Mpc& m) { void* c = nullptr; const VstIntPtr n = m.call(effGetChunk, 0, &c); return std::vector<uint8_t>((uint8_t*)c, (uint8_t*)c + n); }
 static std::string ours(const std::vector<uint8_t>& s) { const std::string t(s.begin(), s.end()); const size_t at = t.rfind("TUBE"); return at == std::string::npos ? "" : t.substr(at); }   // without the parameters: some only count
 static bool load(Mpc& m, std::vector<uint8_t>& s) { return m.call(effSetChunk, (VstIntPtr)s.size(), s.data()) == 1; }
+static int spot(Mpc& m) { return (int)std::lround(m.get(Spot) * 16); }   // the lit place in the small grid, 0 for none
 static int row(Mpc& m, const std::string& name) { for (int i = 0; i < 8; ++i) if (m.text(RowName + i) == name) return i; return -1; }
 static bool tapRow(Mpc& m, const std::string& name) { if (!wait(m, 2000, [&] { return row(m, name) >= 0; })) { std::printf("      no row %s\n", name.c_str()); return false; } m.tap(Row + row(m, name)); m.run(60); return true; }
 static int cell(Mpc& m, const std::string& note)   // turns to the pad's bank, and says where it is
@@ -116,7 +117,7 @@ static void scenes(void* lib)
             check(other.text(CardNote) == "A01 C1" && other.text(CardNote + 15) == "A16 D#2", "A01 is C1 to begin with, like a drum program");
             other.block(36); other.run(30); other.block(37); other.run(60);
             other.tap(SetA1); other.run(300); other.block(74); other.run(30);
-            check(other.text(CardsPage) == "Bank A" && other.text(CardNote) == "A01 D4" && other.text(CardName) == "Night Drive" && other.text(CardName + 1) == "Mirror Ball" && other.get(Card + 1) == 1 && !covered(), "Set A1 takes the next pad as A01. What's on the page stays there");
+            check(other.text(CardsPage) == "Bank A" && other.text(CardNote) == "A01 D4" && other.text(CardName) == "Night Drive" && other.text(CardName + 1) == "Mirror Ball" && other.get(Card + 1) == 1 && spot(other) == 2 && other.text(PadPlace) == "A02 D#4" && !covered(), "Set A1 takes the next pad as A01. What's on the page stays there");
             std::vector<uint8_t> s = save(other); Mpc again(lib); load(again, s); again.run(60); check(again.text(CardNote) == "A01 D4" && again.text(CardName) == "Night Drive", "and the project remembers");
             playing = true; other.run(20); other.tap(SetA1); other.run(20); other.block(50); other.run(30); playing = false;
             for (int i = 0; i < 8; ++i) { other.tap(CardsPrev); other.run(10); }
@@ -141,8 +142,8 @@ static void scenes(void* lib)
             check(cardName(other, "C#1").rfind("Levels", 0) == 0, "or the one shown on the pad you hit");
             other.tap(Card); other.run(30); other.tap(Card + 7); other.run(60);
             check(cardName(other, "G1").rfind("Mirror Ball", 0) == 0 && other.get(Card + 7) == 1 && !covered(), "tapping an empty pad puts the chosen scene there");
-            other.tap(Card + 9); other.run(30); check(other.text(CardName + 9) == " " && other.get(Card + 9) == 1 && other.get(Card + 7) == 0 && other.text(PadPlace) == "A10 A1" && other.text(PadName) == "Nothing on it yet", "with nothing chosen, an empty pad is just selected");
-            other.tap(Card + 9); other.run(30); check(other.get(Card + 9) == 0 && other.text(PadPlace) == "Hit a pad", "and tapping it again lets go");
+            other.tap(Card + 9); other.run(30); check(other.text(CardName + 9) == " " && other.get(Card + 9) == 1 && other.get(Card + 7) == 0 && other.text(PadPlace) == "A10 A1" && spot(other) == 10 && other.text(PadName) == "Nothing on it yet", "with nothing chosen, an empty pad is just selected");
+            other.tap(Card + 9); other.run(30); check(other.get(Card + 9) == 0 && other.text(PadPlace) == "No pad" && spot(other) == 0, "and tapping it again lets go");
             cell(other, "C-2"); cell(other, "B0"); cell(other, "G8"); cell(other, "C1");
         }
         const int pads[4] = { 28, 33, 31, 40 };   // an odd scale, as on the XL
@@ -249,8 +250,8 @@ static void folders(void* lib)
 
         // tap a video, hit pads
         tapRow(m, "clip 1");
-        check(m.text(Status) == "Now hit the pads to put it on" && m.get(Row + row(m, "clip 1")) == 1, "a tapped video waits for pads");
-        m.block(36); m.run(40); check(m.text(Status) == "It's on A01. Hit more pads", "a pad takes it");
+        check(m.text(Status) == "Now hit a pad to put it on" && m.get(Row + row(m, "clip 1")) == 1, "a tapped video waits for pads");
+        m.block(36); m.run(40); check(m.text(Status) == "On A01. More? Hit empty pads", "a pad takes it");
         m.block(37); m.run(40); check(!covered(), "without covering the page");
         tapRow(m, "clip 2"); m.block(38); m.run(40);
         tapRow(m, "clip 2"); m.run(100);
@@ -326,7 +327,7 @@ static void looks(void* lib)
         wait(m, 3000, [&] { return m.kind(row(m, "clip 1")) == Film; });
         touch(m, row(m, "clip 1") + .4); m.run(400);
         for (int n = 36; n <= 47; ++n) { m.block(n); m.run(20); }
-        check(m.text(Status) == "It's on A12. Hit more pads", "one video on twelve pads");
+        check(m.text(Status) == "On A12. More? Hit empty pads", "one video on twelve pads");
         check(ready(m, "B1"), "ready");
         m.block(47); m.run(150); check(where() == whole, "a pad that already has the video plays it, even now");
         playing = true; m.run(30); tapRow(m, "clip 2"); m.block(47); m.run(60);
@@ -401,6 +402,24 @@ static void styles(void* lib)   // copy and paste, the play styles, and everythi
         m.tap(Paste); m.run(60); check(cardName(m, "F1") == "clip 1", "and Paste works there too");
         m.tap(Clear); m.run(60); check(card(m, "F1") < 0 && m.get(Card + 5) == 1, "a cleared pad stays selected");
         m.tap(Paste); m.run(60); check(cardName(m, "F1") == "clip 1", "so Clear and then Paste replaces its video");
+        // another video on one of several pads with their own start and stop. The others are only played, and keep everything
+        const std::string start = m.text(Start), stop = m.text(Stop);
+        const std::vector<uint8_t> three = save(m);
+        tapRow(m, "clip 2"); m.block(41); m.run(60);
+        check(cardName(m, "F1") == "clip 2" && m.text(Status) == "On A06 now. Undo is on PADS", "a tapped video replaces one pad's video");
+        m.block(40); m.run(60); m.block(46); m.run(60);
+        check(cardName(m, "E1") == "clip 1" && cardName(m, "A#1") == "clip 1" && m.get(Row + row(m, "clip 2")) == 0, "and the next pads just play, straight away");
+        pad(40); check(m.text(Start) == start && start != "0:00.00" && m.text(Stop) == stop, "with their start and stop untouched");
+        m.tap(Undo); m.run(60); check(cardName(m, "F1") == "clip 1" && m.text(PadPlace) == "A06 F1" && m.text(Status) == "A06 is back as it was", "Undo brings the old video back");
+        check(ready(m, "F1"), "ready"); m.run(400); check(m.text(Start) == start && m.text(Stop) == stop, "and its start and stop");
+        const auto pads = [&](const std::vector<uint8_t>& s) { const std::string o = ours(s); return o.substr(0, o.size() - 2); };   // without which pad is selected
+        check(pads(save(m)) == pads(three), "so every pad is as it was");
+        tapRow(m, "clip 2"); m.block(42); m.run(40); m.block(40); m.run(60); m.block(43); m.run(60);
+        check(cardName(m, "F#1") == "clip 2" && cardName(m, "E1") == "clip 1" && m.text(CardName + 7) == " ", "after an empty pad, a hit on a full one ends it too");
+        tapRow(m, "clip 2"); m.run(21000); check(m.get(Row + row(m, "clip 2")) == 0, "a video nobody puts on a pad lets go by itself");
+        m.tap(Undo); m.run(60); m.tap(Forget); m.run(30); m.tap(Forget); m.run(60); check(card(m, "E1") < 0 && card(m, "C1") < 0, "Clear all");
+        m.tap(Undo); m.run(60); check(pads(save(m)) == pads(three) && m.text(Status) == "Your pads are back", "and Undo brings them all back");
+        cell(m, "C1"); check(ready(m, "E1") && ready(m, "A#1") && ready(m, "B1") && ready(m, "C#1") && ready(m, "C1") && ready(m, "F1"), "ready");
         for (int c : { 5, 4 }) { if (m.get(Card + c) < .5f) { m.tap(Card + c); m.run(30); } m.tap(Clear); m.run(60); }
         pad(46); m.set(Start, 0); m.run(400);
         m.tap(Reset); m.run(30); check(m.get(FlipX) == 1 && m.text(Status) == "Tap again to reset it", "Reset asks first");
@@ -540,8 +559,8 @@ static void wheel(void* lib)   // the whole way from no folder to a video on a p
         // the videos
         wait(m, 3000, [&] { return m.kind(row(m, "clip 1")) == Film; });
         for (int i = 0; i < 12 && pointed(m) != "clip 1"; ++i) click(m, 1);
-        push(m); check(m.text(Status) == "Now hit the pads to put it on" && m.get(Row + row(m, "clip 1")) == 1, "a push picks a video");
-        m.block(36); m.run(40); check(m.text(Status) == "It's on A01. Hit more pads" && pointed(m) == "clip 1", "and pads take it");
+        push(m); check(m.text(Status) == "Now hit a pad to put it on" && m.get(Row + row(m, "clip 1")) == 1, "a push picks a video");
+        m.block(36); m.run(40); check(m.text(Status) == "On A01. More? Hit empty pads" && pointed(m) == "clip 1", "and pads take it");
         push(m); check(m.get(Row + row(m, "clip 1")) == 0, "another push lets it go");
         click(m, 20); check(m.text(Page) == "3 to 10 of 10" && pointer(m) == 8 && m.get(Scroll) < .01f, "turning past the last row scrolls the list, and the slider goes along");
         const std::string last = pointed(m); click(m, -8); check(m.text(Page) == "2 to 9 of 10" && pointer(m) == 1 && pointed(m) != last, "and back up");
@@ -560,11 +579,12 @@ static void wheel(void* lib)   // the whole way from no folder to a video on a p
 
         // the card on PLAY, LOOK and LAYER
         m.block(36); m.run(60);
-        check(m.text(PadPlace) == "A01 C1" && m.text(PadName) == "clip 1" && m.text(PadMore) == " ", "the card shows the selected pad");
+        check(m.text(PadPlace) == "A01 C1" && spot(m) == 1 && m.text(PadName) == "clip 1" && m.text(PadMore) == " ", "every page shows the selected pad and its place, and the card its video");
+        m.block(36 + 16 + 6); m.run(60); check(m.text(PadPlace) == "B07 A#2" && spot(m) == 7, "in any bank"); m.block(36); m.run(60);
         check(ready(m, "C1") && wait(m, 1000, [&] { return m.text(PadInfo) == "0:01"; }), "and how long its video is");
-        m.tap(Clear); m.run(60); check(m.text(PadPlace) != "Hit a pad" && m.text(PadName) == "Nothing on it yet" && m.text(PadInfo) == " ", "or that it's empty");
+        m.tap(Clear); m.run(60); check(m.text(PadPlace) == "A01 C1" && spot(m) == 1 && m.text(PadName) == "Nothing on it yet" && m.text(PadInfo) == " ", "or that it's empty");
         tapRow(m, "clip 1"); m.block(36); m.block(37); m.run(60); tapRow(m, "clip 1");
-        saved = save(m);
+        click(m, 1); check(pointer(m) > 0, "saved with the pointer showing"); saved = save(m);
         std::printf("      slowest audio block %.0f us, of which %.0f its own work\n", m.worst, m.work);
     }
     // a project from 0.5, with a second video on pad A1 after everything else
@@ -576,7 +596,7 @@ static void wheel(void* lib)   // the whole way from no folder to a video on a p
     const size_t n = five.size() - at; five[at - 4] = (uint8_t)n; five[at - 3] = (uint8_t)(n >> 8);
     Mpc m(lib);
     check(load(m, five), "a project from 0.5 opens"); m.run(100);
-    check(pointer(m) == 0 && m.text(PadPlace) == "A02 C#1" && cardName(m, "C1") == "clip 1" && cardName(m, "C#1") == "clip 1", "with the first video on each pad");
+    check(pointer(m) == 0, "with no pointer, as the MPC hasn't given us the wheel yet"); check(m.text(PadPlace) == "A02 C#1" && spot(m) == 2 && cardName(m, "C1") == "clip 1" && cardName(m, "C#1") == "clip 1", "with the first video on each pad");
     check(m.until("Ready. Hit a pad", 10000) && ready(m, "C1"), "ready"); m.block(36); m.run(150); check(covered(), "it plays");
     check(ours(save(m)).size() == ours(saved).size(), "saving it again leaves the second one out");
     for (size_t cut = 0; cut < five.size(); cut += 11) { std::vector<uint8_t> part(five.begin(), five.begin() + (long)cut); load(m, part); }

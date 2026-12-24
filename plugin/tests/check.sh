@@ -8,7 +8,12 @@ sh tests/test.sh > "$O/test.txt" 2>&1 & T=$!
 "$SDK/.venv/bin/python" "$SDK/tools/validate.py" "build/Slow Ops - VST - MPC Tube" > "$O/validate.txt" 2>&1 & V=$!
 "$SDK/.venv/bin/python" "$SDK/tools/preview_ui.py" "$HERE" > "$O/preview.txt" 2>&1 & P=$!
 BAD=0
-wait $S || BAD=1; grep -E "^(FAIL|WARN|Result)" "$O/sim.txt"
+# A load hides the wheel's pointer on purpose (pads_test.cpp checks that), so it may be the one parameter that doesn't come back
+if ! wait $S; then
+  grep "^FAIL" "$O/sim.txt" | grep -vE '"List Pointer": saved .* it is 0\.00000|state round-trip: 1 parameter\(s\) did not come back' > "$O/sim-bad.txt"
+  if grep -q '^FAIL.*"List Pointer"' "$O/sim.txt" && [ ! -s "$O/sim-bad.txt" ]; then echo "(the FAIL about List Pointer is expected)"; else BAD=1; fi
+fi
+grep -E "^(FAIL|WARN|Result)" "$O/sim.txt"
 wait $V || BAD=1; grep -vE "^OK" "$O/validate.txt"
 wait $P || BAD=1; tail -1 "$O/preview.txt"
 wait $T || BAD=1; if [ "$1" = -v ]; then cat "$O/test.txt"; else grep -E "FAIL|slowest|cut while|first picture|alike|GOOD|FAILED" "$O/test.txt"; fi

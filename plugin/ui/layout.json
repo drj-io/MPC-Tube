@@ -1,10 +1,11 @@
 {
   "comment": "Where everything sits on the five 1280 x 628 pages. art.mjs draws it, make_skin.py wires it to the plugin. box: x, y, width, height. list: only there while the list shows 0 the videos, 1 the drives, 2 what's in a folder",
-  "status": [330, 12, 900, 52, 40],
-  "line2": [330, 62, 620, 36, 28],
+  "status": [330, 12, 560, 52, 40],
+  "line2": [330, 62, 560, 36, 28],
+  "where": {"comment": "the selected pad, at the top right of every page: its name, and a small 4 x 4 grid with its place lit", "name": [900, 10, 244, 88, 44], "x": 1160, "y": 8, "cell": 19, "step": 23, "size": 88},
   "preview": [32, 372, 384, 240],
-  "card": {"comment": "the selected pad, on PLAY, LOOK and LAYER", "box": [32, 118, 384, 240],
-           "place": [54, 130, 344, 70, 58], "name": [54, 206, 344, 40, 34], "more": [54, 246, 344, 40, 34], "info": [54, 304, 344, 40, 32]},
+  "card": {"comment": "the selected pad's video, on PLAY, LOOK and LAYER", "box": [32, 118, 384, 240],
+           "name": [54, 136, 344, 44, 34], "more": [54, 180, 344, 44, 34], "info": [54, 300, 344, 44, 32]},
   "pads": {
     "cards": {"x": 562, "y": 118, "w": 164, "h": 116, "dx": 174, "dy": 126, "cols": 4, "rows": 4, "glow": 8},
     "page": [428, 460, 110, 64, 27],
@@ -17,8 +18,9 @@
       {"id": "paste", "param": "Paste", "text": "Paste", "box": [248, 202, 90, 72]},
       {"id": "reset", "param": "Reset Pad", "text": "Reset", "box": [348, 202, 90, 72]},
       {"id": "clear", "param": "Clear Pad", "text": "Clear", "box": [448, 202, 90, 72]},
-      {"id": "seta1", "param": "Set A1", "text": "Set A1", "box": [148, 286, 190, 72]},
-      {"id": "forget", "param": "Forget Pads", "text": "Clear all", "box": [348, 286, 190, 72]},
+      {"id": "seta1", "param": "Set A1", "text": "Set A1", "box": [148, 286, 124, 72]},
+      {"id": "forget", "param": "Forget Pads", "text": "Clear all", "box": [281, 286, 124, 72]},
+      {"id": "undo", "param": "Undo", "text": "Undo", "box": [414, 286, 124, 72]},
       {"id": "next", "param": "Pads Next", "text": "\u2039", "box": [428, 372, 110, 84]},
       {"id": "back", "param": "Pads Back", "text": "\u203a", "box": [428, 528, 110, 84]}
     ]
@@ -26,11 +28,11 @@
   "videos": {
     "rows": {"x": 448, "y": 118, "w": 716, "h": 54, "dy": 62, "count": 8, "glow": 6},
     "slider": [1180, 118, 68, 488],
-    "page": [960, 62, 288, 36, 27], "folder": [376, 62, 560, 36, 28], "folderIcon": [330, 64, 32, 32],
+    "page": [738, 62, 210, 36, 27], "folder": [376, 62, 356, 36, 28], "folderIcon": [330, 64, 32, 32],
     "ring": {"comment": "round the button the wheel points at: the upper or the lower one", "x": 32, "upper": 118, "lower": 202, "w": 384, "h": 72, "glow": 6},
     "captions": [],
     "words": [
-      {"id": "how", "text": "Tap a video,<br>then hit your pads.", "box": [32, 206, 384, 80], "list": 0},
+      {"id": "how", "text": "Tap a video,<br>then hit a pad.", "box": [32, 206, 384, 80], "list": 0},
       {"id": "pick", "text": "Pick the drive<br>your videos are on.", "box": [32, 206, 384, 80], "list": 1},
       {"id": "open", "text": "Open the folder with your videos.", "box": [32, 290, 384, 60], "list": 2}
     ],

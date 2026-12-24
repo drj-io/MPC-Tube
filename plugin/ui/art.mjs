@@ -29,6 +29,8 @@ await p.evaluate((L, pages) => {
   put('videos', '', [r.x, r.y, r.w, r.h], '<div class="point"></div>', 'point');   // the wheel's pointer: a row, or a ring round a button
   put('videos', '', [ring.x, ring.upper, ring.w, ring.h], '<div class="round"></div>', 'ring');
   for (const page of ['play', 'look', 'layer']) put(page, 'slot', L.card.box);
+  const w = L.where, cell = (n) => [w.x + (n % 4) * w.step, w.y + (3 - Math.floor(n / 4)) * w.step, w.cell, w.cell];   // A01 at the bottom left
+  for (let n = 0; n < 16; n++) { for (const page of pages) put(page, 'cell', cell(n)); put('pads', 'cell lit', cell(n), '', 'place' + (n + 1)); }
   const [px, py, pw, ph] = L.preview;
   for (const page of pages) {
     put(page, 'tv', [px - 4, py - 4, pw + 8, ph + 8], 'Preview shows here');
@@ -61,7 +63,7 @@ const shot = async (path, page, x, y, width, height, alone) => {
   await p.screenshot({ path, clip: { x, y: y + top, width, height }, omitBackground: true });
   if (alone) await p.evaluate(() => document.body.classList.remove('alone'));
 };
-await p.addStyleTag({ content: '.alone .page{background:none}.alone .slot,.alone .line,.alone .bar,.alone .note,.alone .page>.cap,.alone .tv,.alone .hair,.alone .logo{visibility:hidden}' });
+await p.addStyleTag({ content: '.alone .page{background:none}.alone .slot,.alone .cell:not(.lit),.alone .line,.alone .bar,.alone .note,.alone .page>.cap,.alone .tv,.alone .hair,.alone .logo{visibility:hidden}' });
 for (const page of pages) {
   await show('', false);
   await shot(`${skins}${page}.png`, page, 0, 0, 1280, 628);
@@ -79,6 +81,7 @@ for (const [id, x, y, k] of [['point', L.videos.rows.x, L.videos.rows.y, L.video
   await show(id, true);
   await shot(`${skins}${id}.png`, 'videos', x - k.glow, y - k.glow, k.w + 2 * k.glow, k.h + 2 * k.glow, true);
 }
+for (let n = 1; n <= 16; n++) { await show('place' + n, true); await shot(`${skins}place${n}.png`, 'pads', L.where.x, L.where.y, L.where.size, L.where.size, true); }
 for (const [id, at] of [['less', L.sliders.less], ['more', L.sliders.more]]) for (const on of [false, true]) {
   await show(id, on);
   await shot(`${skins}${id}_${on ? 'on' : 'off'}.png`, 'play', at[0], 202, at[1], L.sliders.h, true);

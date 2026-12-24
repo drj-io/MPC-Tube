@@ -49,6 +49,8 @@ Before each test: save the open project. These tests shouldn't restart the MPC a
 - One video on a pad. Versions 0.5.0 to 0.5.3 could hold four, picked by cycle, velocity or random. It worked on the Live III, but it was confusing to use, so 0.6.0 takes it out (2026-12-24)
 - The wheel and its push work the list on VIDEOS (0.6.0). Works on the Live III (2026-12-24)
 - Copy a pad, video and all, onto an empty one (0.6.1). Works on the Live III (2026-12-24)
+- The selected pad and its place in the bank, at the top right of every page (0.6.2). Works on the Live III (2026-12-24)
+- A tapped video replaces one pad's video at most, and Undo (0.6.3). Works on the Live III (2026-12-24)
 - A LOADING picture, with the percentage, when you hit a pad whose copy isn't ready (0.5.3). Works on the Live III in Preview and Full (2026-12-24)
 - ~~Picking by where you hit the pad (X/Y).~~ Dropped 2026-12-23: not worth the setup. The MPC doesn't pass it on by itself, see [architecture](architecture.md)
 - Sets saved with the project
