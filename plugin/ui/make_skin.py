@@ -89,7 +89,7 @@ def top(second):
     return [value('Status', L['status'][:4], L['status'][4], 'champagne'), value(second, L['line2'][:4], L['line2'][4], 'orchid')]
 
 
-# PADS. The lowest note sits at the bottom left, like the pads themselves
+# PADS. A01 sits at the bottom left, like the pads themselves
 c, g = L['pads']['cards'], L['pads']['cards']['glow']
 pads = top('Last Cut')
 for i in range(c['cols'] * c['rows']):

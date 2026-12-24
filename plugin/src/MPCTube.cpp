@@ -38,13 +38,15 @@ enum
     kStart, kStop, kSpeed, kColor, kDark, kZoom, kPosX, kPosY, kStyle, kReverse, kFlipX, kFlipY, kInvert, kFit,   // its settings
     kNudge0,                               // a step down and a step up for each of the first six
     kCopy = kNudge0 + 12, kPaste, kReset, kCenter,
+    kSetA1,                                // learns the note that pad A1 plays
     kCount
 };
 constexpr int kEdits = kFit - kStart + 1, kSliders = 6;
 const char* const kSceneNames[kScenes] = { "Night Drive", "Mirror Ball", "Levels", "Tunnel" };
 const char kDemo[] = TUBE_DEMO "neon-night.mp4";
 constexpr uint32_t kSceneMs = 2000;
-constexpr int kBanks = 8, kA01 = 36;   // the MPC's drum pads: A01 is note 36, and bank H ends with notes 0 to 35
+constexpr int kBanks = 8;            // 8 banks of 16 pads are all 128 notes. They start at pad A1's note and go round
+constexpr int kFirst = 48;           // C2: Pad Perform on Chromatic, octave 2, as in most projects. Set A1 changes it
 constexpr int kSpare = -2;           // on the PADS page: built-in scene 0 waiting for a pad, -3 is scene 1, and so on. -1 is an empty place
 constexpr int kScrollTop = 10000;   // the slider's value with the list at its start: the MPC draws the highest value at the top
 
@@ -109,6 +111,7 @@ public:
         hidden(button("paste", "Paste"));
         hidden(button("resetpad", "Reset Pad"));
         hidden(button("center", "Center"));
+        hidden(button("seta1", "Set A1"));
         for (tube_pad& p : pads_) p = {};
         for (uint32_t& i : infoSeen_) i = 0;
         for (auto& c : cards_) c.store(-1, std::memory_order_relaxed);
@@ -160,7 +163,7 @@ public:
     }
 
     // ----- the project ----------------------------------------------------------------------
-    // "TUBE", version, folder, then for each pad: note, size of `how`, `how`, path. Last, the selected pad's note plus 1. Sizes in front, so a later version can
+    // "TUBE", version, folder, then for each pad: note, size of `how`, `how`, path. Last, the selected pad's note plus 1, and pad A1's note. Sizes in front, so a later version can
     // add settings and an older one can still read the rest.
     void saveExtraState(std::vector<uint8_t>& out) override
     {
@@ -189,7 +192,8 @@ public:
         put16(out, n);
         out.insert(out.end(), pads.begin(), pads.end());
         const int chosen = waiting ? staged_->selected : selectedShown_.load(std::memory_order_relaxed);
-        if (chosen >= -1) out.push_back((uint8_t)(chosen + 1));
+        out.push_back((uint8_t)(chosen >= -1 ? chosen + 1 : 255));   // 255: we don't know
+        out.push_back((uint8_t)(waiting ? staged_->first : a01_.load(std::memory_order_relaxed)));
     }
 
     void loadExtraState(const uint8_t* d, size_t size) override
@@ -219,6 +223,7 @@ public:
             if (isDemo(pad) && pad.how.scene == 0) pad.how.scene = (uint8_t)(1 + (pad.how.in_ms / kSceneMs) % kScenes);   // before 0.3 the start said which scene it was
         }
         if (at < size && d[at] <= TUBE_NOTES) p->selected = (int)d[at] - 1;
+        if (at + 1 < size) p->first = d[at + 1] & 127;
         // The audio thread may still be copying the previous one. It never waits, so we do, for a block or two at most.
         for (int i = 0; i < 200 && taking_.load(std::memory_order_acquire); ++i) usleep(500);
         if (!staged_) staged_.reset(new Project());
@@ -285,7 +290,7 @@ public:
     }
 
 private:
-    struct Project { char folder[TUBE_PATH]; tube_pad pads[TUBE_NOTES]; int selected /* -1 none, -2 the project doesn't say */; Project() { std::memset(static_cast<void*>(this), 0, sizeof *this); selected = -2; } };
+    struct Project { char folder[TUBE_PATH]; tube_pad pads[TUBE_NOTES]; int selected /* -1 none, -2 the project doesn't say */, first /* pad A1's note */; Project() { std::memset(static_cast<void*>(this), 0, sizeof *this); selected = -2; first = kFirst; } };
 
     static mpc::PluginInfo makeInfo()
     {
@@ -293,7 +298,7 @@ private:
         i.name = "MPC Tube";
         i.vendor = "Slow Ops";
         i.uniqueId = MPC_FOURCC('S', 'M', 't', 'b');
-        i.version = 301;
+        i.version = 302;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -394,6 +399,8 @@ private:
                 takenSeq_.store(s, std::memory_order_release);
                 publish_ = relist_ = settled_ = true;
                 selected_ = staged_->selected;
+                want_ = -1; sayFrames_ = 0;   // whatever was tapped belonged to the other project
+                a01_.store(staged_->first, std::memory_order_relaxed);
             }
             else fresh_.store(true, std::memory_order_release);
             taking_.store(false, std::memory_order_release);
@@ -413,7 +420,7 @@ private:
         put(kForget, 0); put(kClear, 0); put(kChange, 0); put(kUp, 0); put(kUse, 0); put(kPrev, 0); put(kNext, 0); put(kCardsPrev, 0); put(kCardsNext, 0);
         for (int i = 0; i < TUBE_ROWS; ++i) put(kRow0 + i, picked_ == i);
         cardsAt_ = getInt(kCardsPage) % kBanks;   // the project remembers the bank
-        if (getInt(kCardsPage) < kBanks)          // it's from before there were banks (we save 8 to 15), or new: open where the pads are
+        if (getInt(kCardsPage) < 2 * kBanks)      // it's from version 0.3.1 or older (we save 16 to 23), or new: open where the pads are
             for (int p = TUBE_NOTES; p-- > 0;) if (has(noteAt(0, p))) cardsAt_ = p / kCards;
         int lit = -1;   // the pad or scene that was selected. The project remembers its place in the bank
         for (int i = 0; i < kCards; ++i) if (getBool(kCard0 + i)) lit = i;
@@ -426,7 +433,7 @@ private:
         for (int i = 0; i < kCards; ++i) put(kCard0 + i, lamp(i));
         modeShown_ = mode();
         put(kShow0, modeShown_ == TUBE_VIDEO_FULL); put(kShow0 + 1, modeShown_ == TUBE_VIDEO_PREVIEW); put(kShow0 + 2, modeShown_ == TUBE_VIDEO_OFF);
-        for (int i = kNudge0; i <= kCenter; ++i) put(i, 0);
+        for (int i = kNudge0; i <= kSetA1; ++i) put(i, 0);
         touchSeen_ = touches_.load(std::memory_order_relaxed); touching_ = false;
         for (int i = 0; i < kEdits; ++i) editSeen_[i] = get(kStart + i);
         showSelected();
@@ -534,6 +541,13 @@ private:
         if (tapped(kCardsPrev) && cardsAt_ > 0) bank(cardsAt_ - 1);
         if (tapped(kCardsNext) && cardsAt_ < kBanks - 1) bank(cardsAt_ + 1);
         bank(getInt(kCardsPage) % kBanks);
+        put(kCardsPage, 2 * kBanks + cardsAt_);
+        if (tapped(kSetA1))
+        {
+            if (wasPlaying_) say(kStopFirst);
+            else if (settingA1()) sayFrames_ = 0;
+            else { say(kHitA1); sayFrames_ = rate_ * 8; }
+        }
         const tube_pad none = {};
         if (tapped(kClear))
         {
@@ -701,8 +715,18 @@ private:
         if ((pickLeft_ -= frames) <= 0) { pickLeft_ = 0; stage_.tap(TUBE_UNPICK); }
     }
 
+    bool settingA1() const { return said_ == kHitA1 && sayFrames_ > 0; }
     void noteOn(int note)
     {
+        if (settingA1() && !wasPlaying_)
+        {
+            a01_.store(note, std::memory_order_relaxed);
+            bank(0);
+            relist_ = true;
+            saidNote_.store(note, std::memory_order_relaxed);
+            say(kA1Set);
+            return;
+        }
         // Putting a video on pads. A pad that already has it plays it, and while a sequence plays nothing gets replaced:
         // those notes may not come from your fingers.
         if (pick_[0] && std::strcmp(pads_[note].path, pick_) != 0 && !(wasPlaying_ && has(note)))
@@ -752,16 +776,16 @@ private:
         return spare;
     }
 
-    // ----- the PADS page: one bank of the MPC's drum pads, where they are on the MPC ---------
-    static int noteAt(int bank, int pad) { return (kA01 + bank * kCards + pad) % TUBE_NOTES; }
-    static int padOf(int note) { return (note - kA01 + TUBE_NOTES) % TUBE_NOTES; }   // 0 is A01, 127 is H16
-    static std::string place(int note)   // "A01 C1"
+    // ----- the PADS page: one bank of pads, where they are on the MPC ---------
+    int noteAt(int bank, int pad) const { return (a01_.load(std::memory_order_relaxed) + bank * kCards + pad) % TUBE_NOTES; }
+    int padOf(int note) const { return (note - a01_.load(std::memory_order_relaxed) + TUBE_NOTES) % TUBE_NOTES; }   // 0 is A01, 127 is H16
+    std::string place(int note) const   // "A01 C2"
     {
         char b[16];
         std::snprintf(b, sizeof b, "%c%02d ", 'A' + padOf(note) / kCards, padOf(note) % kCards + 1);
         return b + noteName(note);
     }
-    void bank(int b) { if (b != cardsAt_) { cardsAt_ = b; put(kCardsPage, kBanks + b); relist_ = true; } }
+    void bank(int b) { if (b != cardsAt_) { cardsAt_ = b; put(kCardsPage, 2 * kBanks + b); relist_ = true; } }
     void turnTo(int note) { bank(padOf(note) / kCards); }
     void putHere(int note)   // an empty pad was tapped on the page: it gets the chosen video or scene, without playing it
     {
@@ -803,7 +827,7 @@ private:
                 while (scene < kScenes && !(spare >> scene & 1u)) ++scene;
                 list[i] = has(n) ? n : scene < kScenes ? kSpare - scene++ : -1;
             }
-            put(kCardsPage, kBanks + cardsAt_);
+            put(kCardsPage, 2 * kBanks + cardsAt_);
             for (int i = 0; i < kCards; ++i)
             {
                 cards_[i].store(list[i], std::memory_order_relaxed);
@@ -875,7 +899,7 @@ private:
     }
 
     // ----- the status line. A code goes to formatValue, and nudging the parameter makes the MPC read the words again
-    enum { kArmed = 100, kOff, kPutOn, kNothing, kNotYet, kCleared, kPickOne, kNoPads, kScenesSoon, kSure, kSceneFor, kCopying, kCopied, kPasted, kCopyFirst, kPickFirst, kSureReset };
+    enum { kArmed = 100, kOff, kPutOn, kNothing, kNotYet, kCleared, kPickOne, kNoPads, kScenesSoon, kSure, kSceneFor, kCopying, kCopied, kPasted, kCopyFirst, kPickFirst, kSureReset, kHitA1, kA1Set, kStopFirst };
     void say(int what) { said_ = what; sayFrames_ = rate_ * 5 / 2; ++saidCount_; }
     void showStatus(int frames)
     {
@@ -921,6 +945,9 @@ private:
             case kPickFirst:               return "Hit a pad first";
             case kSureReset:               return "Tap again to reset this pad";
             case kSceneFor:                return "Now hit the pad for it";
+            case kHitA1:                   return "Now hit pad A1";
+            case kA1Set:                   return "Lined up. A1 is " + noteName(saidNote_.load(std::memory_order_relaxed));
+            case kStopFirst:               return "Stop the sequence first";
             case kSure:                    return "Tap again to clear them all";
             case kNoPads:                  return "Tap a video, then hit a pad";
             case kScenesSoon:              return "Preparing the built-in scenes";
@@ -951,6 +978,7 @@ private:
     // audio thread
     bool settled_ = false;   // we have pads of our own: version 0.1's notes no longer count
     bool told_ = false, publish_ = false, relist_ = true, wasPlaying_ = false, statusSent_ = false;
+    std::atomic<int> a01_{kFirst};   // the note pad A1 plays
     double beat_ = 0;   // where the song was, in quarter notes
     int rate_ = 44100, selected_ = -1, picked_ = -1, cardsAt_ = 0 /* the bank on the page */, used_ = 0;
     int said_ = 0, sayFrames_ = 0, saidCount_ = 0, saidShown_ = 0, sinceInfo_ = 0;

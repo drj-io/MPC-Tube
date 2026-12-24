@@ -18,8 +18,9 @@
     "buttons": [
       {"id": "copy", "param": "Copy", "text": "Copy settings", "box": [32, 202, 248, 72]},
       {"id": "paste", "param": "Paste", "text": "Paste settings", "box": [290, 202, 248, 72]},
-      {"id": "clear", "param": "Clear Pad", "text": "Clear pad", "box": [32, 286, 248, 72]},
-      {"id": "forget", "param": "Forget Pads", "text": "Clear all pads", "box": [290, 286, 248, 72]},
+      {"id": "clear", "param": "Clear Pad", "text": "Clear pad", "box": [32, 286, 162, 72]},
+      {"id": "forget", "param": "Forget Pads", "text": "Clear all", "box": [204, 286, 162, 72]},
+      {"id": "seta1", "param": "Set A1", "text": "Set A1", "box": [376, 286, 162, 72]},
       {"id": "next", "param": "Pads Next", "text": "\u2039", "box": [428, 372, 110, 84]},
       {"id": "back", "param": "Pads Back", "text": "\u203a", "box": [428, 528, 110, 84]}
     ]

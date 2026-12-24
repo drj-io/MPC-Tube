@@ -2653,7 +2653,7 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "32 286 248 72"
+        "bounds": "32 286 162 72"
        }
       },
       {
@@ -2682,7 +2682,36 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "290 286 248 72"
+        "bounds": "204 286 162 72"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "pads_seta1",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "pads_seta1_on.png",
+         "offImage": "pads_seta1_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 161",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "376 286 162 72"
        }
       },
       {

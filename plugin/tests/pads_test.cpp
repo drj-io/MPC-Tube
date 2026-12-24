@@ -25,14 +25,16 @@ enum { Video = 1, After = 2, Note = 3, Forget = 11, Status = 12, Info = 13, Row 
        Browsing = 48, Change = 49, Up = 50, Use = 51, Prev = 52, Next = 53, Card = 54, CardNote = 70, CardName = 86, CardsPage = 102, CardsPrev = 103, CardsNext = 104, Clear = 105,
        Preview = 106, ShowFull = 107, ShowPreview = 108, ShowOff = 109, Scroll = 110, Scrolls = 111, CardMore = 112,
        TouchY = 129, Title = 130, Start = 131, Stop = 132, Speed = 133, Color = 134, Dark = 135, Zoom = 136, PosX = 137, PosY = 138, Style = 139, Reverse = 140,
-       FlipX = 141, FlipY = 142, Invert = 143, Fit = 144, Nudge = 145, Copy = 157, Paste = 158, Reset = 159, Center = 160 };
+       FlipX = 141, FlipY = 142, Invert = 143, Fit = 144, Nudge = 145, Copy = 157, Paste = 158, Reset = 159, Center = 160, SetA1 = 161 };
 enum { Dim = 1, Folder = 2, Film = 3, UpRow = 4 };
 
 struct Mpc
 {
     AEffect* e;
-    double worst = 0;
-    explicit Mpc(void* lib)
+    double worst = 0, work = 0;   // the slowest block: by the clock, and the plugin's own work without waiting for a busy Mac
+    static double cpu() { timespec t; clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t); return t.tv_sec * 1e6 + t.tv_nsec / 1e3; }
+    int first;   // the note for A01, set before the first block. -1 leaves it alone
+    explicit Mpc(void* lib, int a01 = 36) : first(a01)   // most tests have A01 on C1
     {
         auto main = (AEffect * (*)(audioMasterCallback)) dlsym(lib, "VSTPluginMain");
         e = main(host);
@@ -50,6 +52,7 @@ struct Mpc
     void allOff() { block(123, false, true); }   // what the MPC sends on STOP
     void block(int note = -1, bool off = false, bool controller = false)   // one 128-frame block, in real time
     {
+        if (first >= 0) { const int n = first; first = -1; block(); tap(SetA1); block(); block(n); }
         if (note >= 0)
         {
             VstMidiEvent m{}; m.type = kVstMidiType; m.byteSize = sizeof m;
@@ -59,7 +62,9 @@ struct Mpc
         }
         float l[128], r[128]; float* out[2] = { l, r };
         auto t = std::chrono::steady_clock::now();
+        const double c = cpu();
         e->processReplacing(e, nullptr, out, 128);
+        work = std::max(work, cpu() - c);
         worst = std::max(worst, std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t).count());
         for (float s : l) if (s != 0) { check(false, "stays silent"); break; }
         std::this_thread::sleep_for(std::chrono::microseconds(2900));
@@ -108,6 +113,17 @@ static void scenes(void* lib, bool full)
 
         check(m.text(CardsPage) == "Bank A" && m.text(CardNote) == "A01 C1" && m.text(CardNote + 15) == "A16 D#2" && m.text(CardMore) == "Hit a pad" && m.text(CardName) == "Night Drive" && m.text(CardName + 1) == "Mirror Ball" && m.text(CardName + 2) == "Levels" && m.text(CardName + 3) == "Tunnel" && m.text(CardName + 4) == " ", "shows the four scenes before any pad is hit");
         {
+            Mpc other(lib, -1);   // lining up with the pads
+            other.run(60);
+            check(other.text(CardNote) == "A01 C2" && other.text(CardNote + 15) == "A16 D#3", "A01 is C2 to begin with");
+            other.tap(SetA1); other.run(300); other.block(74); other.run(30);
+            check(other.text(CardsPage) == "Bank A" && other.text(CardNote) == "A01 D4" && other.text(CardName) == "Night Drive" && other.text(CardMore) == "Hit a pad" && !covered(), "Set A1 takes the next pad as A01, without playing it");
+            std::vector<uint8_t> s = save(other); Mpc again(lib, -1); load(again, s); again.run(60); check(again.text(CardNote) == "A01 D4", "and the project remembers");
+            playing = true; other.run(20); other.tap(SetA1); other.run(20); other.block(50); other.run(30); playing = false;
+            for (int i = 0; i < 8; ++i) { other.tap(CardsPrev); other.run(10); }
+            check(other.text(CardNote) == "A01 D4", "but never takes it from a sequence");
+        }
+        {
             Mpc other(lib);   // choosing which pad gets which
             other.run(60);
             other.tap(Card + 3); other.run(30);
@@ -141,7 +157,7 @@ static void scenes(void* lib, bool full)
         m.set(Video, 1); m.run(30);
         m.close();
         check(two.until("Ready. Hit a pad", 8000), "and takes over when the first is removed");
-        std::printf("      slowest audio block %.0f us\n", m.worst);
+        std::printf("      slowest audio block %.0f us, of which %.0f its own work\n", m.worst, m.work);
         check(load(two, saved), "loads a saved project");
         two.run(200);
         check(cardName(two, "A0") == "Mirror Ball" && ready(two, "E1"), "with its pads");
@@ -245,7 +261,7 @@ static void folders(void* lib)
         m.tap(Clear); m.run(60); check(card(m, "C#1") < 0 && card(m, "C1") >= 0, "Clear pad clears that one");
         m.tap(Card + 0); m.run(30);
         check(load(m, saved), "loads the project"); m.run(100);
-        { Mpc again(lib); m.tap(Card + card(m, "D1")); m.run(30); std::vector<uint8_t> with = save(m); load(again, with); again.run(60);
+        { Mpc again(lib, -1); m.tap(Card + card(m, "D1")); m.run(30); std::vector<uint8_t> with = save(m); load(again, with); again.run(60);
           int lit = 0; for (int i = 0; i < 16; ++i) lit += again.get(Card + i) == 1;
           check(lit == 1 && again.get(Card + card(again, "D1")) == 1, "a selected pad is still selected after loading");
           m.tap(CardsNext); m.run(30); with = save(m); load(again, with); again.run(60);
@@ -253,7 +269,7 @@ static void folders(void* lib)
           cell(m, "C1"); }
         check(cardName(m, "C#1") == "clip 1" && m.text(Where) == "Videos", "with pads and folder");
         check(m.text(Status).rfind("Ready", 0) == 0 || m.text(Status) == "Pad cleared", "and no button counts as tapped");
-        std::printf("      slowest audio block %.0f us\n", m.worst);
+        std::printf("      slowest audio block %.0f us, of which %.0f its own work\n", m.worst, m.work);
     }
     {
         // the card is gone, and one file moved to a folder in use
@@ -357,7 +373,7 @@ static void looks(void* lib)
         m.tap(ShowOff); m.run(30); pad(36); m.set(FlipY, 1); m.run(100); check(!covered(), "with Video off, nothing shows"); m.set(FlipY, 0); m.run(400);
         m.tap(ShowFull); m.run(30);
         pad(43); saved = save(m);
-        std::printf("      slowest audio block %.0f us\n", m.worst);
+        std::printf("      slowest audio block %.0f us, of which %.0f its own work\n", m.worst, m.work);
     }
     Mpc m(lib);
     check(load(m, saved), "loads the project");

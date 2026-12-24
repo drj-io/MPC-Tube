@@ -40,11 +40,11 @@ Before each test: save the open project. These tests shouldn't restart the MPC a
 ## 3. The full map
 
 - ~~A test on the Live III: see-through video, a small window, two videos mixed.~~ Done 2026-12-23, no dropped frames. See [keyed-glass](../spikes/keyed-glass/README.md)
-- Browse to a folder, put its videos on pads: built and tested 2026-12-23, next is trying it on an MPC. The plugin makes its own copies, so there's no Mac converter
-- Settings for each pad: start and stop, play style, speed, flips, color, zoom. Built and tested 2026-12-23, next is trying it on an MPC
-- Drag the video list to scroll. Built, same
-- The PADS page follows the MPC's drum pads: A01 is note 36, in banks A to H. Built, same
-- STOP with nothing running stops every video. Didn't work in 0.3.0. 0.3.1 looks for other signs of STOP, next is trying it on an MPC
+- Browse to a folder, put its videos on pads. Works on the Live III (2026-12-23). The plugin makes its own copies, so there's no Mac converter
+- Settings for each pad: start and stop, play style, speed, flips, color, zoom. Works on the Live III (2026-12-23)
+- Drag the video list to scroll. Works on the Live III
+- The PADS page follows the MPC's pads, in banks A to H. **Set A1** lines it up. Built, next is trying it on an MPC
+- STOP with nothing running stops every video. Works on the Live III (2026-12-23)
 - Two videos at once, layers and chroma key
 - **Mute groups**, as on the MPC's drum pads: a pad cuts off the others in its group, so they never overlap
 - Velocity

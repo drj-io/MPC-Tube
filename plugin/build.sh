@@ -15,7 +15,7 @@ ZIG="$ZIG" ../player/build.sh >/dev/null
 mkdir -p Content
 cp ../player/.build/mpctube-stage Content/mpctube-stage
 cp "$CLIP" Content/neon-night.mp4
-"$PY" "$SDK/tools/build.py" . --target native >/dev/null
+LOG=$("$PY" "$SDK/tools/build.py" . --target native 2>&1) || { echo "$LOG"; exit 1; }
 [ "$1" = --art ] && node ui/art.mjs
 "$PY" ui/make_skin.py "$SDK"
 "$PY" "$SDK/tools/build.py" .

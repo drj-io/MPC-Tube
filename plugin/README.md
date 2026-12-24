@@ -2,7 +2,7 @@
 
 An instrument for the MPC. Put it on a plugin track, hit a pad, and a video covers the screen. It makes no sound.
 
-**Status, 2026-12-23:** version 0.1, with four built-in scenes, runs on an MPC XL. Version 0.2.0 adds your own videos and is installed on an MPC Live III. Version 0.2.1 adds the corner preview and the new page layout, and runs there too. Version 0.2.2 shows the built-in scenes before the first hit, and plays real screen recordings there. Version 0.3.0 adds settings for each pad. It runs on the Live III, except that STOP with nothing running didn't clear the video. Version 0.3.1 has a fix that passes its tests on a Mac and hasn't been on an MPC yet.
+**Status, 2026-12-23:** version 0.1, with four built-in scenes, runs on an MPC XL. Version 0.2.0 adds your own videos and is installed on an MPC Live III. Version 0.2.1 adds the corner preview and the new page layout, and runs there too. Version 0.2.2 shows the built-in scenes before the first hit, and plays real screen recordings there. Version 0.3.0 adds settings for each pad. It runs on the Live III, except that STOP with nothing running didn't clear the video. Version 0.3.1 fixed that, and works there. Version 0.3.2 lines the pad page up with the MPC's pads. It passes its tests on a Mac, and hasn't been on an MPC yet.
 
 ## Playing it
 
@@ -19,12 +19,12 @@ Scroll a long list by dragging it, or with the slider.
 It plays MP4, MOV and M4V files with H.264, HEVC, ProRes or MPEG-4 video. Subfolders aren't searched.
 
 - **The first time a video goes on a pad**, MPC Tube makes its own copy, and the PADS page shows the progress. On the Live III, screen recordings of about 70 seconds took about 30 seconds each (**Seen**, 2026-12-23). A 30-second clip in 4K HEVC should take about two and a half minutes. Copying pauses while a video plays.
-- **PADS** shows the MPC's drum pads, one bank at a time. A01 (note 36, C1) is at the bottom left. The arrows go through banks A to H, and hitting a pad turns to its bank. Hit or tap a pad to select it, then **Clear pad** empties it. **Clear all pads** needs a second tap.
+- **PADS** shows the MPC's drum pads, one bank at a time. A01 is at the bottom left and starts at C2, as the MPC's pads do on Chromatic at octave 2. The arrows go through banks A to H, and hitting a pad turns to its bank. Hit or tap a pad to select it, then **Clear pad** empties it. **Clear all** needs a second tap.
 - You can also tap an empty pad on the screen to put the chosen video on it.
 - While a sequence runs, its notes don't change which pad is selected. Tap the page to select one.
-- **If the wrong pad lights up:** on a plugin track, the MPC's pads can be set to play a scale, starting on another note. The page goes by the note it gets. For a match, set the pads to chromatic, starting at C1.
+- **If the wrong pad lights up:** tap **Set A1**, then hit pad A1 on the MPC. The page lines up with your pads, and the project remembers it. Do it again if you change octave in Pad Perform. This needs Pad Perform on Chromatic, because other modes skip notes.
 - **Video** has three settings. **Full** covers the screen. **Preview** plays in the bottom left corner, so you can keep using the MPC. **Off** shows nothing. None of them change your pads.
-- **Get the MPC's screen back:** press STOP. If the sequence isn't running, press PLAY, then STOP. Version 0.3.1 tries to make STOP alone enough, which still needs checking on an MPC.
+- **Get the MPC's screen back:** press STOP, whether the sequence is running or not.
 - While a sequence is running, tapping a video and hitting pads fills empty pads, but never replaces a video.
 
 **Each pad's settings.** Hit a pad, then open PLAY or LOOK. Changes show in the bottom left corner for a moment, or straight away if the video is playing. The first Q-Links on each page follow its sliders.
