@@ -514,7 +514,7 @@ static void takes(void* lib)   // several videos on one pad, and which one a hit
     }
     Mpc m(lib);
     check(load(m, saved), "saved and loaded"); m.run(100);
-    check(m.text(Title) == "A01 1/4  clip 1" && std::lround(m.get(Hits) * 2) == 2, "the project remembers the mode");
+    check(m.text(Title) == "A01 1/4  clip 1" && std::lround(m.get(Hits) * 2) == 2, "the project remembers the mode"); check(std::lround(m.get(PutAs) * 3) == 3, "and where the next video goes");
     m.set(Take, 1 / 3.f); m.run(60); check(m.text(Title) == "A01 2/4  clip 2" && m.text(Zoom) == "400%", "and every video's settings");
     m.until("Ready. Hit a pad", 10000); check(wait(m, 5000, [&] { return m.text(CardMore) == "4 videos"; }), "four again"); m.set(Hits, 0); m.run(1500);
     const std::string round = four(m); check(round == "12341234", ("and they all play: " + round).c_str());

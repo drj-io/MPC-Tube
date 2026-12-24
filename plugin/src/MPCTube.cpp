@@ -362,7 +362,7 @@ private:
         i.name = "MPC Tube";
         i.vendor = "Slow Ops";
         i.uniqueId = MPC_FOURCC('S', 'M', 't', 'b');
-        i.version = 500;
+        i.version = 501;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -509,7 +509,7 @@ private:
                 takenSeq_.store(s, std::memory_order_release);
                 publish_ = relist_ = settled_ = true;
                 selected_ = staged_->selected;
-                rewind(); putAs_ = 0;
+                rewind();
                 want_ = -1; sayFrames_ = 0;   // whatever was tapped belonged to the other project
                 a01_.store(staged_->first, std::memory_order_relaxed);
             }
@@ -546,7 +546,7 @@ private:
         put(kShow0, modeShown_ == TUBE_VIDEO_FULL); put(kShow0 + 1, modeShown_ == TUBE_VIDEO_PREVIEW); put(kShow0 + 2, modeShown_ == TUBE_VIDEO_OFF);
         for (int i = kNudge0; i <= kSetA1; ++i) put(i, 0);
         for (int i = kStep0; i <= kStepEnd; ++i) put(i, 0);
-        put(kRemove, 0); put(kPutAs, putAs_);
+        put(kRemove, 0); putAs_ = getInt(kPutAs);
         touchSeen_ = touches_.load(std::memory_order_relaxed); touching_ = false;
         for (int i = 0; i < kEdits; ++i) editSeen_[i] = get(editAt(i));
         showSelected();
