@@ -13,11 +13,12 @@
 static int bad = 0;
 static void check(bool ok, const char* what) { std::printf("%s  %s\n", ok ? "ok  " : "FAIL", what); if (!ok) ++bad; }
 static bool playing = false;
+static double beat = 0;
 static VstTimeInfo info;
 static VstIntPtr host(AEffect*, VstInt32 op, VstInt32, VstIntPtr, void*, float)
 {
     if (op == audioMasterVersion) return 2400;
-    if (op == audioMasterGetTime) { std::memset(&info, 0, sizeof info); info.sampleRate = 44100; info.flags = playing ? kVstTransportPlaying : 0; return (VstIntPtr)&info; }
+    if (op == audioMasterGetTime) { std::memset(&info, 0, sizeof info); info.sampleRate = 44100; info.ppqPos = beat; info.flags = (playing ? kVstTransportPlaying : 0) | kVstPpqPosValid; return (VstIntPtr)&info; }
     return 0;
 }
 enum { Video = 1, After = 2, Note = 3, Forget = 11, Status = 12, Info = 13, Row = 14, RowName = 22, RowLength = 30, RowKind = 38, Where = 46, Page = 47,
@@ -340,6 +341,9 @@ static void looks(void* lib)
         m.set(Style, 1 / 3.f); m.run(60); m.block(46); m.run(1400); check(where() == whole, "Loop goes round");
         playing = true; m.run(20); m.allOff(); m.run(100); check(covered(), "while a sequence runs, only STOP stops it");
         playing = false; m.run(150); m.block(46); m.run(150); m.allOff(); m.run(100); check(!covered(), "STOP with nothing running stops every video");
+        m.block(46); m.run(150); check(covered(), "(playing again)"); m.call(effMainsChanged, 0); m.call(effMainsChanged, 1); m.run(100); check(!covered(), "also when the MPC only restarts its plugins, as a Live II does");
+        beat = 7; m.run(30); m.block(46); m.run(150); check(covered(), "(playing again)"); beat = 0; m.run(100); check(!covered(), "or when the song goes back to the start");
+        playing = true; m.run(20); m.block(46); m.run(100); beat = 3; m.run(20); beat = 0; m.run(100); check(covered(), "a sequence going round doesn't"); playing = false; m.run(100);
         m.block(46); m.run(100);
         m.set(Invert, 1); m.run(100); check(where() == whole, "settings change while it plays, without shrinking it");
         m.set(Speed, 1); m.run(100); check(m.text(Speed) == "400%" && where() == whole, "speed too");

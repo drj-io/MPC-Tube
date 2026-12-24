@@ -44,7 +44,7 @@ Before each test: save the open project. These tests shouldn't restart the MPC a
 - Settings for each pad: start and stop, play style, speed, flips, color, zoom. Built and tested 2026-12-23, next is trying it on an MPC
 - Drag the video list to scroll. Built, same
 - The PADS page follows the MPC's drum pads: A01 is note 36, in banks A to H. Built, same
-- STOP with nothing running stops every video. Built, same: we still need to see that the MPC tells us
+- STOP with nothing running stops every video. Didn't work in 0.3.0. 0.3.1 looks for other signs of STOP, next is trying it on an MPC
 - Two videos at once, layers and chroma key
 - **Mute groups**, as on the MPC's drum pads: a pad cuts off the others in its group, so they never overlap
 - Velocity

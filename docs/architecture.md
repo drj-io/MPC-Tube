@@ -73,6 +73,8 @@ Lessons already paid for:
 - On the MPC Sample, refreshing the full screen 16 times a second made pad hits up to 80 ms late. Sending only what changed fixed it (**Noted**). So we measure pad timing at every step.
 - The MPC draws its screen turned 90° clockwise on the XL (**Seen**). Clips can be turned the same way when they're converted. The Live III's panel is mounted the other way round, so it needs three quarter turns (**Seen**, 2026-12-23). Both are read from the device: see [keyed-glass](../spikes/keyed-glass/README.md).
 - In the user's saved MPC drum programs, pad A01 is note 36 (C1) and the rest follow in order. Bank H ends with notes 0 to 35 (**Seen**, 7 saved programs, 2026-12-23). A plugin track's pads can be set to a scale, and then send other notes (**Noted**, MPC Key 37).
+- Pressing STOP with nothing running doesn't send a plugin all-notes-off (**Seen, Live III**, 2026-12-23). A Live II with MPC OS 3.9.1 restarted its plugins on every STOP (**Noted**). Whether the Live III does too is a **Bet**.
+- Another program can't listen to the front panel's buttons while the MPC app has them open (**Noted**).
 - Our screen updates and the MPC's go through the same screen output. When both are busy, ours sometimes take two refreshes instead of one. The MPC app kept redrawing normally through a 45-second test (**Seen, XL only**). Longer runs are untested.
 
 ## Making it hit on time

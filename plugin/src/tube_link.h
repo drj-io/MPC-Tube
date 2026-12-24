@@ -20,7 +20,8 @@
 
 enum { TUBE_HIT = 1,           /* play this pad from the top */
        TUBE_HIT_OR_STOP = 2,   /* the same, unless it's already looping or holding: then give the screen back */
-       TUBE_CLEAR = 3,         /* give the screen back. n 1: STOP was pressed with nothing running */
+       TUBE_CLEAR = 3,         /* give the screen back. n: how we know STOP was pressed with nothing running.
+                                   1 all notes off, 2 the MPC restarted us, 3 back to the start */
        TUBE_OFF = 4,           /* the pad was let go */
        TUBE_BROWSE = 5, TUBE_UP = 6, TUBE_USE = 7, /* Change folder (again: cancel), up one folder, use this folder */
        TUBE_ROW = 8,           /* a tap on a row of the list */

@@ -130,16 +130,26 @@ public:
 
         // STOP always gives the MPC's screen back.
         if (wasPlaying_ && !ctx.transport.playing) stage_.clear();
+        // With nothing running there's no such change to see. But a Live II was seen restarting its plugins on every STOP,
+        // and a second STOP sends the song back to the start.
+        const bool fresh = fresh_.exchange(false, std::memory_order_acq_rel);
+        const double beat = ctx.transport.ppqValid ? ctx.transport.ppqPos : 0;
+        if (!wasPlaying_ && !ctx.transport.playing)
+        {
+            if (fresh) stage_.clear(2);
+            else if (beat <= 0 && beat_ > 0) stage_.clear(3);
+        }
+        beat_ = beat;
         wasPlaying_ = ctx.transport.playing;
 
-        if (fresh_.exchange(false, std::memory_order_acq_rel)) settleIn();
+        if (fresh) settleIn();
         if (publish_) publishAll();
         followStage();
         readButtons();
         for (int i = 0; i < ctx.numMidiEvents; ++i)
         {
             if (ctx.midi[i].isNoteOn()) noteOn(ctx.midi[i].note());
-            else if (ctx.midi[i].isAllNotesOff()) { if (!ctx.transport.playing) stage_.clear(1); }   // STOP once more: the MPC's own "silence everything"
+            else if (ctx.midi[i].isAllNotesOff()) { if (!ctx.transport.playing) stage_.clear(1); }
             else if (ctx.midi[i].isNoteOff()) { if (has(ctx.midi[i].note())) stage_.off(ctx.midi[i].note()); }
         }
         readTouch(ctx.numFrames);
@@ -283,7 +293,7 @@ private:
         i.name = "MPC Tube";
         i.vendor = "Slow Ops";
         i.uniqueId = MPC_FOURCC('S', 'M', 't', 'b');
-        i.version = 300;
+        i.version = 301;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -941,6 +951,7 @@ private:
     // audio thread
     bool settled_ = false;   // we have pads of our own: version 0.1's notes no longer count
     bool told_ = false, publish_ = false, relist_ = true, wasPlaying_ = false, statusSent_ = false;
+    double beat_ = 0;   // where the song was, in quarter notes
     int rate_ = 44100, selected_ = -1, picked_ = -1, cardsAt_ = 0 /* the bank on the page */, used_ = 0;
     int said_ = 0, sayFrames_ = 0, saidCount_ = 0, saidShown_ = 0, sinceInfo_ = 0;
     // the PLAY and LOOK pages

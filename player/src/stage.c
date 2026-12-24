@@ -249,7 +249,7 @@ int main(int argc, char **argv) {
                 continue;
             }
             peek = NONE; let_go = 0;
-            if (e.kind == TUBE_CLEAR && e.n == 1 && ++stops <= 40) fprintf(stderr, "STOP with nothing running%s\n", v.cue.reel ? ": video off the screen" : "");
+            if (e.kind == TUBE_CLEAR && e.n && ++stops <= 60) fprintf(stderr, "STOP with nothing running (%s)%s\n", e.n == 1 ? "all notes off" : e.n == 2 ? "restarted" : "back to the start", v.cue.reel ? ": video off the screen" : "");
             if (hit != NONE) overtaken++;
             hit = NONE;
             if (e.kind == TUBE_CLEAR || (e.kind == TUBE_HIT_OR_STOP && v.cue.reel && !v.still && v.style != TUBE_AFTER_MPC && v.cue.style != TUBE_STYLE_HELD && (int)e.n == v.note)) { voice_stop(&v); waiting = NONE; }

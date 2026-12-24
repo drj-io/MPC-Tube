@@ -2,7 +2,7 @@
 
 An instrument for the MPC. Put it on a plugin track, hit a pad, and a video covers the screen. It makes no sound.
 
-**Status, 2026-12-23:** version 0.1, with four built-in scenes, runs on an MPC XL. Version 0.2.0 adds your own videos and is installed on an MPC Live III. Version 0.2.1 adds the corner preview and the new page layout, and runs there too. Version 0.2.2 shows the built-in scenes before the first hit, and plays real screen recordings there. Version 0.3.0 adds settings for each pad. It passes its tests on a Mac, and hasn't been on an MPC yet.
+**Status, 2026-12-23:** version 0.1, with four built-in scenes, runs on an MPC XL. Version 0.2.0 adds your own videos and is installed on an MPC Live III. Version 0.2.1 adds the corner preview and the new page layout, and runs there too. Version 0.2.2 shows the built-in scenes before the first hit, and plays real screen recordings there. Version 0.3.0 adds settings for each pad. It runs on the Live III, except that STOP with nothing running didn't clear the video. Version 0.3.1 has a fix that passes its tests on a Mac and hasn't been on an MPC yet.
 
 ## Playing it
 
@@ -24,7 +24,7 @@ It plays MP4, MOV and M4V files with H.264, HEVC, ProRes or MPEG-4 video. Subfol
 - While a sequence runs, its notes don't change which pad is selected. Tap the page to select one.
 - **If the wrong pad lights up:** on a plugin track, the MPC's pads can be set to play a scale, starting on another note. The page goes by the note it gets. For a match, set the pads to chromatic, starting at C1.
 - **Video** has three settings. **Full** covers the screen. **Preview** plays in the bottom left corner, so you can keep using the MPC. **Off** shows nothing. None of them change your pads.
-- **Get the MPC's screen back:** press STOP. If the sequence isn't running, STOP clears any video that's still up.
+- **Get the MPC's screen back:** press STOP. If the sequence isn't running, press PLAY, then STOP. Version 0.3.1 tries to make STOP alone enough, which still needs checking on an MPC.
 - While a sequence is running, tapping a video and hitting pads fills empty pads, but never replaces a video.
 
 **Each pad's settings.** Hit a pad, then open PLAY or LOOK. Changes show in the bottom left corner for a moment, or straight away if the video is playing. The first Q-Links on each page follow its sliders.
