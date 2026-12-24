@@ -2,11 +2,11 @@
 
 An instrument for the MPC. Put it on a plugin track, hit a pad, and a video covers the screen. It makes no sound.
 
-**Status, 2026-12-23:** version 0.1, with four built-in scenes, runs on an MPC XL. Version 0.2.0 adds your own videos and is installed on an MPC Live III. Version 0.2.1 adds the corner preview and the new page layout. It passes its tests on a Mac, and hasn't been on an MPC yet.
+**Status, 2026-12-23:** version 0.1, with four built-in scenes, runs on an MPC XL. Version 0.2.0 adds your own videos and is installed on an MPC Live III. Version 0.2.1 adds the corner preview and the new page layout, and runs there too. Version 0.2.2 shows the built-in scenes before the first hit. It passes its tests on a Mac, and hasn't been on an MPC yet.
 
 ## Playing it
 
-**Straight away:** hit any four pads. Each new note gets one of the built-in scenes: Night Drive, Mirror Ball, Levels, Tunnel. The first time ever, they take a few seconds to prepare.
+**Straight away:** the PADS page offers four built-in scenes: Night Drive, Mirror Ball, Levels and Tunnel. Hit any four pads and each takes the next one. To choose, tap a scene first, then hit its pad. The scenes step aside once you choose a folder. The first time ever, they take a few seconds to prepare.
 
 **Your own videos:**
 

@@ -38,6 +38,7 @@ enum
 const char* const kSceneNames[kScenes] = { "Night Drive", "Mirror Ball", "Levels", "Tunnel" };
 const char kDemo[] = TUBE_DEMO "neon-night.mp4";
 constexpr uint32_t kSceneMs = 2000;
+constexpr int kSpare = -2;           // on the PADS page: built-in scene 0 waiting for a pad, -3 is scene 1, and so on. -1 is an empty place
 constexpr int kScrollTop = 10000;   // the slider's value with the list at its start: the MPC draws the highest value at the top
 
 class MPCTube : public mpc::Plugin
@@ -210,7 +211,8 @@ public:
         {
             const bool more = i >= kCardMore0;
             const int note = cards_[(i - (more ? kCardMore0 : kCardNote0)) % kCards].load(std::memory_order_relaxed);
-            out = note < 0 ? std::string(" ") : more ? cardMore(note) : i < kCardName0 ? noteName(note) : wrap(padName(note), false);
+            if (note <= kSpare) out = more ? copyState(stage_.demo(), " ") : i < kCardName0 ? "Hit a pad" : kSceneNames[kSpare - note];
+            else out = note < 0 ? std::string(" ") : more ? cardMore(note) : i < kCardName0 ? noteName(note) : wrap(padName(note), false);
             return true;
         }
         if (i == kCardsPage) { const int p = cardsPages_.load(std::memory_order_relaxed); out = std::to_string((p & 255) + 1) + " of " + std::to_string((p >> 8) + 1); return true; }
@@ -226,7 +228,7 @@ private:
         i.name = "MPC Tube";
         i.vendor = "Slow Ops";
         i.uniqueId = MPC_FOURCC('S', 'M', 't', 'b');
-        i.version = 201;
+        i.version = 202;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -342,6 +344,13 @@ private:
         // a saved project remembers its buttons too. They aren't taps
         put(kForget, 0); put(kClear, 0); put(kChange, 0); put(kUp, 0); put(kUse, 0); put(kPrev, 0); put(kNext, 0); put(kCardsPrev, 0); put(kCardsNext, 0);
         for (int i = 0; i < TUBE_ROWS; ++i) put(kRow0 + i, picked_ == i);
+        int lit = -1;   // the pad or scene that was selected. The project only remembers its place on the page
+        for (int i = 0; i < kCards; ++i) if (getBool(kCard0 + i)) lit = i;
+        relist_ = true;
+        showCards();
+        const int there = lit < 0 || cardsLast_ > 0 ? -1 : cards_[lit].load(std::memory_order_relaxed);
+        if (there >= 0) selected_ = there;
+        else if (there <= kSpare) want_ = kSpare - there;
         for (int i = 0; i < kCards; ++i) put(kCard0 + i, lamp(i));
         modeShown_ = mode();
         put(kShow0, modeShown_ == TUBE_VIDEO_FULL); put(kShow0 + 1, modeShown_ == TUBE_VIDEO_PREVIEW); put(kShow0 + 2, modeShown_ == TUBE_VIDEO_OFF);
@@ -392,7 +401,7 @@ private:
             nudge(kRowLength0 + i);
         }
         nudge(kWhere); nudge(kPage);
-        if (incoming_[0] && std::strcmp(incoming_, folder_) != 0) { change(folder_, incoming_, sizeof folder_); stage_.folder(folder_); }
+        if (incoming_[0] && std::strcmp(incoming_, folder_) != 0) { change(folder_, incoming_, sizeof folder_); stage_.folder(folder_); want_ = -1; relist_ = true; }
     }
 
     void readButtons()
@@ -411,7 +420,15 @@ private:
             if (tapped(kCard0 + i, lamp(i)))
             {
                 const int note = cards_[i].load(std::memory_order_relaxed);
-                if (note >= 0) select(note == selected_ ? -1 : note);
+                if (note >= 0) { want_ = -1; select(note == selected_ ? -1 : note); }
+                else if (note <= kSpare)   // choose which built-in scene the next pad gets
+                {
+                    want_ = want_ == kSpare - note ? -1 : kSpare - note;
+                    if (want_ >= 0) say(kSceneFor);
+                    else sayFrames_ = 0;
+                    selected_ = -1;
+                    for (int k = 0; k < kCards; ++k) put(kCard0 + k, lamp(k));
+                }
             }
         if (tapped(kCardsPrev) && cardsAt_ > 0) { --cardsAt_; relist_ = true; }
         if (tapped(kCardsNext) && cardsAt_ < cardsLast_) { ++cardsAt_; relist_ = true; }
@@ -427,6 +444,7 @@ private:
             sayFrames_ = 0;
             for (int n = 0; n < TUBE_NOTES; ++n) if (has(n)) setPad(n, none);
             if (pick_[0]) stage_.tap(TUBE_UNPICK);
+            want_ = -1;
             select(-1);
         }
     }
@@ -445,34 +463,38 @@ private:
             say(kPutOn);
             return;
         }
-        if (!has(note))
+        const unsigned spare = want_ >= 0 || !has(note) ? spareScenes() : 0u;
+        const bool chosen = want_ >= 0 && (spare >> want_ & 1u);
+        if (chosen || !has(note))
         {
-            const int scene = freeScene();
-            if (scene < 0) { say(kNothing); return; }
+            int scene = chosen ? want_ : 0;
+            if (!spare) { say(kNothing); return; }
+            while (!(spare >> scene & 1u)) ++scene;
             setPad(note, demoPad(scene));
+            sayFrames_ = 0;
         }
+        want_ = -1;
         select(note);
         if (!getBool(kVideo)) return;
         const uint32_t state = stage_.info(note) & 255u;
         if (state == TUBE_PAD_READY || state == TUBE_PAD_NONE || state == TUBE_PAD_LOOKING) stage_.hit(note, !wasPlaying_);
         else say(kNotYet);
     }
-    int freeScene() const   // a brand new MPC Tube gives its four built-in scenes to the first four notes
+    unsigned spareScenes() const   // a brand new MPC Tube gives its four built-in scenes to the first four notes. A bit for each one left
     {
-        if (folder_[0]) return -1;
-        bool used[kScenes] = {};
+        if (folder_[0]) return 0;
+        unsigned spare = (1u << kScenes) - 1;
         for (const tube_pad& p : pads_)
         {
             if (!p.path[0]) continue;
-            if (!isDemo(p)) return -1;
-            used[(p.how.in_ms / kSceneMs) % kScenes] = true;
+            if (!isDemo(p)) return 0;
+            spare &= ~(1u << (p.how.in_ms / kSceneMs) % kScenes);
         }
-        for (int i = 0; i < kScenes; ++i) if (!used[i]) return i;
-        return -1;
+        return spare;
     }
 
     // ----- the PADS page: the pads in use, lowest at the bottom left, like the pads themselves ---------
-    bool lamp(int card) const { const int n = cards_[card].load(std::memory_order_relaxed); return n >= 0 && n == selected_; }
+    bool lamp(int card) const { const int n = cards_[card].load(std::memory_order_relaxed); return n >= 0 ? n == selected_ : n <= kSpare && kSpare - n == want_; }
     void select(int note)
     {
         if (note == selected_) return;
@@ -498,6 +520,8 @@ private:
             std::fill(list, list + kCards, -1);
             for (int n = 0; n < TUBE_NOTES; ++n)
                 if (has(n)) { if (at / kCards == cardsAt_) list[at % kCards] = n; ++at; }
+            const unsigned spare = spareScenes();   // these wait after the pads in use
+            for (int s = 0; s < kScenes && total < kCards; ++s) if (spare >> s & 1u) list[total++] = kSpare - s;
             for (int i = 0; i < kCards; ++i)
             {
                 cards_[i].store(list[i], std::memory_order_relaxed);
@@ -510,7 +534,7 @@ private:
         for (int i = 0; i < kCards; ++i)
         {
             const int n = cards_[i].load(std::memory_order_relaxed);
-            const uint32_t v = n < 0 ? 0u : stage_.info(n);
+            const uint32_t v = n <= kSpare ? stage_.demo() : n < 0 ? 0u : stage_.info(n);
             if (v != infoSeen_[i]) { infoSeen_[i] = v; nudge(kCardMore0 + i); }
         }
     }
@@ -519,9 +543,9 @@ private:
         static const char* const names[12] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
         return names[n % 12] + std::to_string(n / 12 - 2);
     }
-    std::string cardMore(int note) const   // about 12 characters fit
+    std::string cardMore(int note) const { return copyState(stage_.info(note), wrap(padName(note), true)); }
+    static std::string copyState(uint32_t v, const std::string& otherwise)   // about 12 characters fit
     {
-        const uint32_t v = stage_.info(note);
         switch (v & 255u)
         {
             case TUBE_PAD_QUEUED:  return "Waiting";
@@ -529,7 +553,7 @@ private:
             case TUBE_PAD_MISSING: return "Not found";
             case TUBE_PAD_FAILED:  return "Can't play";
             case TUBE_PAD_FULL:    return "Drive full";
-            default:               return wrap(padName(note), true);
+            default:               return otherwise;
         }
     }
     // A pad has room for two lines of 12 characters. A long name keeps its end: that's where the numbers are.
@@ -561,7 +585,7 @@ private:
     }
 
     // ----- the status line. A code goes to formatValue, and nudging the parameter makes the MPC read the words again
-    enum { kArmed = 100, kOff, kPutOn, kNothing, kNotYet, kCleared, kPickOne, kNoPads, kScenesSoon, kSure };
+    enum { kArmed = 100, kOff, kPutOn, kNothing, kNotYet, kCleared, kPickOne, kNoPads, kScenesSoon, kSure, kSceneFor };
     void say(int what) { said_ = what; sayFrames_ = rate_ * 5 / 2; ++saidCount_; }
     void showStatus(int frames)
     {
@@ -599,6 +623,7 @@ private:
             case kNotYet:                  return "Not ready yet. See PADS";
             case kCleared:                 return "Pad cleared";
             case kPickOne:                 return "Tap a pad here first";
+            case kSceneFor:                return "Now hit the pad for it";
             case kSure:                    return "Tap again to clear them all";
             case kNoPads:                  return "Tap a video, then hit a pad";
             case kScenesSoon:              return "Preparing the built-in scenes";
@@ -631,6 +656,7 @@ private:
     bool told_ = false, publish_ = false, relist_ = true, wasPlaying_ = false, statusSent_ = false;
     int rate_ = 44100, selected_ = -1, picked_ = -1, cardsAt_ = 0, cardsLast_ = 0;
     int said_ = 0, sayFrames_ = 0, saidCount_ = 0, saidShown_ = 0, sinceInfo_ = 0;
+    int want_ = -1;   // the built-in scene tapped on the PADS page: the next pad gets it
     int modeShown_ = -1, first_ = 0, total_ = 0, slider_ = kScrollTop;   // first_: the video we asked to see on the top row
     uint32_t opened_ = ~0u;
     uint32_t viewSeq_ = 0, infoCount_ = 0, infoSeen_[kCards];

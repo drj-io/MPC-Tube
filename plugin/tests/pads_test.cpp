@@ -89,6 +89,17 @@ static void scenes(void* lib, bool full)
         check(children() == 0, "no video program before the MPC starts using the plugin");
         check(m.until("Ready. Hit a pad", 30000), "gets ready, scenes and all");
 
+        check(m.text(CardNote) == "Hit a pad" && m.text(CardName) == "Night Drive" && m.text(CardName + 1) == "Mirror Ball" && m.text(CardName + 2) == "Levels" && m.text(CardName + 3) == "Tunnel" && m.text(CardName + 4) == " ", "shows the four scenes before any pad is hit");
+        {
+            Mpc other(lib);   // choosing which pad gets which
+            other.run(60);
+            other.tap(Card + 3); other.run(30);
+            check(other.get(Card + 3) == 1 && other.text(Status) != "Tap a pad here first", "a scene can be tapped");
+            other.block(50); other.run(30);
+            check(cardName(other, "D2").rfind("Tunnel", 0) == 0 && other.text(CardName + 1) == "Night Drive" && other.text(CardName + 4) == " ", "and the next pad gets it. The other three stay");
+            other.block(51); other.run(30);
+            check(cardName(other, "D#2").rfind("Night Drive", 0) == 0, "after that they go in order again");
+        }
         const int pads[4] = { 28, 33, 31, 40 };   // an odd scale, as on the XL
         for (int p : pads) { m.block(p); m.run(300); }
         check(cardName(m, "E0") == "Night Drive" && cardName(m, "E1") == "Tunnel" && cardName(m, "A0") == "Mirror Ball", "the first four pads get the four scenes");
@@ -142,7 +153,7 @@ static void scenes(void* lib, bool full)
         two.set(Forget, 1); two.run(20);
         check(card(two, "E0") >= 0 && two.text(Status) == "Tap again to clear them all", "Clear all asks first");
         two.set(Forget, 1); two.run(20);
-        check(card(two, "E0") < 0 && two.e->getParameter(two.e, Forget) == 0, "clears the pads");
+        check(card(two, "E0") < 0 && two.e->getParameter(two.e, Forget) == 0 && two.text(CardName) == "Night Drive" && two.text(CardNote) == "Hit a pad", "clears the pads, and offers the scenes again");
         const auto t = std::chrono::steady_clock::now();
         two.close();
         const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count();
@@ -174,6 +185,7 @@ static void folders(void* lib)
         m.tap(Use); m.run(100);
         check(m.get(Browsing) == 0 && row(m, "More") < 0 && row(m, "Up one folder") < 0 && row(m, "clip 1") >= 0, "Use this folder shows only its videos");
         check(row(m, "clip 2") == row(m, "clip 1") + 1 && row(m, "clip 7") == 7 && row(m, "clip 10") < 0, "clip 7 comes before clip 10");
+        check(m.text(CardName) == " ", "and the built-in scenes step aside");
         check(m.text(Page) == "1 to 8 of 10" && m.get(Scrolls) == 1 && m.get(Scroll) == 1, "eight at a time, with the slider at the top");
         bool mac = false; for (int p = 0; p < 2; ++p) { for (int i = 0; i < 8; ++i) mac |= m.text(RowName + i).find("._") != std::string::npos || m.text(RowName + i) == "notes"; for (int k = 100; k-- > 0;) { m.set(Scroll, (float)k / 100); m.block(); } m.run(60); }
         check(!mac && m.text(Page) == "3 to 10 of 10", "dragging it down shows the rest. Hidden Mac files and other files stay out");
@@ -209,6 +221,9 @@ static void folders(void* lib)
         m.tap(Clear); m.run(60); check(card(m, "C#1") < 0 && card(m, "C1") >= 0, "Clear pad clears that one");
         m.tap(Card + 0); m.run(30);
         check(load(m, saved), "loads the project"); m.run(100);
+        { Mpc again(lib); m.tap(Card + card(m, "D1")); m.run(30); std::vector<uint8_t> with = save(m); load(again, with); again.run(60);
+          int lit = 0; for (int i = 0; i < 16; ++i) lit += again.get(Card + i) == 1;
+          check(lit == 1 && again.get(Card + card(again, "D1")) == 1, "a selected pad is still selected after loading"); }
         check(cardName(m, "C#1") == "clip 1" && m.text(Where) == "Videos", "with pads and folder");
         check(m.text(Status).rfind("Ready", 0) == 0 || m.text(Status) == "Pad cleared", "and no button counts as tapped");
         std::printf("      slowest audio block %.0f us\n", m.worst);
@@ -241,7 +256,7 @@ static void old(void* lib)   // a project saved by version 0.1: parameters only
     check(load(m, s), "opens a project from version 0.1");
     m.until("Ready. Hit a pad", 5000);
     check(ready(m, "F1"), "ready to play");
-    check(cardName(m, "C1") == "Night Drive" && cardName(m, "D1") == "Mirror Ball" && cardName(m, "F1") == "Tunnel" && m.text(CardNote + 3) == " ", "with the same scenes on the same pads");
+    check(cardName(m, "C1") == "Night Drive" && cardName(m, "D1") == "Mirror Ball" && cardName(m, "F1") == "Tunnel" && m.text(CardNote + 3) == "Hit a pad" && m.text(CardName + 3) == "Levels", "with the same scenes on the same pads");
     std::vector<uint8_t> now = save(m);
     for (size_t cut = 0; cut < now.size(); cut += 7) { std::vector<uint8_t> part(now.begin(), now.begin() + (long)cut); load(m, part); }
     m.run(50);
