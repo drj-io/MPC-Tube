@@ -325,7 +325,7 @@ private:
         i.name = "MPC Tube";
         i.vendor = "Slow Ops";
         i.uniqueId = MPC_FOURCC('S', 'M', 't', 'b');
-        i.version = 400;
+        i.version = 402;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;

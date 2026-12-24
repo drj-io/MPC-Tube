@@ -4,7 +4,7 @@
 
 Notes can come from the pads, external MIDI gear, recorded clips, or another track.
 
-> **Status: working prototype.** The [instrument plugin](plugin/README.md) runs on an MPC XL and cuts between four built-in scenes in about 10 ms. Loading your own videos is built and tested, and comes to an MPC next. See the [roadmap](docs/roadmap.md).
+> **Status: working prototype.** The [instrument plugin](plugin/README.md) runs on an MPC XL and cuts between four built-in scenes in about 10 ms. On an MPC Live III it also plays your own videos, each pad with its own settings, two at a time. See the [roadmap](docs/roadmap.md).
 
 ## Start here
 

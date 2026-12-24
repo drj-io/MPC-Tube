@@ -32,6 +32,7 @@
 #include <string.h>
 #include <sys/file.h>
 #include <sys/mman.h>
+#include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
 #ifdef __linux__
@@ -68,11 +69,17 @@ static void settle_in(void) {
     sigaction(SIGINT, &sa, 0); sigaction(SIGTERM, &sa, 0); sigaction(SIGHUP, &sa, 0); sigaction(SIGPIPE, &sa, 0);
 }
 static void open_log(void) {
-    char name[32] = "/tmp/mpc-tube.log";
+    char name[32] = "/tmp/mpc-tube.log", when[32] = "";
     if (dry) snprintf(name, sizeof name, "stage-%d.log", (int)getpid());
-    int fd = open(name, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0600);
+    struct stat st; /* each session adds to the log, because the last one's totals are written just before the next one starts */
+    if (!dry && !lstat(name, &st) && st.st_size > 200000) rename(name, "/tmp/mpc-tube.log.old");
+    int fd = open(name, O_WRONLY | O_CREAT | O_APPEND | O_NOFOLLOW | O_CLOEXEC, 0600);
     if (fd >= 0) { dup2(fd, 2); close(fd); }
     setvbuf(stderr, 0, _IOLBF, 0);
+    time_t t = time(0);
+    struct tm tm;
+    if (localtime_r(&t, &tm)) strftime(when, sizeof when, "%Y-%m-%d %H:%M:%S", &tm);
+    fprintf(stderr, "---- %s, stage %d\n", when, (int)getpid());
 }
 static int only_one(void) { /* two stages would fight over the same layer */
     int fd = open(dry ? "stage.lock" : "/tmp/mpc-tube.lock", O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0600);
@@ -124,13 +131,13 @@ static int finished(double *ms, int *bad) { /* the job that just finished, or NO
 
 /* ---- drawing, shared by three threads ---- */
 enum { HELPERS = 2, STRIPS = 12 };
-static struct { pthread_mutex_t mu; pthread_cond_t go, done; struct out o; struct layer l[2]; int n; int64_t behind; int next, left; } crew =
+static struct { pthread_mutex_t mu; pthread_cond_t go, done; struct out o[2]; int outs; struct layer l[2]; int n; int64_t behind; int next, left; } crew =
     {.mu = PTHREAD_MUTEX_INITIALIZER, .go = PTHREAD_COND_INITIALIZER, .done = PTHREAD_COND_INITIALIZER, .next = STRIPS};
 static void strips(void) { /* crew.mu held */
     while (crew.next < STRIPS) {
-        int i = crew.next++, h = crew.o.h;
+        int i = crew.next++, h = crew.o[0].h;
         pthread_mutex_unlock(&crew.mu);
-        mix(&crew.o, crew.l, crew.n, crew.behind, h * i / STRIPS & ~1, i == STRIPS - 1 ? h : h * (i + 1) / STRIPS & ~1);
+        mix(crew.o, crew.outs, crew.l, crew.n, crew.behind, h * i / STRIPS & ~1, i == STRIPS - 1 ? h : h * (i + 1) / STRIPS & ~1);
         pthread_mutex_lock(&crew.mu);
         if (!--crew.left) pthread_cond_signal(&crew.done);
     }
@@ -174,20 +181,21 @@ static void in_step(struct voice *v, const struct voice *o) {
     v->t0 += late < .5 ? -late * g : (1 - late) * g;
 }
 
-static double paint_sum[2], paint_worst[2];
+static double paint_sum[2], paint_worst[2], paint_ms; /* paint_ms: the last one */
 static long painted[2];
-static void paint(int b, struct side **in, AVFrame **pic, int n) { /* bottom first */
+static void paint(int b, int also, struct side **in, AVFrame **pic, int n, int clear) { /* bottom first. also: a second buffer for the same picture, or NONE. clear: the MPC shows where nothing covers */
     double t = now();
     pthread_mutex_lock(&crew.mu);
-    crew.o = (struct out){(int)d.w, (int)d.h, CLEAR(b) ? OUT_ARGB : OUT_NV12, (int)buf[b].pitch, buf[b].y, buf[b].uv};
+    crew.outs = 0;
+    for (int to = b; to != NONE; to = to == b ? also : NONE) crew.o[crew.outs++] = (struct out){(int)d.w, (int)d.h, CLEAR(to) ? OUT_ARGB : OUT_NV12, (int)buf[to].pitch, buf[to].y, buf[to].uv};
     for (int i = 0; i < n; i++) crew.l[i] = (struct layer){{pic[i]->width, pic[i]->height, pic[i]->data[0], pic[i]->data[1], pic[i]->data[2], pic[i]->linesize[0], pic[i]->linesize[1]}, &in[i]->v.lens};
-    crew.n = n; crew.behind = CLEAR(b) ? -1 : (int64_t)in[0]->v.lens.behind;
+    crew.n = n; crew.behind = clear ? -1 : (int64_t)in[0]->v.lens.behind;
     crew.next = 0; crew.left = STRIPS;
     pthread_cond_broadcast(&crew.go);
     strips();
     while (crew.left) pthread_cond_wait(&crew.done, &crew.mu);
     pthread_mutex_unlock(&crew.mu);
-    t = now() - t;
+    paint_ms = t = now() - t;
     paint_sum[n - 1] += t; painted[n - 1]++;
     if (t > paint_worst[n - 1]) paint_worst[n - 1] = t;
 }
@@ -200,6 +208,13 @@ static void save(int b, int hit, int note) { /* tests only: what's on the preten
     if (!f) return;
     for (uint32_t y = 0; y < d.h; y++) fwrite(buf[b].y + (size_t)y * buf[b].pitch, CLEAR(b) ? 4 : 1, d.w, f);
     fclose(f);
+}
+
+static int alike(int a, int b) { /* tests only */
+    int bad = 0;
+    for (uint32_t y = 0; y < d.h; y++) bad |= memcmp(buf[a].y + (size_t)y * buf[a].pitch, buf[b].y + (size_t)y * buf[b].pitch, CLEAR(a) ? d.w * 4 : d.w);
+    if (!CLEAR(a)) for (uint32_t y = 0; y < d.h / 2; y++) bad |= memcmp(buf[a].uv + (size_t)y * buf[a].pitch, buf[b].uv + (size_t)y * buf[b].pitch, d.w);
+    return !bad;
 }
 
 static int by_size(const void *a, const void *b) { double x = *(const double *)a, y = *(const double *)b; return (x > y) - (x < y); }
@@ -371,7 +386,8 @@ int main(int argc, char **argv) {
             struct place to = video == TUBE_VIDEO_PREVIEW ? small : whole;
             int clear = see && in[0]->v.cue.look.behind == BEHIND_MPC && !lens_solid(&in[0]->v.lens, (int)d.w, (int)d.h);
             int lit = coming != HIDE && (front != NONE || coming != NONE);
-            int quick = fresh && fresh->k == NONE && lit && (front == NONE || CLEAR(front) == clear) && (coming == NONE || CLEAR(coming) == clear);
+            /* a solid picture can go into a see-through buffer, but not the other way around */
+            int quick = fresh && fresh->k == NONE && lit && (front == NONE || CLEAR(front) >= clear) && (coming == NONE || CLEAR(coming) >= clear);
             if (coming == NONE || quick) {
                 AVFrame *pic[2] = {0, 0};
                 long k[2] = {NONE, NONE};
@@ -390,10 +406,11 @@ int main(int argc, char **argv) {
                     if (in[i]->k == NONE || k[i] > in[i]->k) { in[0] = in[i]; pic[0] = pic[i]; k[0] = k[i]; pic[1] = 0; n = 1; go = 1; }
                 }
                 if (go && new && quick && (front != NONE || coming != NONE)) { /* the fast cut: into whatever is on screen, and whatever is about to be */
-                    if (front != NONE) paint(front, in, pic, n);
-                    if (coming != NONE) paint(coming, in, pic, n);
+                    int first = front != NONE ? front : coming, second = front != NONE && coming != front ? coming : NONE;
+                    paint(first, second, in, pic, n, clear);
+                    if (dry && second != NONE && CLEAR(first) == CLEAR(second) && !alike(first, second)) fprintf(stderr, "FAIL: the picture on screen and the next one differ\n");
                     double took = display_next_refresh(&d, now()) - struck;
-                    if (took > 25 && ++slow <= 40) fprintf(stderr, "slow hit %d, note %d: %.1f ms. Opened after %.1f, first picture %s\n", hits, fresh->v.note, took, opened - struck, fresh->v.cue.head[0] ? "kept ready" : "not kept yet");
+                    if (took > 25 && ++slow <= 40) fprintf(stderr, "slow hit %d, note %d: %.1f ms. Opened after %.1f, %d drawn in %.1f, first picture %s\n", hits, fresh->v.note, took, opened - struck, n, paint_ms, fresh->v.cue.head[0] ? "kept ready" : "not kept yet");
                     if (nlat[0] < KEEP_LAT) lat[0][nlat[0]++] = took;
                     if (dry) save(front != NONE ? front : coming, hits, fresh->v.note);
                     tube_set(&l->last_us, (uint32_t)(took * 1e3));
@@ -402,7 +419,7 @@ int main(int argc, char **argv) {
                 } else if (go && new && coming == NONE) {
                     int b = clear * 2 + (front == clear * 2);
                     for (int i = 0; i < n; i++) if (in[i]->k != NONE && in[i]->v.cue.speed <= 1 && k[i] > in[i]->k + 1) dropped += k[i] - in[i]->k - 1;
-                    paint(b, in, pic, n);
+                    paint(b, NONE, in, pic, n, clear);
                     if (dry && still) save(b, -1, in[0]->v.note);
                     given++;
                     ask(coming = b, to); placed = video;

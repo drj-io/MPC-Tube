@@ -45,7 +45,7 @@ Before each test: save the open project. These tests shouldn't restart the MPC a
 - Drag the video list to scroll. Works on the Live III
 - The PADS page follows the MPC's pads, in banks A to H. **Set A1** lines it up. Works on the Live III
 - STOP with nothing running stops every video. Works on the Live III (2026-12-23)
-- Two videos at once, layers, chroma key, and **mute groups** as on the MPC's drum pads. Built and tested 2026-12-23, next is trying it on an MPC
+- Two videos at once, layers, chroma key, and **mute groups** as on the MPC's drum pads. Works on the Live III (2026-12-23). With small portrait clips, keyed and layered, 0.4.1 dropped about 5% of its frames there, because enlarging and keying were slow. 0.4.2 does both 2 to 3 times faster in a speed test on the same MPC. Next is measuring it while playing
 - Velocity
 - Sets saved with the project
 

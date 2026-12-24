@@ -2,7 +2,7 @@
 
 An instrument for the MPC. Put it on a plugin track, hit a pad, and a video covers the screen. It makes no sound.
 
-**Status, 2026-12-23:** version 0.1, with four built-in scenes, runs on an MPC XL. Version 0.2.0 adds your own videos and is installed on an MPC Live III. Version 0.2.1 adds the corner preview and the new page layout, and runs there too. Version 0.2.2 shows the built-in scenes before the first hit, and plays real screen recordings there. Version 0.3.0 adds settings for each pad. It runs on the Live III, except that STOP with nothing running didn't clear the video. Version 0.3.1 fixed that, and works there. Version 0.3.3 lines the pad page up with a drum program's pads, and runs there too. Version 0.4.0 adds layers, mute groups and a chroma key. It passes its tests on a Mac, and hasn't been on an MPC yet.
+**Status, 2026-12-23:** version 0.1, with four built-in scenes, runs on an MPC XL. Version 0.2.0 adds your own videos and is installed on an MPC Live III. Version 0.2.1 adds the corner preview and the new page layout, and runs there too. Version 0.2.2 shows the built-in scenes before the first hit, and plays real screen recordings there. Version 0.3.0 adds settings for each pad. It runs on the Live III, except that STOP with nothing running didn't clear the video. Version 0.3.1 fixed that, and works there. Version 0.3.3 lines the pad page up with a drum program's pads, and runs there too. Version 0.4.0 adds layers, mute groups and a chroma key. It runs on the Live III. Version 0.4.2 draws enlarged, keyed and layered videos 2 to 3 times faster in a speed test on the Live III, and is loaded there now.
 
 ## Playing it
 
@@ -77,11 +77,11 @@ It needs Akai's plugin SDK next to this project as `../mpc-chess` (or set `MPC_S
 - `src/MPCTube.cpp` holds the pads and saves them. Its audio code only writes to shared memory.
 - `src/StageLink.h` starts the video program from `Content/`, restarts it if it crashes (three tries), and stops it when the plugin is removed. If the MPC app itself dies, the video program notices and leaves too.
 - `src/tube_link.h` is the shared memory they talk through. `src/look.h` is how one pad's video looks.
-- `../player/src/stage.c` is the video program. `library.c` handles folders and copies, `ready.c` makes a copy, `voice.c` unpacks pictures in time and `mixer.c` draws them. On the MPC it writes a short log to `/tmp/mpc-tube.log`.
+- `../player/src/stage.c` is the video program. `library.c` handles folders and copies, `ready.c` makes a copy, `voice.c` unpacks pictures in time and `mixer.c` draws them. On the MPC it adds to a short log in `/tmp/mpc-tube.log`, one part per session.
 
 **Ready copies.** Ordinary videos only store a full picture now and then, so starting in the middle or playing backwards means decoding everything in between. A copy has only full pictures, already the right size and turned for that MPC's screen.
 
-**The fast cut.** Switching the screen to a new picture means waiting for a refresh, or two when the MPC is drawing as well. So when a video is already up, the first picture of the new one is painted straight over the one on screen. That can tear for one refresh.
+**The fast cut.** Switching the screen to a new picture means waiting for a refresh, or two when the MPC is drawing as well. So when a video is already up, the first picture of the new one is painted straight over the one on screen. That can tear for one refresh. One drawing fills both the picture on screen and the next one. A solid picture can be painted into a see-through buffer, but a see-through one can't go into a solid buffer, so that change waits for a normal switch.
 
 ## Test results
 

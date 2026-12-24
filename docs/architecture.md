@@ -74,7 +74,7 @@ Lessons already paid for:
 - The MPC draws its screen turned 90° clockwise on the XL (**Seen**). Clips can be turned the same way when they're converted. The Live III's panel is mounted the other way round, so it needs three quarter turns (**Seen**, 2026-12-23). Both are read from the device: see [keyed-glass](../spikes/keyed-glass/README.md).
 - On a plugin track the pads play what Pad Perform says, starting at the project's base note and octave. Chromatic at octave 2 makes A1 note 48, C2 (**Seen, Live III**, 2026-12-23). In 8 of the user's projects the octave was 2 (5 times), 0, 3 and 5. A drum program starts at 36 instead (**Seen**, 7 saved programs), also when it's routed to the plugin's track. That's how the user plays, so the page starts at 36.
 - Pressing STOP with nothing running doesn't send a plugin all-notes-off (**Seen, Live III**, 2026-12-23). It restarts the plugin instead (`effMainsChanged`), which is how we know (**Seen, Live III**, 2026-12-23).
-- A new build loads without restarting the MPC app: install it, then load the project again. Loading a project lets go of the old plugin first (**Seen, Live III**, 2026-12-23). Whether changed page pictures also show without a restart hasn't been tried.
+- A new build loads without restarting the MPC app: install it, then load the project again. Loading a project lets go of the old plugin first (**Seen, Live III**, 2026-12-23). Changed page pictures and a new tab showed up that way too (**Seen, Live III**, 2026-12-23).
 - Another program can't listen to the front panel's buttons while the MPC app has them open (**Noted**).
 - Our screen updates and the MPC's go through the same screen output. When both are busy, ours sometimes take two refreshes instead of one. The MPC app kept redrawing normally through a 45-second test (**Seen, XL only**). Longer runs are untested.
 
@@ -89,6 +89,16 @@ Opening a file and finding a frame is too slow for a drum hit, so:
 Memory for step 2: one picture is about 1.6 MB. Six for each of 16 pads is about 150 MB. The stage stops at 1.2 GB, or when the MPC has less than 700 MB left. Pads beyond that still play, but start a little later.
 
 **Target:** the first frame appears within two screen refreshes of the note, about 36 ms at the refresh rates above. The first prototype averaged 30.5 ms from receiving the note, with 67% of hits inside the goal and 53 ms at worst (**Seen, XL only**). That leaves out the time from finger to note. The plugin's fast cut averages 9.8 ms, with 18.4 ms at worst over 489 hits (**Seen, XL only**, 2026-12-23).
+
+**Drawing.** Times for one small core of the Live III, in a speed test with a made-up picture the size of a 690 × 1166 portrait clip, enlarged to fill the screen (**Seen, Live III**, 2026-12-23). In use, up to three cores share this work, along with the unpacking:
+
+| Picture | 0.4.1 | 0.4.2 |
+|---|---|---|
+| One video, enlarged | 12.5 ms | 4.2 ms |
+| A keyed video over it | 32.2 ms | 11.5 ms |
+| Two keyed videos over the MPC's screen | 45.1 ms | 16.5 ms |
+
+Playing real clips of that size on 0.4.1 gave 171 hits: 67 frames dropped and 1,199 shown, fast cuts 25.7 ms on average and 64.4 ms at worst. 0.4.2 hasn't been measured while playing yet.
 
 ## When things go wrong
 

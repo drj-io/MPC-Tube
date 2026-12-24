@@ -38,11 +38,15 @@ sleep 0.5
 if pgrep -f "$B/Content/" >/dev/null; then echo "FAIL  the video program outlived the MPC app"; BAD=1; else echo "ok    the video program leaves when the MPC app dies"; fi
 # Is the picture on screen after each hit really the first picture of that pad's video? Compared with ffmpeg's own version of it.
 pic() { # hit file, video, frame, look
-  ffmpeg -hide_banner -f rawvideo -pix_fmt gray -s 800x1280 -i "$1" -i "$2" -frames:v 1 \
-    -lavfi "[1]select=eq(n\,$3),setpts=0,${4:-null},scale=1280:800:out_color_matrix=bt601:out_range=tv,transpose=1,format=yuv420p,extractplanes=y[b];[0][b]psnr" -f null - 2>&1 | sed -n 's/.*average:\([0-9a-z]*\).*/\1/p'
+  p=gray; a=null
+  case $1 in *.argb) p=bgra; a="scale=out_color_matrix=bt601:out_range=tv,format=yuv420p,extractplanes=y";; esac # a solid picture cut into a see-through buffer
+  ffmpeg -hide_banner -f rawvideo -pix_fmt $p -s 800x1280 -i "$1" -i "$2" -frames:v 1 \
+    -lavfi "[0]$a[a];[1]select=eq(n\,$3),setpts=0,${4:-null},scale=1280:800:out_color_matrix=bt601:out_range=tv,transpose=1,format=yuv420p,extractplanes=y[b];[a][b]psnr" -f null - 2>&1 | sed -n 's/.*average:\([0-9a-z]*\).*/\1/p'
 }
 N=0; LOW=999
-judge() { r=$(pic "$1" "$2" "$3" "$4"); [ "$r" = inf ] && r=99; [ -n "$4" ] && printf "      %s %s: %s dB\n" "$(basename "$1" .gray)" "$4" "$r"; [ "${r:-0}" -ge 28 ] || { echo "FAIL  wrong picture ($r dB): $1"; BAD=1; }; N=$((N+1)); [ "${r:-0}" -lt $LOW ] && LOW=$r; }
+judge() {
+  case $1 in *.argb) python3 -c 'import sys; a = open(sys.argv[1], "rb").read()[3::4]; sys.exit(a != b"\xff" * len(a))' "$1" || { echo "FAIL  should be solid: $1"; BAD=1; };; esac
+  r=$(pic "$1" "$2" "$3" "$4"); [ "$r" = inf ] && r=99; [ -n "$4" ] && printf "      %s %s: %s dB\n" "$(basename "$1" .gray)" "$4" "$r"; [ "${r:-0}" -ge 28 ] || { echo "FAIL  wrong picture ($r dB): $1"; BAD=1; }; N=$((N+1)); [ "${r:-0}" -lt $LOW ] && LOW=$r; }
 for f in "$B"/scenes/hit-*.gray; do
   case $f in *note-28.gray) s=0;; *note-33.gray) s=60;; *note-31.gray) s=120;; *) s=180;; esac
   judge "$f" Content/neon-night.mp4 $s
@@ -66,5 +70,5 @@ while IFS='|' read -r f k; do judge "$f" "$S/base.mp4" 0 "$k" </dev/null; done <
 [ $N -ge 48 ] || { echo "FAIL  only $N pictures"; BAD=1; }
 echo "      $N pictures compared, least alike $LOW dB (28 or more is the same picture)"
 for t in scenes folders looks layers old; do sed "s/^/      $t: /" "$B/$t/mpc-tube.log" 2>/dev/null; cat "$B/$t"/stage-*.log | grep -E "hits,|cut while|first picture" | sed "s/^/      $t: /"; done
-if grep -hE "failed|bad|can.t" "$B"/*/stage-*.log; then BAD=1; fi
+if grep -hE "failed|bad|can.t|differ" "$B"/*/stage-*.log; then BAD=1; fi
 [ $BAD = 0 ] && echo "ALL GOOD" || { echo "SOMETHING FAILED"; exit 1; }
