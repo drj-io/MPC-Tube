@@ -1,0 +1,16 @@
+{
+  "comment": "Where everything sits on the 1280 x 628 page. art.mjs draws it, make_skin.py wires it to the plugin. glow = extra room around a picture",
+  "scenes": ["Night Drive", "Mirror Ball", "Levels", "Tunnel"],
+  "stills": [0.8, 2.8, 4.8, 6.8],
+  "cards": {"x": 32, "y": 120, "w": 286, "h": 232, "step": 310, "glow": 11},
+  "notes": {"x": 46, "y": 366, "w": 268, "h": 44, "step": 310, "size": 34},
+  "status": [330, 14, 700, 54, 42],
+  "info": [330, 64, 700, 36, 29],
+  "buttons": [
+    {"id": "video", "param": "Video", "text": "Video", "box": [32, 496, 286, 76]},
+    {"id": "after0", "param": "Scene Ends", "of": 3, "at": 0, "text": "MPC screen", "box": [352, 496, 190, 76]},
+    {"id": "after1", "param": "Scene Ends", "of": 3, "at": 1, "text": "Loop it", "box": [552, 496, 190, 76]},
+    {"id": "after2", "param": "Scene Ends", "of": 3, "at": 2, "text": "Hold it", "box": [752, 496, 190, 76]},
+    {"id": "forget", "param": "Forget Pads", "text": "Forget pads", "box": [972, 496, 276, 76]}
+  ]
+}

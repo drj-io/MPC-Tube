@@ -3,6 +3,36 @@
  * The buffers are ours, so if this process dies the kernel removes the picture. */
 #define _GNU_SOURCE
 #include "display.h"
+#include <stdlib.h>
+#include <time.h>
+
+/* the pretend screen: 800 x 1280, refreshing on a fixed 56.5 Hz grid, and showing a picture blocks until the next one */
+static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1e3 + t.tv_nsec / 1e6; }
+int display_open_dry(struct display *d) {
+    *d = (struct display){.fd = -1, .mpc = -1, .w = 800, .h = 1280, .refresh_ms = 1e3 / 56.5, .dry = 1};
+    return 0;
+}
+static int dry_surface(struct display *d, struct surface *s) {
+    uint8_t *p = calloc((size_t)d->w * d->h * 3 / 2, 1);
+    if (!p) return -1;
+    *s = (struct surface){.pitch = d->w, .y = p, .uv = p + (size_t)d->w * d->h};
+    return 0;
+}
+static double dry_refresh(struct display *d, double t) { return ((long long)(t / d->refresh_ms) + 1) * d->refresh_ms; }
+static void dry_wait(struct display *d) {
+    double w = dry_refresh(d, now()) - now();
+    if (w > 0) nanosleep(&(struct timespec){.tv_nsec = (long)(w * 1e6)}, 0);
+}
+
+#ifndef __linux__ /* a Mac only has the pretend screen */
+int display_open(struct display *d, int pid) { (void)pid; return display_open_dry(d); }
+int display_surface(struct display *d, struct surface *s) { return dry_surface(d, s); }
+int display_show(struct display *d, const struct surface *s) { (void)s; dry_wait(d); d->lit = 1; return 0; }
+int display_hide(struct display *d) { if (d->lit) dry_wait(d); d->lit = 0; return 0; }
+int display_mpc_redrew(struct display *d) { (void)d; return 0; }
+double display_next_refresh(struct display *d, double t) { return dry_refresh(d, t); }
+void display_close(struct display *d) { d->lit = 0; }
+#else
 #include <drm/drm.h>
 #include <drm/drm_fourcc.h>
 #include <drm/drm_mode.h>
@@ -56,7 +86,7 @@ int display_open(struct display *d, int pid) {
     for (ci = 0; ci < res.count_crtcs && ci < MAXN; ci++) {
         struct drm_mode_crtc c = {.crtc_id = crtcs[ci]};
         if (xioctl(d->fd, DRM_IOCTL_MODE_GETCRTC, &c) || !c.mode_valid || !c.fb_id) continue;
-        d->crtc = c.crtc_id; d->w = c.mode.hdisplay; d->h = c.mode.vdisplay;
+        d->crtc = c.crtc_id; d->pipe = ci; d->w = c.mode.hdisplay; d->h = c.mode.vdisplay;
         d->refresh_ms = (double)c.mode.htotal * c.mode.vtotal / c.mode.clock;
         break;
     }
@@ -80,6 +110,7 @@ int display_open(struct display *d, int pid) {
 }
 
 int display_surface(struct display *d, struct surface *s) {
+    if (d->dry) return dry_surface(d, s);
     struct drm_mode_create_dumb c = {.width = (d->w + 63) & ~63u, .height = d->h * 3 / 2, .bpp = 8};
     if (xioctl(d->fd, DRM_IOCTL_MODE_CREATE_DUMB, &c)) return fail("CREATE_DUMB");
     struct drm_mode_map_dumb m = {.handle = c.handle};
@@ -94,6 +125,7 @@ int display_surface(struct display *d, struct surface *s) {
 }
 
 int display_show(struct display *d, const struct surface *s) {
+    if (d->dry) { dry_wait(d); d->lit = 1; return 0; }
     struct drm_mode_set_plane p = {.plane_id = d->plane, .crtc_id = d->crtc, .fb_id = s->fb, .crtc_w = d->w, .crtc_h = d->h,
                                    .src_w = d->w << 16, .src_h = d->h << 16};
     if (xioctl(d->mpc, DRM_IOCTL_MODE_SETPLANE, &p)) return fail("SETPLANE");
@@ -101,7 +133,17 @@ int display_show(struct display *d, const struct surface *s) {
     return 0;
 }
 
+double display_next_refresh(struct display *d, double t) {
+    if (d->dry) return dry_refresh(d, t);
+    union drm_wait_vblank v = {.request = {.type = _DRM_VBLANK_RELATIVE | (d->pipe << _DRM_VBLANK_HIGH_CRTC_SHIFT)}}; /* asks when the last one was; doesn't wait */
+    if (xioctl(d->fd, DRM_IOCTL_WAIT_VBLANK, &v)) return t + d->refresh_ms; /* the worst case */
+    double r = v.reply.tval_sec * 1e3 + v.reply.tval_usec / 1e3;
+    while (r <= t) r += d->refresh_ms;
+    return r;
+}
+
 int display_mpc_redrew(struct display *d) {
+    if (d->dry) return 0;
     struct drm_mode_get_plane g = {.plane_id = d->base};
     if (xioctl(d->fd, DRM_IOCTL_MODE_GETPLANE, &g) || g.fb_id == d->base_fb) return 0;
     d->base_fb = g.fb_id;
@@ -110,6 +152,7 @@ int display_mpc_redrew(struct display *d) {
 
 int display_hide(struct display *d) {
     if (!d->lit) return 0;
+    if (d->dry) { dry_wait(d); d->lit = 0; return 0; }
     struct drm_mode_set_plane off = {.plane_id = d->plane};
     if (xioctl(d->mpc, DRM_IOCTL_MODE_SETPLANE, &off)) return fail("SETPLANE off (exiting removes it)");
     d->lit = 0;
@@ -122,3 +165,4 @@ void display_close(struct display *d) {
     if (d->fd >= 0) close(d->fd);
     d->mpc = d->fd = -1;
 }
+#endif

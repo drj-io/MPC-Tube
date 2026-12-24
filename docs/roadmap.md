@@ -30,9 +30,9 @@ Before each test: save the open project. These tests shouldn't restart the MPC a
 ## 2. Hit a pad, get a picture
 
 - ~~Prototype: four scenes from pads, through a MIDI track.~~ Done 2026-12-22 on the XL: 82 hits, all shown. See the [player](../player/README.md)
-- Get slow hits under the goal: the prototype averaged 30.5 ms, but only 67% were within 36 ms
-- The instrument plugin, talking to the player
-- Two clips on two notes, cutting instantly
+- ~~Get slow hits under the goal.~~ Done 2026-12-23 on the XL: all 511 hits shown were within 36 ms. The prototype managed 67%
+- The [instrument plugin](../plugin/README.md), talking to the player: done, running on the XL since 2026-12-23
+- ~~Cutting instantly between scenes.~~ Measured on the XL 2026-12-23: 9.8 ms on average, 18.4 ms at worst
 - All four note sources: pads, external gear, a recorded clip, another track
 
 **Pass:** the first frame shows within about 36 ms of the note, filmed in slow motion with the pad in shot.
@@ -66,7 +66,6 @@ Before each test: save the open project. These tests shouldn't restart the MPC a
 | What caused the five dropped frames at the start of the busy test? | Step 1 |
 | Can software decoding run two clips at once? If not, can the hardware decoder? | Step 4 |
 | How much memory is free with a big project open? | Step 1 |
-| Which gesture always brings back the MPC's screen? | Before step 2 |
 | Can the player use the graphics chip? | Before step 5 |
 | Should a video's own sound ever play, perhaps as a sample on the same note? | After step 3 |
 | Do the older 32-bit MPCs matter? They're much slower and would need their own build | After step 4 |

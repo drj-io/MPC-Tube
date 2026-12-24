@@ -1,9 +1,10 @@
 # Player
 
-Two programs that put video on the MPC's screen, over the running MPC app. Each is a single file with everything built in. Nothing is installed, and the MPC app isn't restarted.
+Three programs that put video on the MPC's screen, over the running MPC app. Each is a single file with everything built in. Nothing is installed, and the MPC app isn't restarted.
 
 - **mpctube-player** loops one MP4.
 - **mpctube-pads** is the prototype for "hit a pad, get a picture". It cuts one MP4 into equal scenes and plays them from notes.
+- **mpctube-stage** is the video half of the [plugin](../plugin/README.md), which starts it. It isn't meant to be started by hand.
 
 ## Use it
 
@@ -57,7 +58,7 @@ MPC XL, 2026-12-22, about a minute of someone playing pads through a MIDI track:
 
 The clock starts when the note reaches our program and stops when the screen chip has switched to the picture. It leaves out the time from finger to note and the time the panel takes to draw, so the real delay is longer. Nobody has filmed it yet.
 
-The slow hits are probably waiting behind other screen updates, ours and the MPC's: we saw 615 MPC redraws during the session. An idea to try: when the video layer is already on, copy the first picture of a new scene straight into the buffer on screen, instead of waiting for a turn to switch.
+The slow hits are probably waiting behind other screen updates, ours and the MPC's: we saw 615 MPC redraws during the session. The plugin's stage program now tries this: when the video layer is already on, copy the first picture of a new scene straight into the buffer on screen, instead of waiting for a turn to switch.
 
 ## Results: looping one clip
 

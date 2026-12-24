@@ -1,6 +1,6 @@
 # Architecture
 
-How MPC Tube should work inside the MPC. This is a design, not a description of working code.
+How MPC Tube works inside the MPC. The first [plugin](../plugin/README.md) follows this design, and has run on the XL since 2026-12-23.
 
 Each claim about the hardware is marked:
 
@@ -10,23 +10,23 @@ Each claim about the hardware is marked:
 
 ## The short version
 
-A normal plugin page can't show video. The MPC draws those pages itself, and one small animated strip at 15 fps used 25 to 55% of a processor core (**Noted**). So the job is split in three:
+A normal plugin page can't show video. The MPC draws those pages itself, and one small animated strip at 15 fps used 25 to 55% of a processor core (**Noted**). So the job is split in two:
 
 ```mermaid
 flowchart LR
   A[Pads] --> P
   B[External MIDI] --> P
   C[Clips and other tracks] --> P
-  P["<b>Plugin</b><br/>receives notes,<br/>saves the set"] -- "tiny messages,<br/>shared memory" --> V["<b>Player</b><br/>separate process,<br/>decodes and mixes"]
-  V -- "finished frames" --> D["<b>Display add-in</b><br/>inside the MPC app,<br/>puts frames on screen"]
-  D --> S[MPC screen]
+  P["<b>Plugin</b><br/>receives notes,<br/>saves your pads"] -- "tiny messages,<br/>shared memory" --> V["<b>Stage</b><br/>separate program,<br/>plays the video"]
+  V -- "its own display layer" --> S[MPC screen]
 ```
 
 | Part | Job | Hard rule |
 |---|---|---|
-| **Plugin** | An instrument. Receives notes, holds the scene map, offers macros to Q-Links | Never opens files, waits or allocates memory on the audio thread |
-| **Player** | Decodes video, applies effects, mixes layers | Runs on its own, so if it crashes the MPC keeps playing |
-| **Display add-in** | Shows the player's frames over the MPC's screen, and gives the screen back | Kept as small as possible, because a crash here takes the MPC down |
+| **Plugin** | An instrument. Receives notes, holds the scene map, starts and stops the stage | Never opens files, waits or allocates memory on the audio thread |
+| **Stage** | Unpacks the video, and puts it on a display layer above the MPC's own | Runs on its own, so if it crashes the MPC keeps playing. Leaves when the plugin or the MPC app goes away |
+
+An earlier design had a third part, a display add-in loaded into the MPC app. We dropped it: borrowing the app's display connection works from outside, needs no restart, and leaves nothing to reload after a reboot.
 
 ## What the hardware has
 
@@ -61,7 +61,9 @@ This is the make-or-break part. There are two routes.
 There are two ways to act on its behalf:
 
 - **Borrow its display connection** from a separate root process (`pidfd_getfd`). This needs no restart, so it's how we test. **Seen:** it works on the XL. The borrowed connection is shared, so the tool must not change its settings, and must remove its layer when it exits. Our picture's buffer belongs to our own process, so the system should also remove it if that process dies (**Bet:** we haven't killed it mid-picture yet).
-- **Work from inside the MPC app** as an add-in. This is the sturdier choice for the finished product, but loading it restarts the app.
+- **Work from inside the MPC app** as an add-in. This is the fallback if borrowing causes trouble. Loading an add-in restarts the app.
+
+The borrowed connection also counts as the MPC app's own. If we kept it open after the app quit, a restarted app might not get the display, so the stage leaves as soon as the app is gone (tested on a Mac only).
 
 **Route B: paint over the MPC's picture.** The add-in catches each screen update and paints our frame on top. **Noted:** this works on the MPC Sample. That device has a small 320 × 240 screen on a different kind of connection, so it's encouraging but proves little about the XL.
 
@@ -82,19 +84,19 @@ Opening a file and finding a frame is too slow for a drum hit, so:
 
 Memory for step 2: one 1280 × 800 frame is 1.5 MB. Eight frames for each of 16 clips is about 197 MB. For all 128 notes it would be about 1.6 GB, so only the current bank is kept ready.
 
-**Target:** the first frame appears within two screen refreshes of the note, about 36 ms at the refresh rates above. The first prototype averaged 30.5 ms from receiving the note, with 67% of hits inside the goal and 53 ms at worst (**Seen, XL only**). That leaves out the time from finger to note.
+**Target:** the first frame appears within two screen refreshes of the note, about 36 ms at the refresh rates above. The first prototype averaged 30.5 ms from receiving the note, with 67% of hits inside the goal and 53 ms at worst (**Seen, XL only**). That leaves out the time from finger to note. The plugin's fast cut averages 9.8 ms, with 18.4 ms at worst over 489 hits (**Seen, XL only**, 2026-12-23).
 
 ## When things go wrong
 
 | Problem | What should happen |
 |---|---|
 | Video can't keep up | Drop frames, show it in the plugin, leave audio alone |
-| Player crashes | Give the screen back, restart the player, keep the music going |
+| Stage crashes | Give the screen back, restart it, keep the music going |
 | Clip is missing | The pad says "File not found", and other pads still work |
-| You need the MPC's screen mid-show | One gesture always hides the video. Which one is still to be decided |
-| The MPC restarts | On both devices add-ins stop loading after a reboot (**Noted**), so starting MPC Tube needs a clear, safe step |
+| You need the MPC's screen mid-show | STOP hides the video. If nothing is playing, hit the same pad again |
+| The MPC restarts | The plugin loads with the project and starts the stage itself (**Bet**) |
 
 ## Limits we accept
 
-- Add-ins and root access are unofficial. An MPC update could break the display part, and Akai says that changes made this way may void the warranty.
-- Installing or updating the add-in restarts the MPC app, which loses unsaved work. Always ask first.
+- Using the display this way is unofficial. An MPC update could break it, and Akai says that changes made with root access may void the warranty.
+- Installing a plugin can mean restarting the MPC app, which loses unsaved work. Always ask first.

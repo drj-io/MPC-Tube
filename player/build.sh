@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds mpctube-player for the 64-bit MPCs (XL, Live III) on a Mac, as one self-contained file.
+# Builds the player programs for the 64-bit MPCs (XL, Live III) on a Mac, each as one self-contained file.
 # Needs zig 0.17: set ZIG, or have it on the PATH. The first run downloads and builds FFmpeg (H.264 and MP4 parts only).
 set -e
 cd "$(dirname "$0")"
@@ -28,4 +28,6 @@ for p in player pads; do
   "$ZIG" cc $T -static -O3 -s -Wall -Wextra -Wno-deprecated-declarations -I"$B/ff/include" -o "$B/mpctube-$p" \
     src/$p.c src/display.c src/film.c src/midi.c -L"$B/ff/lib" -lavformat -lavcodec -lavutil -lm -lpthread
 done
-ls -l "$B/mpctube-player" "$B/mpctube-pads"
+"$ZIG" cc $T -static -O3 -s -Wall -Wextra -Wno-deprecated-declarations -I"$B/ff/include" -I../plugin/src -o "$B/mpctube-stage" \
+  src/stage.c src/display.c src/film.c -L"$B/ff/lib" -lavformat -lavcodec -lavutil -lm -lpthread
+ls -l "$B/mpctube-stage" "$B/mpctube-player" "$B/mpctube-pads"

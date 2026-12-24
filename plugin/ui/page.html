@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8"><title>MPC Tube plugin page</title>
+<!-- The plugin's page at its real size, 1280 x 628. art.mjs photographs it into skins/. Colors: theme/tokens.json. -->
+<link rel="stylesheet" href="../../theme/tokens.css">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{background:transparent}
+body{width:1280px;height:628px;overflow:hidden;font:600 24px/1.2 var(--font-ui);color:var(--champagne)}
+#page{position:relative;width:1280px;height:628px;overflow:hidden;background:radial-gradient(900px 420px at 50% 112%,#A81C78 0,#4A1459 42%,transparent 78%),linear-gradient(180deg,var(--lacquer),var(--plum) 45%,var(--velvet))}
+#logo{position:absolute;left:28px;top:-3px;height:112px}
+#hair{position:absolute;left:0;right:0;top:104px;height:2px;background:linear-gradient(90deg,var(--pink),var(--mulberry) 45%,transparent)}
+[data-b]{position:absolute}
+.card{width:286px;height:232px;border-radius:14px;overflow:hidden;background:var(--satin);box-shadow:0 0 0 2px var(--mulberry)}
+.card i{display:block;height:180px;background:center/cover}
+.card b{position:absolute;left:14px;top:140px;font-size:26px;text-shadow:0 0 8px var(--plum),0 0 3px var(--plum),0 1px 2px var(--plum)}
+.card i::after{content:"";position:absolute;inset:90px 0 52px;background:linear-gradient(transparent,#140A1ACC)}
+.card span{position:absolute;left:0;right:0;bottom:0;height:52px;line-height:52px;padding-left:14px;font-size:23px;color:var(--champagne)}
+.on .card{box-shadow:0 0 0 5px var(--pink),0 0 14px 3px var(--pink)}
+.on .card span{background:var(--pink);color:var(--plum);font-weight:700}
+.note{position:absolute;top:352px;width:286px;height:48px;border-radius:0 0 14px 14px}
+.btn{height:76px;border-radius:12px;background:var(--satin);box-shadow:inset 0 0 0 2px var(--mulberry);display:flex;align-items:center;justify-content:center;gap:14px;font-size:26px}
+.lamp{width:20px;height:20px;border-radius:50%;background:var(--mulberry)}
+.on .btn.video{box-shadow:inset 0 0 0 3px var(--cyan)}.on .lamp{background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
+.on .btn.seg{background:var(--champagne);color:var(--plum);box-shadow:none}
+.on .btn.forget{background:var(--mulberry)}
+.cap{position:absolute;top:462px;font-size:23px;font-weight:500;color:var(--champagne)}
+.foot{position:absolute;left:32px;right:32px;top:582px;font-size:22px;font-weight:500;color:var(--champagne)}
+/* the browser tile and the Track Edit picture */
+#tile{position:relative;width:270px;height:110px;border-radius:4px;overflow:hidden;background:linear-gradient(180deg,#2A0F3A,#A81C78 70%,#FF1F8F)}
+#tile u{position:absolute;left:135px;top:4px;width:110px;height:110px;margin-left:-55px;border-radius:50%;background:linear-gradient(180deg,#FF9E5E,#FF1F8F 85%)}
+#tile::after{content:"";position:absolute;inset:0;background:radial-gradient(150px 62px at 50% 52%,#140A1ADD 40%,transparent)}
+#tile img{position:absolute;left:50%;top:-2px;height:116px;transform:translateX(-50%);z-index:1}
+</style>
+<div id="page">
+  <img id="logo" src="../../brand/logo.svg" alt=""><div id="hair"></div>
+  <div class="cap" style="left:352px">When a scene ends, show</div>
+  <div class="cap" style="left:32px">Cover this screen</div>
+  <div class="cap" style="left:972px">Start over</div>
+  <div class="foot">First time? Hit any four pads. To change one, tap its scene and hit a new pad. STOP brings this screen back.</div>
+</div>
+<div id="tile"><u></u><img src="../../brand/logo.svg" alt=""></div>

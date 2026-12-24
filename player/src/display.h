@@ -9,6 +9,8 @@ struct display {
     uint32_t w, h;
     double refresh_ms;
     int lit;
+    int dry;              /* a pretend screen in memory, for rehearsals and for tests on a Mac */
+    unsigned pipe;        /* which screen output, for asking when it refreshes */
 };
 struct surface {          /* one NV12 picture, in the direction the MPC draws its screen */
     uint32_t fb, pitch;
@@ -17,6 +19,8 @@ struct surface {          /* one NV12 picture, in the direction the MPC draws it
 };
 
 int display_open(struct display *d, int mpc_pid);                 /* 0, or -1 with a message on stderr */
+int display_open_dry(struct display *d);                          /* the pretend screen */
+double display_next_refresh(struct display *d, double t);         /* when the first refresh after t starts (ms, CLOCK_MONOTONIC) */
 int display_surface(struct display *d, struct surface *s);        /* allocate one picture */
 int display_show(struct display *d, const struct surface *s);     /* returns once it's on screen */
 int display_hide(struct display *d);                              /* layer off, MPC's screen visible; can show again */

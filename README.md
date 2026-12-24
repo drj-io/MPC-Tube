@@ -4,7 +4,7 @@
 
 Notes can come from the pads, external MIDI gear, recorded clips, or another track.
 
-> **Status: early prototype.** Pads on an MPC XL trigger video scenes over the running MPC app, using a prototype that runs from temporary files. There's no plugin or installer yet. The [roadmap](docs/roadmap.md) has what's next.
+> **Status: working prototype.** The [instrument plugin](plugin/README.md) runs on an MPC XL and cuts between four built-in scenes in about 10 ms. Loading your own videos comes next. See the [roadmap](docs/roadmap.md).
 
 ## Start here
 
@@ -16,6 +16,7 @@ Notes can come from the pads, external MIDI gear, recorded clips, or another tra
 | [Architecture](docs/architecture.md) | How it should work inside the MPC, with what's proven and what isn't |
 | [Roadmap](docs/roadmap.md) | Milestones, pass marks and open questions |
 | [Player](player/README.md) | The programs that play an MP4 on the screen, looped or from pads, and how to run them |
+| [Plugin](plugin/README.md) | The MPC instrument: how to play it, build it and test it |
 | [Style guide](style-guide/index.html) | Open it in a browser. The mock screen is playable |
 
 ## The look
