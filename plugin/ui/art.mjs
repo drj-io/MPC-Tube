@@ -1,44 +1,64 @@
 #!/usr/bin/env node
-// Draws the plugin page's pictures into ../skins and the browser tile into ../browser_images.
-// Needs Google Chrome, ffmpeg, puppeteer-core (PUPPETEER_FROM, as in clips/neon-night/render.mjs) and neon-night.mp4.
+// Draws the plugin pages' pictures into ../skins and the browser tile into ../browser_images.
+// Needs Google Chrome and puppeteer-core (PUPPETEER_FROM, as in clips/neon-night/render.mjs).
 import { createRequire } from 'node:module';
 import { readFileSync, mkdirSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const puppeteer = createRequire(process.env.PUPPETEER_FROM || import.meta.url)('puppeteer-core');
 const at = (p) => fileURLToPath(new URL(p, import.meta.url));
 const L = JSON.parse(readFileSync(at('layout.json')));
 const skins = at('../skins/'), tiles = at('../browser_images/');
 mkdirSync(skins, { recursive: true }); mkdirSync(tiles, { recursive: true });
-const stills = L.stills.map((t) => 'data:image/png;base64,' + execFileSync('ffmpeg', ['-v', 'error', '-ss', String(t), '-i', at('../../clips/neon-night/neon-night.mp4'), '-frames:v', '1', '-vf', 'scale=572:-1', '-f', 'image2pipe', '-c:v', 'png', '-'], { maxBuffer: 1 << 26 }).toString('base64'));
 const b = await puppeteer.launch({ headless: true, executablePath: process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
 const p = await b.newPage();
-await p.setViewport({ width: 1280, height: 760 });
+await p.setViewport({ width: 1280, height: 1900 });
 await p.goto(new URL('page.html', import.meta.url).href);
-await p.evaluate((L, stills) => {
-  const page = document.querySelector('#page'), c = L.cards;
-  const add = (id, x, y, html) => { const e = document.createElement('div'); e.dataset.b = id; e.style.cssText = `left:${x}px;top:${y}px`; e.innerHTML = html; page.append(e); return e; };
-  L.scenes.forEach((s, i) => { const e = add('scene' + (i + 1), c.x + i * c.step, c.y, `<div class="card"><i></i><b>${s}</b><span></span></div>`); e.querySelector('i').style.backgroundImage = `url(${stills[i]})`; });
-  for (const k of L.buttons) {
-    const [x, y, w] = k.box, kind = k.id.replace(/\d/, '');
-    add(k.id, x, y, `<div class="btn ${kind === 'after' ? 'seg' : kind}" style="width:${w}px">${kind === 'video' ? '<div class="lamp"></div><span></span>' : k.text}</div>`);
+await p.evaluate((L) => {
+  const put = (page, cls, box, html = '', id) => {
+    const e = document.createElement('div'); e.className = cls; e.innerHTML = html;
+    e.style.cssText = `left:${box[0]}px;top:${box[1]}px;width:${box[2]}px;height:${box[3]}px`;
+    if (id) e.dataset.b = id;
+    document.getElementById(page).append(e);
+  };
+  const c = L.pads.cards, r = L.videos.rows;
+  for (let i = 0; i < c.cols * c.rows; i++) put('pads', 'slot', [c.x + (i % c.cols) * c.dx, c.y + Math.floor(i / c.cols) * c.dy, c.w, c.h]);
+  for (let i = 0; i < r.count; i++) put('videos', 'line', [r.x, r.y + i * r.dy, r.w, r.h]);
+  put('pads', '', [c.x, c.y, c.w, c.h], '<div class="mark"></div>', 'card');
+  put('videos', '', [r.x, r.y, r.w, r.h], '<div class="mark"></div>', 'row');
+  for (const page of ['pads', 'videos']) for (const k of L[page].buttons) {
+    const kind = k.id.replace(/\d/, '');
+    put(page, '', k.box, `<div class="btn ${kind} ${/back|next/.test(kind) ? 'arrow' : ''}">${kind === 'video' ? '<div class="lamp"></div><span></span>' : k.text}</div>`, page + '-' + k.id);
   }
-}, L, stills);
+}, L);
 await p.evaluate(() => document.fonts.ready);
-const shot = (path, x, y, width, height) => p.screenshot({ path, clip: { x, y, width, height }, omitBackground: true });
-const state = (on) => p.evaluate((on) => document.querySelectorAll('[data-b]').forEach((e) => {
-  e.classList.toggle('on', on); e.style.visibility = on === null ? 'hidden' : 'visible';
-  const s = e.querySelector('span'); if (s) s.textContent = e.dataset.b === 'video' ? (on ? 'Video on' : 'Video off') : on ? 'Now hit a pad' : 'Set pad';
-}), on);
-const c = L.cards, g = c.glow;
-for (const on of [false, true]) {
-  await state(on);
-  const n = on ? 'on' : 'off';
-  for (let i = 0; i < 4; i++) await shot(`${skins}scene${i + 1}_${n}.png`, c.x + i * c.step - g, c.y - g, c.w + 2 * g, c.h + 2 * g);
-  for (const k of L.buttons) await shot(`${skins}${k.id}_${n}.png`, ...k.box);
+const show = (id, on) => p.evaluate((id, on) => document.querySelectorAll('[data-b]').forEach((e) => {
+  e.style.visibility = e.dataset.b === id ? 'visible' : 'hidden'; e.classList.toggle('on', on);
+  const s = e.querySelector('span'); if (s) s.textContent = on ? 'Video on' : 'Video off';
+}), id, on);
+const shot = async (path, page, x, y, width, height, alone) => {
+  const top = await p.evaluate((page) => document.getElementById(page).getBoundingClientRect().top, page);
+  if (alone) await p.evaluate(() => document.body.classList.add('alone'));
+  await p.screenshot({ path, clip: { x, y: y + top, width, height }, omitBackground: true });
+  if (alone) await p.evaluate(() => document.body.classList.remove('alone'));
+};
+await p.addStyleTag({ content: '.alone .page{background:none}.alone .slot,.alone .line,.alone .page>.cap,.alone .foot,.alone .hair,.alone .logo{visibility:hidden}' });
+for (const page of ['pads', 'videos']) {
+  await show('', false);
+  await shot(`${skins}${page}.png`, page, 0, 0, 1280, 628);
+  for (const k of L[page].buttons) for (const on of [false, true]) {
+    await show(`${page}-${k.id}`, on);
+    await shot(`${skins}${page}_${k.id}_${on ? 'on' : 'off'}.png`, page, ...k.box, true);
+  }
 }
-await state(null);
-await shot(`${skins}page.png`, 0, 0, 1280, 628);
+for (const [id, page, k] of [['card', 'pads', L.pads.cards], ['row', 'videos', L.videos.rows]]) for (const on of [false, true]) {
+  await show(id, on);
+  await shot(`${skins}${id}_${on ? 'on' : 'off'}.png`, page, k.x - k.glow, k.y - k.glow, k.w + 2 * k.glow, k.h + 2 * k.glow, true);
+}
+for (const id of ['hint', 'folder', 'film']) {
+  await p.evaluate((id) => { const e = document.getElementById(id); Object.assign(e.style, { left: '0', top: '1450px' }); document.querySelectorAll('#hint,.icon').forEach((o) => (o.style.visibility = o === e ? 'visible' : 'hidden')); }, id);
+  await (await p.$('#' + id)).screenshot({ path: `${skins}${id}.png`, omitBackground: true });
+}
+await p.evaluate(() => { document.querySelectorAll('#hint,.icon').forEach((o) => (o.style.visibility = 'hidden')); document.getElementById('tile').style.visibility = 'visible'; });
 await (await p.$('#tile')).screenshot({ path: `${tiles}soundsmode.png`, omitBackground: true });
 await b.close();
-console.log('drew the page and the tile');
+console.log('drew the pages and the tile');

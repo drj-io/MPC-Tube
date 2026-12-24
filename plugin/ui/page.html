@@ -1,40 +1,47 @@
-<!doctype html><meta charset="utf-8"><title>MPC Tube plugin page</title>
-<!-- The plugin's page at its real size, 1280 x 628. art.mjs photographs it into skins/. Colors: theme/tokens.json. -->
+<!doctype html><meta charset="utf-8"><title>MPC Tube plugin pages</title>
+<!-- The plugin's pages at their real size, 1280 x 628. art.mjs photographs them into skins/. Colors: theme/tokens.json. -->
 <link rel="stylesheet" href="../../theme/tokens.css">
 <style>
 *{box-sizing:border-box;margin:0}
 html,body{background:transparent}
-body{width:1280px;height:628px;overflow:hidden;font:600 24px/1.2 var(--font-ui);color:var(--champagne)}
-#page{position:relative;width:1280px;height:628px;overflow:hidden;background:radial-gradient(900px 420px at 50% 112%,#A81C78 0,#4A1459 42%,transparent 78%),linear-gradient(180deg,var(--lacquer),var(--plum) 45%,var(--velvet))}
-#logo{position:absolute;left:28px;top:-3px;height:112px}
-#hair{position:absolute;left:0;right:0;top:104px;height:2px;background:linear-gradient(90deg,var(--pink),var(--mulberry) 45%,transparent)}
+body{width:1280px;font:600 24px/1.2 var(--font-ui);color:var(--champagne)}
+.page{position:relative;width:1280px;height:628px;overflow:hidden;background:radial-gradient(900px 420px at 50% 112%,#A81C78 0,#4A1459 42%,transparent 78%),linear-gradient(180deg,var(--lacquer),var(--plum) 45%,var(--velvet))}
+.logo{position:absolute;left:28px;top:-3px;height:112px}
+.hair{position:absolute;left:0;right:0;top:104px;height:2px;background:linear-gradient(90deg,var(--pink),var(--mulberry) 45%,transparent)}
 [data-b]{position:absolute}
-.card{width:286px;height:232px;border-radius:14px;overflow:hidden;background:var(--satin);box-shadow:0 0 0 2px var(--mulberry)}
-.card i{display:block;height:180px;background:center/cover}
-.card b{position:absolute;left:14px;top:140px;font-size:26px;text-shadow:0 0 8px var(--plum),0 0 3px var(--plum),0 1px 2px var(--plum)}
-.card i::after{content:"";position:absolute;inset:90px 0 52px;background:linear-gradient(transparent,#140A1ACC)}
-.card span{position:absolute;left:0;right:0;bottom:0;height:52px;line-height:52px;padding-left:14px;font-size:23px;color:var(--champagne)}
-.on .card{box-shadow:0 0 0 5px var(--pink),0 0 14px 3px var(--pink)}
-.on .card span{background:var(--pink);color:var(--plum);font-weight:700}
-.note{position:absolute;top:352px;width:286px;height:48px;border-radius:0 0 14px 14px}
-.btn{height:76px;border-radius:12px;background:var(--satin);box-shadow:inset 0 0 0 2px var(--mulberry);display:flex;align-items:center;justify-content:center;gap:14px;font-size:26px}
+.slot{position:absolute;border-radius:12px;background:var(--velvet);box-shadow:inset 0 0 0 2px var(--satin)}
+.line{position:absolute;border-radius:10px;background:var(--velvet)}
+.mark{border-radius:12px;width:100%;height:100%}
+.on .mark{box-shadow:0 0 0 4px var(--pink),0 0 9px 2px var(--pink)}
+.btn{border-radius:12px;background:var(--satin);box-shadow:inset 0 0 0 2px var(--mulberry);display:flex;align-items:center;justify-content:center;gap:14px;font-size:26px;width:100%;height:100%}
+.btn.arrow{font-size:46px;padding-bottom:8px}
+.on .btn{background:var(--mulberry)}
 .lamp{width:20px;height:20px;border-radius:50%;background:var(--mulberry)}
-.on .btn.video{box-shadow:inset 0 0 0 3px var(--cyan)}.on .lamp{background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
-.on .btn.seg{background:var(--champagne);color:var(--plum);box-shadow:none}
-.on .btn.forget{background:var(--mulberry)}
-.cap{position:absolute;top:462px;font-size:23px;font-weight:500;color:var(--champagne)}
-.foot{position:absolute;left:32px;right:32px;top:582px;font-size:22px;font-weight:500;color:var(--champagne)}
-/* the browser tile and the Track Edit picture */
+.on .btn.video{background:var(--satin);box-shadow:inset 0 0 0 3px var(--cyan)}.on .lamp{background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
+.on .btn.after{background:var(--champagne);color:var(--plum);box-shadow:none}
+.btn.use{background:var(--pink);color:var(--plum);box-shadow:none;font-weight:700}.on .btn.use{background:var(--champagne)}
+.cap{position:absolute;font-size:23px;font-weight:500}
+.foot{position:absolute;left:32px;right:32px;top:578px;font-size:22px;font-weight:500}
+#hint{position:absolute;left:950px;top:206px;width:298px;height:250px;font-size:24px;font-weight:500;line-height:1.35}
+#hint b{display:block;margin-bottom:12px;font-weight:500}
+#hint,.icon,#tile{visibility:hidden}
+.icon{position:absolute;width:32px;height:32px}
+/* the browser tile */
 #tile{position:relative;width:270px;height:110px;border-radius:4px;overflow:hidden;background:linear-gradient(180deg,#2A0F3A,#A81C78 70%,#FF1F8F)}
 #tile u{position:absolute;left:135px;top:4px;width:110px;height:110px;margin-left:-55px;border-radius:50%;background:linear-gradient(180deg,#FF9E5E,#FF1F8F 85%)}
 #tile::after{content:"";position:absolute;inset:0;background:radial-gradient(150px 62px at 50% 52%,#140A1ADD 40%,transparent)}
 #tile img{position:absolute;left:50%;top:-2px;height:116px;transform:translateX(-50%);z-index:1}
 </style>
-<div id="page">
-  <img id="logo" src="../../brand/logo.svg" alt=""><div id="hair"></div>
-  <div class="cap" style="left:352px">When a scene ends, show</div>
-  <div class="cap" style="left:32px">Cover this screen</div>
-  <div class="cap" style="left:972px">Start over</div>
-  <div class="foot">First time? Hit any four pads. To change one, tap its scene and hit a new pad. STOP brings this screen back.</div>
+<div class="page" id="pads">
+  <img class="logo" src="../../brand/logo.svg" alt=""><div class="hair"></div>
+  <div class="cap" style="left:952px;top:203px">When a video ends</div>
+  <div class="foot">Hit a pad, or tap it here, to select it. To give pads your own videos, go to VIDEOS. STOP brings this screen back.</div>
 </div>
+<div class="page" id="videos">
+  <img class="logo" src="../../brand/logo.svg" alt=""><div class="hair"></div>
+  <div class="foot">Plays MP4 and MOV videos. The first time a video goes on a pad, MPC Tube makes its own copy. Your file isn't changed.</div>
+</div>
+<div id="hint"><b>1. Choose a folder with Change folder.</b><b>2. Tap a video, then hit every pad that should play it.</b><b>3. Tap the video again when you're done.</b></div>
+<svg class="icon" id="folder" viewBox="0 0 32 32"><path d="M3 8a3 3 0 0 1 3-3h6l3 4h11a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="#FF9E5E"/></svg>
+<svg class="icon" id="film" viewBox="0 0 32 32"><rect x="3" y="6" width="26" height="20" rx="4" fill="none" stroke="#C9A6D8" stroke-width="2.5"/><path d="M13 11.5v9l8-4.5z" fill="#C9A6D8"/></svg>
 <div id="tile"><u></u><img src="../../brand/logo.svg" alt=""></div>

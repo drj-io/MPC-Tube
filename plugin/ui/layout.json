@@ -1,16 +1,31 @@
 {
-  "comment": "Where everything sits on the 1280 x 628 page. art.mjs draws it, make_skin.py wires it to the plugin. glow = extra room around a picture",
-  "scenes": ["Night Drive", "Mirror Ball", "Levels", "Tunnel"],
-  "stills": [0.8, 2.8, 4.8, 6.8],
-  "cards": {"x": 32, "y": 120, "w": 286, "h": 232, "step": 310, "glow": 11},
-  "notes": {"x": 46, "y": 366, "w": 268, "h": 44, "step": 310, "size": 34},
-  "status": [330, 14, 700, 54, 42],
-  "info": [330, 64, 700, 36, 29],
-  "buttons": [
-    {"id": "video", "param": "Video", "text": "Video", "box": [32, 496, 286, 76]},
-    {"id": "after0", "param": "Scene Ends", "of": 3, "at": 0, "text": "MPC screen", "box": [352, 496, 190, 76]},
-    {"id": "after1", "param": "Scene Ends", "of": 3, "at": 1, "text": "Loop it", "box": [552, 496, 190, 76]},
-    {"id": "after2", "param": "Scene Ends", "of": 3, "at": 2, "text": "Hold it", "box": [752, 496, 190, 76]},
-    {"id": "forget", "param": "Forget Pads", "text": "Forget pads", "box": [972, 496, 276, 76]}
-  ]
+  "comment": "Where everything sits on the two 1280 x 628 pages. art.mjs draws it, make_skin.py wires it to the plugin. box: x, y, width, height",
+  "status": [330, 12, 900, 52, 40],
+  "line2": [330, 62, 900, 36, 28],
+  "pads": {
+    "cards": {"x": 32, "y": 118, "w": 216, "h": 84, "dx": 226, "dy": 92, "cols": 4, "rows": 4, "glow": 8},
+    "page": [160, 496, 160, 56, 28],
+    "buttons": [
+      {"id": "back", "param": "Pads Back", "text": "\u2039", "box": [32, 494, 116, 60]},
+      {"id": "next", "param": "Pads Next", "text": "\u203a", "box": [332, 494, 116, 60]},
+      {"id": "video", "param": "Video", "box": [950, 118, 298, 70]},
+      {"id": "after0", "param": "Scene Ends", "of": 3, "at": 0, "text": "Back to the MPC", "box": [950, 240, 298, 54]},
+      {"id": "after1", "param": "Scene Ends", "of": 3, "at": 1, "text": "Loop it", "box": [950, 302, 298, 54]},
+      {"id": "after2", "param": "Scene Ends", "of": 3, "at": 2, "text": "Hold it", "box": [950, 364, 298, 54]},
+      {"id": "clear", "param": "Clear Pad", "text": "Clear pad", "box": [716, 494, 210, 60]},
+      {"id": "forget", "param": "Forget Pads", "text": "Clear all pads", "box": [950, 494, 298, 60]}
+    ]
+  },
+  "videos": {
+    "rows": {"x": 32, "y": 118, "w": 894, "h": 50, "dy": 54, "count": 8, "glow": 6},
+    "page": [1064, 496, 80, 56, 28],
+    "buttons": [
+      {"id": "change", "param": "Change Folder", "text": "Change folder", "box": [950, 118, 298, 70], "browsing": 0},
+      {"id": "never", "param": "Change Folder", "text": "Never mind", "box": [950, 118, 298, 70], "browsing": 1},
+      {"id": "up", "param": "Up", "text": "Up one folder", "box": [950, 200, 298, 70], "browsing": 1},
+      {"id": "use", "param": "Use Folder", "text": "Use this folder", "box": [950, 282, 298, 70], "browsing": 1},
+      {"id": "back", "param": "List Back", "text": "\u2039", "box": [950, 494, 104, 60]},
+      {"id": "next", "param": "List Next", "text": "\u203a", "box": [1144, 494, 104, 60]}
+    ]
+  }
 }

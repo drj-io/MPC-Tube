@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds the player programs for the 64-bit MPCs (XL, Live III) on a Mac, each as one self-contained file.
-# Needs zig 0.17: set ZIG, or have it on the PATH. The first run downloads and builds FFmpeg (H.264 and MP4 parts only).
+# Needs zig 0.17: set ZIG, or have it on the PATH. The first run downloads and builds FFmpeg (only the parts that read MP4 and MOV and make ready copies).
 set -e
 cd "$(dirname "$0")"
 V=9.0.1
@@ -9,7 +9,7 @@ ZIG=${ZIG:-zig}
 command -v "$ZIG" >/dev/null || { echo "zig not found. Set ZIG=/path/to/zig" >&2; exit 1; }
 B=$PWD/.build; T="-target aarch64-linux-musl -mcpu=cortex_a55"
 mkdir -p "$B/bin"
-if [ ! -f "$B/ff/lib/libavformat.a" ]; then
+if [ ! -f "$B/ff/lib/libswscale.a" ]; then
   [ -f "$B/ffmpeg.tar.xz" ] || curl -fL -o "$B/ffmpeg.tar.xz" "https://ffmpeg.org/releases/ffmpeg-$V.tar.xz"
   echo "$SHA  $B/ffmpeg.tar.xz" | shasum -a 256 -c -
   rm -rf "$B/src" "$B/obj"; mkdir -p "$B/src" "$B/obj"
@@ -20,8 +20,9 @@ if [ ! -f "$B/ff/lib/libavformat.a" ]; then
   (cd "$B/obj" && "$B/src/configure" --prefix="$B/ff" --enable-cross-compile --arch=aarch64 --target-os=linux \
     --cc="$B/bin/cc" --ar="$B/bin/ar" --ranlib="$B/bin/ranlib" --pkg-config=false --disable-stripping \
     --disable-everything --disable-autodetect --disable-programs --disable-doc --disable-avdevice --disable-avfilter \
-    --disable-swscale --disable-swresample --disable-network --disable-debug --enable-pic \
-    --enable-decoder=h264 --enable-parser=h264 --enable-demuxer=mov --enable-protocol=file \
+    --disable-swresample --disable-network --disable-debug --enable-pic \
+    --enable-decoder=h264,hevc,mjpeg,prores,mpeg4 --enable-parser=h264,hevc,mjpeg,mpeg4video --enable-encoder=mjpeg \
+    --enable-demuxer=mov --enable-protocol=file \
     && make -j8 && make install)
 fi
 for p in player pads; do
@@ -29,5 +30,5 @@ for p in player pads; do
     src/$p.c src/display.c src/film.c src/midi.c -L"$B/ff/lib" -lavformat -lavcodec -lavutil -lm -lpthread
 done
 "$ZIG" cc $T -static -O3 -s -Wall -Wextra -Wno-deprecated-declarations -I"$B/ff/include" -I../plugin/src -o "$B/mpctube-stage" \
-  src/stage.c src/display.c src/film.c -L"$B/ff/lib" -lavformat -lavcodec -lavutil -lm -lpthread
+  src/stage.c src/display.c src/library.c src/voice.c src/ready.c src/mixer.c -L"$B/ff/lib" -lavformat -lavcodec -lswscale -lavutil -lm -lpthread
 ls -l "$B/mpctube-stage" "$B/mpctube-player" "$B/mpctube-pads"

@@ -1,28 +1,54 @@
 #!/bin/sh
 # Tests the plugin and its video program together on this Mac, with a pretend screen. Run plugin/build.sh first.
-# Needs Homebrew's ffmpeg for its libraries (FFMPEG=/path to use another).
-set -e
-cd "$(dirname "$0")/.."
+# The parts run side by side, each with its own pretend screen. Needs Homebrew's ffmpeg (FFMPEG=/path to use another).
+cd "$(dirname "$0")/.." || exit 1
 SDK=${MPC_SDK:-$PWD/../../mpc-chess}; FF=${FFMPEG:-/opt/homebrew/opt/ffmpeg}
-B=$PWD/build/test; OUT=$B/out
-rm -rf "$B"; mkdir -p "$OUT" "$B/Content"
-P=../player/src
-cc -O2 -Wall -Wextra -Wno-deprecated-declarations -I"$FF/include" -Isrc -o "$B/Content/mpctube-stage" $P/stage.c $P/display.c $P/film.c -L"$FF/lib" -lavformat -lavcodec -lavutil &
-c++ -std=c++17 -O2 -I"$SDK/framework" -Isrc -o "$B/pads_test" tests/pads_test.cpp &
+B=$PWD/build/test; P=../player/src
+rm -rf "$B"; mkdir -p "$B/Content" "$B/drives/CARD/Videos/More" "$B/drives/CARD/Empty" "$B/drives/STICK"
+cc -O2 -Wall -Wextra -Wno-deprecated-declarations -I"$FF/include" -Isrc -o "$B/Content/mpctube-stage" $P/stage.c $P/display.c $P/library.c $P/voice.c $P/ready.c $P/mixer.c \
+  -L"$FF/lib" -lavformat -lavcodec -lswscale -lavutil & A1=$!
+c++ -std=c++17 -O2 -I"$SDK/framework" -Isrc -o "$B/pads_test" tests/pads_test.cpp & A2=$!
 cp Content/neon-night.mp4 "$B/Content/"
+# test videos: a different picture each, so a wrong one can't pass
+V=$B/drives/CARD/Videos
+mk() { ffmpeg -v error -y -f lavfi -i "testsrc2=s=$2:r=$3:d=$4" -vf "$5,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:v libx264 -preset ultrafast -crf 12 "$V/$1"; }
+mk "clip 1.mp4" 1280x800 30 1 "hue=h=0" & mk "clip 2.mp4" 1280x800 30 1.5 "hflip" & mk "clip 10.mov" 640x400 25 1 "vflip" &
+mk "Ünïversal vidéo with a really long file name.mp4" 1280x800 60 1 "transpose=1,scale=1280:800" &
+wait $A1 && wait $A2 || exit 1
 wait
-MPC_PLUGIN_FOLDER=$B MPCTUBE_DRY=$OUT "$B/pads_test" "$PWD/build/native/mpc-tube.dylib" || { c=$?; [ $c = 137 ] || exit $c; }
-sleep 0.5
-if pgrep -f "$B/Content/neon-night.mp4" >/dev/null; then echo "FAIL  the video program outlived the MPC app"; exit 1; fi
-echo "ok    the video program leaves when the MPC app dies"
-# Is the picture on screen after each hit really the first picture of that scene?
-ffmpeg -v error -y -i Content/neon-night.mp4 -vf "select='not(mod(n,60))'" -fps_mode passthrough -f rawvideo -pix_fmt yuv420p "$B/first.yuv"
-N=0
-for f in "$OUT"/hit-*.gray; do
-  s=${f##*scene-}; s=${s%.gray}
-  dd if="$B/first.yuv" bs=512000 skip=$(((s-1)*3)) count=2 2>/dev/null | cmp -s - "$f" || { echo "FAIL  wrong picture: $f"; exit 1; }
-  N=$((N+1))
+for i in 3 4 5 6 7; do cp "$V/clip 1.mp4" "$V/clip $i.mp4"; done
+cp "$V/clip 1.mp4" "$V/More/inside.mp4"; echo "not a video" > "$V/broken.mp4"; echo x > "$V/._clip 1.mp4"; echo x > "$V/notes.txt"
+export MPC_PLUGIN_FOLDER=$B MPCTUBE_CARD=$B/drives/CARD MPCTUBE_DRIVES=$B/drives/CARD:$B/drives/STICK
+for t in scenes folders old; do
+  mkdir -p "$B/$t"
+  (MPCTUBE_DRY=$B/$t MPCTUBE_COPIES=$B/$t/copies "$B/pads_test" "$PWD/build/native/mpc-tube.dylib" $t > "$B/$t.txt" 2>&1; echo $? > "$B/$t.code") 2>/dev/null &
 done
-echo "ok    the right picture after every hit ($N pictures compared)"
-if grep -hE "failed|bad|can.t" "$OUT"/stage-*.log; then exit 1; fi
-cat $(ls -tr "$OUT"/stage-*.log | head -1)
+wait
+BAD=0
+for t in scenes folders old; do
+  echo "--- $t"; cat "$B/$t.txt"
+  c=$(cat "$B/$t.code"); [ "$c" = 0 ] || { [ $t = old ] && [ "$c" = 137 ]; } || { echo "FAIL  $t stopped with $c"; BAD=1; }
+done
+echo "--- afterwards"
+sleep 0.5
+if pgrep -f "$B/Content/" >/dev/null; then echo "FAIL  the video program outlived the MPC app"; BAD=1; else echo "ok    the video program leaves when the MPC app dies"; fi
+# Is the picture on screen after each hit really the first picture of that pad's video? Compared with ffmpeg's own version of it.
+pic() { # hit file, video, frame
+  ffmpeg -hide_banner -f rawvideo -pix_fmt gray -s 800x1280 -i "$1" -i "$2" -frames:v 1 \
+    -lavfi "[1]select=eq(n\,$3),setpts=0,scale=1280:800:out_color_matrix=bt601:out_range=tv,transpose=1,format=yuv420p,extractplanes=y[b];[0][b]psnr" -f null - 2>&1 | sed -n 's/.*average:\([0-9a-z]*\).*/\1/p'
+}
+N=0; LOW=999
+judge() { r=$(pic "$1" "$2" "$3"); [ "$r" = inf ] && r=99; [ "${r:-0}" -ge 28 ] || { echo "FAIL  wrong picture ($r dB): $1"; BAD=1; }; N=$((N+1)); [ "${r:-0}" -lt $LOW ] && LOW=$r; }
+for f in "$B"/scenes/hit-*.gray; do
+  case $f in *note-28.gray) s=0;; *note-33.gray) s=60;; *note-31.gray) s=120;; *) s=180;; esac
+  judge "$f" Content/neon-night.mp4 $s
+done
+for f in "$B"/folders/hit-*.gray; do
+  case $f in *note-38.gray) v="clip 2.mp4";; *) v="clip 1.mp4";; esac
+  judge "$f" "$V/$v" 0
+done
+[ $N -ge 30 ] || { echo "FAIL  only $N pictures"; BAD=1; }
+echo "      $N pictures compared, least alike $LOW dB (28 or more is the same picture)"
+for t in scenes folders old; do sed "s/^/      $t: /" "$B/$t/mpc-tube.log" 2>/dev/null; cat "$B/$t"/stage-*.log | grep -E "hits,|cut while|first picture" | sed "s/^/      $t: /"; done
+if grep -hE "failed|bad|can.t" "$B"/*/stage-*.log; then BAD=1; fi
+[ $BAD = 0 ] && echo "ALL GOOD" || { echo "SOMETHING FAILED"; exit 1; }

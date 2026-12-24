@@ -36,7 +36,7 @@ These are the most musical effects, so they come first.
 | **Pixelate** | Big blocks, tied to a knob |
 | **Kaleidoscope** | Mirrored wedges |
 
-If the graphics chip can't be used, After Dark, hue and scanlines can be baked in when the clip is converted. They'd look the same but couldn't move live.
+**After Dark, invert, color amount and chroma key don't need the graphics chip.** The stage does them on cores 0 to 2: two videos, both zoomed, recolored and keyed, take 13.6 ms a picture (**Seen, Live III**, 2026-12-23). That leaves room for 30 pictures a second. The plugin has no controls for them yet.
 
 ## What can drive an effect
 

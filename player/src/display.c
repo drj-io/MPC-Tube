@@ -12,9 +12,10 @@ int display_open_dry(struct display *d) {
     *d = (struct display){.fd = -1, .mpc = -1, .w = 800, .h = 1280, .refresh_ms = 1e3 / 56.5, .dry = 1};
     return 0;
 }
-static int dry_surface(struct display *d, struct surface *s) {
-    uint8_t *p = calloc((size_t)d->w * d->h * 3 / 2, 1);
+static int dry_surface(struct display *d, struct surface *s, int clear) {
+    uint8_t *p = calloc((size_t)d->w * d->h * 4, 1);
     if (!p) return -1;
+    if (clear) { *s = (struct surface){.pitch = d->w * 4, .y = p}; return 0; }
     *s = (struct surface){.pitch = d->w, .y = p, .uv = p + (size_t)d->w * d->h};
     return 0;
 }
@@ -24,10 +25,33 @@ static void dry_wait(struct display *d) {
     if (w > 0) nanosleep(&(struct timespec){.tv_nsec = (long)(w * 1e6)}, 0);
 }
 
+#include <dirent.h>
+#include <stdio.h>
+#include <string.h>
+/* The device tree says how the panel is mounted: 90 or 270 degrees. */
+int display_turn(void) {
+    const char *top = "/proc/device-tree";
+    int turn = 1;
+    DIR *d = opendir(top);
+    for (struct dirent *e; d && (e = readdir(d));) {
+        char path[400];
+        uint8_t b[4];
+        if (strncmp(e->d_name, "dsi@", 4)) continue;
+        snprintf(path, sizeof path, "%s/%s/panel@0/rotation", top, e->d_name);
+        FILE *f = fopen(path, "rb");
+        if (!f) continue;
+        if (fread(b, 1, 4, f) == 4) turn = ((b[2] << 8 | b[3]) / 90) % 4;
+        fclose(f);
+    }
+    if (d) closedir(d);
+    return turn;
+}
+
 #ifndef __linux__ /* a Mac only has the pretend screen */
 int display_open(struct display *d, int pid) { (void)pid; return display_open_dry(d); }
-int display_surface(struct display *d, struct surface *s) { return dry_surface(d, s); }
-int display_show(struct display *d, const struct surface *s) { (void)s; dry_wait(d); d->lit = 1; return 0; }
+int display_surface(struct display *d, struct surface *s) { return dry_surface(d, s, 0); }
+int display_surface_clear(struct display *d, struct surface *s) { return dry_surface(d, s, 1); }
+int display_show_at(struct display *d, const struct surface *s, struct place to) { (void)s; (void)to; dry_wait(d); d->lit = 1; return 0; }
 int display_hide(struct display *d) { if (d->lit) dry_wait(d); d->lit = 0; return 0; }
 int display_mpc_redrew(struct display *d) { (void)d; return 0; }
 double display_next_refresh(struct display *d, double t) { return dry_refresh(d, t); }
@@ -99,9 +123,9 @@ int display_open(struct display *d, int pid) {
         struct drm_mode_get_plane g = {.plane_id = planes[i], .format_type_ptr = (uintptr_t)fmts, .count_format_types = 128};
         if (xioctl(d->fd, DRM_IOCTL_MODE_GETPLANE, &g)) continue;
         if (g.crtc_id == d->crtc && g.fb_id) { d->base = planes[i]; d->base_fb = g.fb_id; }
-        int nv12 = 0;
-        for (unsigned k = 0; k < g.count_format_types && k < 128; k++) nv12 |= fmts[k] == DRM_FORMAT_NV12;
-        if (!g.crtc_id && !g.fb_id && (g.possible_crtcs & (1u << ci)) && nv12) d->plane = planes[i];
+        int nv12 = 0, argb = 0;
+        for (unsigned k = 0; k < g.count_format_types && k < 128; k++) { nv12 |= fmts[k] == DRM_FORMAT_NV12; argb |= fmts[k] == DRM_FORMAT_ARGB8888; }
+        if (!g.crtc_id && !g.fb_id && (g.possible_crtcs & (1u << ci)) && nv12 && argb) d->plane = planes[i];
     }
     if (!d->base) { fprintf(stderr, "can't find the MPC's own layer\n"); return -1; }
     if (!d->plane) { fprintf(stderr, "no spare layer that takes video\n"); return -1; }
@@ -109,9 +133,9 @@ int display_open(struct display *d, int pid) {
     return 0;
 }
 
-int display_surface(struct display *d, struct surface *s) {
-    if (d->dry) return dry_surface(d, s);
-    struct drm_mode_create_dumb c = {.width = (d->w + 63) & ~63u, .height = d->h * 3 / 2, .bpp = 8};
+static int surface(struct display *d, struct surface *s, int clear) {
+    if (d->dry) return dry_surface(d, s, clear);
+    struct drm_mode_create_dumb c = {.width = (d->w + 63) & ~63u, .height = clear ? d->h : d->h * 3 / 2, .bpp = clear ? 32 : 8};
     if (xioctl(d->fd, DRM_IOCTL_MODE_CREATE_DUMB, &c)) return fail("CREATE_DUMB");
     struct drm_mode_map_dumb m = {.handle = c.handle};
     if (xioctl(d->fd, DRM_IOCTL_MODE_MAP_DUMB, &m)) return fail("MAP_DUMB");
@@ -119,14 +143,17 @@ int display_surface(struct display *d, struct surface *s) {
     if (p == MAP_FAILED) return fail("mmap");
     struct drm_mode_fb_cmd2 f = {.width = d->w, .height = d->h, .pixel_format = DRM_FORMAT_NV12, .handles = {c.handle, c.handle},
                                  .pitches = {c.pitch, c.pitch}, .offsets = {0, c.pitch * d->h}};
+    if (clear) { f.pixel_format = DRM_FORMAT_ARGB8888; f.handles[1] = f.pitches[1] = f.offsets[1] = 0; }
     if (xioctl(d->fd, DRM_IOCTL_MODE_ADDFB2, &f)) return fail("ADDFB2");
-    *s = (struct surface){.fb = f.fb_id, .pitch = c.pitch, .y = p, .uv = p + (size_t)c.pitch * d->h};
+    *s = (struct surface){.fb = f.fb_id, .pitch = c.pitch, .y = p, .uv = clear ? 0 : p + (size_t)c.pitch * d->h};
     return 0;
 }
+int display_surface(struct display *d, struct surface *s) { return surface(d, s, 0); }
+int display_surface_clear(struct display *d, struct surface *s) { return surface(d, s, 1); }
 
-int display_show(struct display *d, const struct surface *s) {
+int display_show_at(struct display *d, const struct surface *s, struct place to) {
     if (d->dry) { dry_wait(d); d->lit = 1; return 0; }
-    struct drm_mode_set_plane p = {.plane_id = d->plane, .crtc_id = d->crtc, .fb_id = s->fb, .crtc_w = d->w, .crtc_h = d->h,
+    struct drm_mode_set_plane p = {.plane_id = d->plane, .crtc_id = d->crtc, .fb_id = s->fb, .crtc_x = to.x, .crtc_y = to.y, .crtc_w = to.w, .crtc_h = to.h,
                                    .src_w = d->w << 16, .src_h = d->h << 16};
     if (xioctl(d->mpc, DRM_IOCTL_MODE_SETPLANE, &p)) return fail("SETPLANE");
     d->lit = 1;
@@ -166,3 +193,4 @@ void display_close(struct display *d) {
     d->mpc = d->fd = -1;
 }
 #endif
+int display_show(struct display *d, const struct surface *s) { return display_show_at(d, s, (struct place){0, 0, (int)d->w, (int)d->h}); }

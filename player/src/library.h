@@ -1,0 +1,32 @@
+/* Folders, ready copies and what each pad needs to play. Runs on its own threads, so slow cards never hold up a picture. */
+#pragma once
+#include "mixer.h"
+#include "ready.h"
+#include "tube_link.h"
+
+#define HEAD 6                    /* pictures kept unpacked for each pad, so a hit never waits for a drive */
+
+struct reel;                      /* one video file, shared by every pad that plays it */
+struct cue {                      /* everything needed to play a pad. Give it back with library_done */
+    struct reel *reel;
+    const struct ready *ready;
+    uint32_t in, out;             /* pictures: from in up to, not including, out */
+    double frame_ms, speed;       /* speed: 1 is normal, always positive */
+    int backwards, style, layer;
+    struct look look;
+    AVFrame *head[HEAD];          /* the first pictures in playing order, or 0 */
+};
+
+struct library_setup {
+    struct tube_link *link;
+    const char *content;          /* the plugin's Content folder, ending in / */
+    const char *drives;           /* tests: use these folders as drives, separated by : */
+    const char *copies;           /* tests: put ready copies here */
+    int turn, screen_w, screen_h;
+};
+int library_open(const struct library_setup *s);
+void library_event(const struct tube_event *e);   /* a tap on the VIDEOS page */
+void library_playing(int yes);                    /* copying pauses while a video plays */
+int library_cue(int note, struct cue *c);         /* 0 if it can be played */
+void library_done(struct cue *c);
+long library_free_mb(void);

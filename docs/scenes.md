@@ -2,7 +2,7 @@
 
 A **scene** is one video plus everything about how it plays. One note triggers one scene. A **set** is a full map of up to 128 scenes, saved with the MPC project.
 
-This is the proposed design. Nothing here is built yet.
+This is the design we're building towards. Built so far (plugin 0.2, 2026-12-23): choosing a folder, putting its videos on pads, and saving that with the project. The settings below come next.
 
 ## What's in a scene
 

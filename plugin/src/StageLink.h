@@ -29,7 +29,7 @@
 class StageLink
 {
 public:
-    enum Status { Waiting, Loading, Ready, Elsewhere, Needs64, NoFile, NoScreen, ScreenTrouble, ClipTrouble, NoMemory, Crashing };
+    enum Status { Waiting, Loading, Ready, Elsewhere, Needs64, NoFile, NoScreen, ScreenTrouble, NoMemory, Crashing };
 
     ~StageLink() { stop(); }
 
@@ -76,8 +76,30 @@ public:
         tube_set(&link_->video, video ? 1u : 0u);
         tube_set(&link_->after, (uint32_t)after);
     }
-    void hit(int scene, bool orStop) { send(orStop ? TUBE_HIT_OR_STOP : TUBE_HIT, scene); }
+    void hit(int note, bool orStop) { send(orStop ? TUBE_HIT_OR_STOP : TUBE_HIT, note); }
+    void off(int note) { send(TUBE_OFF, note); }
     void clear() { send(TUBE_CLEAR, 0); }
+    void tap(uint32_t what, int n = 0) { send(what, n); }
+    // The stage may start later, or start again after a crash: pads and folder wait for it in the shared memory.
+    void pad(int note, const tube_pad& p)
+    {
+        if (link_ == nullptr) return;
+        tube_write(&link_->pads[note].seq, &link_->pads[note].pad, &p, sizeof p);
+        tube_set(&link_->pads_rev, link_->pads_rev + 1);
+    }
+    void folder(const char (&path)[TUBE_PATH]) { if (link_ != nullptr) tube_write(&link_->folder_seq, link_->folder, path, sizeof path); }
+    bool linked() const { return link_ != nullptr; }
+
+    // ----- any thread ---------------------------------------------------------------------
+    uint32_t info(int note) const { return link_ ? tube_get(&link_->info[note]) : 0u; }
+    uint32_t demo() const { return link_ ? tube_get(&link_->demo) : 0u; }
+    uint32_t viewSeq() const { return link_ ? tube_get(&link_->view_seq) : 0u; }
+    template <typename T> bool view(const T tube_view::*what, T& to) const   // one part of what the VIDEOS page shows
+    {
+        for (int i = 0; link_ != nullptr && i < 50; ++i) if (tube_read(&link_->view_seq, &to, &(link_->view.*what), sizeof(T), nullptr)) return true;
+        return false;
+    }
+
     Status status() const { return (Status)status_.load(std::memory_order_relaxed); }
     uint32_t shown() const { return link_ ? tube_get(&link_->shown) : 0; }
     int lastMs() const { return link_ ? (int)((tube_get(&link_->last_us) + 500) / 1000) : 0; }
@@ -144,7 +166,7 @@ private:
         sched_setaffinity(0, sizeof set, &set);
 #endif
         const std::string content = mpc::detail::computePluginFolder() + "/Content/";
-        const std::string program = content + "mpctube-stage", clip = content + "neon-night.mp4";
+        const std::string program = content + "mpctube-stage";
         int tries = 0, wait = 0;
         bool givenUp = false, video = true;
         pthread_mutex_lock(&mutex_);
@@ -165,7 +187,6 @@ private:
                         case TUBE_EXIT_BUSY:      status_.store(Elsewhere); wait = 20; break;   // the other one may leave
                         case TUBE_EXIT_NO_SCREEN: status_.store(NoScreen); givenUp = true; break;
                         case TUBE_EXIT_SCREEN:    status_.store(ScreenTrouble); givenUp = true; break;
-                        case TUBE_EXIT_CLIP:      status_.store(ClipTrouble); givenUp = true; break;
                         case TUBE_EXIT_MEMORY:    status_.store(NoMemory); givenUp = true; break;
                         default:                  if (++tries >= 3) { status_.store(Crashing); givenUp = true; }
                                                   else status_.store(Loading);
@@ -175,7 +196,7 @@ private:
                 else if (status() != Elsewhere) status_.store(Loading);
             }
             else if (wait > 0) --wait;
-            else if (!givenUp && processing_.load(std::memory_order_relaxed) && !launch(program, clip))
+            else if (!givenUp && processing_.load(std::memory_order_relaxed) && !launch(program, content))
             {
                 status_.store(NoFile);
                 givenUp = true;
@@ -216,20 +237,21 @@ private:
         child_ = -1;
     }
 
-    bool launch(const std::string& program, const std::string& clip)
+    bool launch(const std::string& program, const std::string& content)
     {
         int p[2];
         if (pipe(p) != 0) return false;
         const int theirs = high(p[0]);
         lifeline_ = high(p[1]);
-        char pid[16], scenes[8];
+        char pid[16];
         std::snprintf(pid, sizeof pid, "%d", (int)getpid());
-        std::snprintf(scenes, sizeof scenes, "%d", TUBE_SCENES);
-        char* argv[] = { const_cast<char*>("mpctube-stage"), pid, const_cast<char*>(clip.c_str()), scenes, nullptr };
-        std::string dry;
+        char* argv[] = { const_cast<char*>("mpctube-stage"), pid, const_cast<char*>(content.c_str()), nullptr };
         char path[] = "PATH=/usr/bin:/bin";
-        char* envp[] = { path, nullptr, nullptr };
-        if (const char* d = std::getenv("MPCTUBE_DRY")) { dry = std::string("MPCTUBE_DRY=") + d; envp[1] = &dry[0]; }
+        std::string tests[3];                                 // only the tests set these
+        const char* const names[3] = { "MPCTUBE_DRY", "MPCTUBE_DRIVES", "MPCTUBE_COPIES" };
+        char* envp[5] = { path };
+        for (int i = 0, n = 1; i < 3; ++i)
+            if (const char* v = std::getenv(names[i])) { tests[i] = std::string(names[i]) + "=" + v; envp[n++] = &tests[i][0]; }
 
         posix_spawn_file_actions_t fa;
         posix_spawn_file_actions_init(&fa);

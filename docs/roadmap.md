@@ -39,8 +39,11 @@ Before each test: save the open project. These tests shouldn't restart the MPC a
 
 ## 3. The full map
 
-- The Mac converter: drop in MP4s, get a ready folder
-- 16 pads and banks, with trigger modes, in and out points, choke groups and velocity
+- ~~A test on the Live III: see-through video, a small window, two videos mixed.~~ Done 2026-12-23, no dropped frames. See [keyed-glass](../spikes/keyed-glass/README.md)
+- Browse to a folder, put its videos on pads: built and tested 2026-12-23, next is trying it on an MPC. The plugin makes its own copies, so there's no Mac converter
+- Settings for each pad: start and stop, play style, speed, flips, color, zoom
+- Two videos at once, layers and chroma key
+- Choke groups and velocity
 - Sets saved with the project
 
 **Pass:** build a 16-video set from scratch in under 10 minutes, reboot, and it all comes back.

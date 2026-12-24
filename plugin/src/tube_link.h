@@ -1,23 +1,62 @@
-/* What the plugin and the stage (the video program) say to each other, through one small piece of shared memory.
- * The plugin's audio thread writes notes; the stage reads them. Nobody ever waits for the other. C and C++. */
+/* What the plugin and the stage (the video program) say to each other, through one piece of shared memory. The plugin's
+ * audio thread writes notes, taps and pads. The stage reads them, and writes back what the page should say.
+ * Nobody ever waits for the other. C and C++. */
 #pragma once
+#include "look.h"
 #include <stdint.h>
+#include <string.h>
 
 #define TUBE_MAGIC 0x45425554u /* "TUBE" */
-#define TUBE_VERSION 1u
-#define TUBE_SCENES 4
+#define TUBE_VERSION 2u
+#define TUBE_NOTES 128
 #define TUBE_RING 64u          /* a power of two */
+#define TUBE_PATH 512
+#define TUBE_ROWS 8            /* videos or folders on one page of the list */
+#define TUBE_DEMO "demo:"      /* a path that starts with this is a file in the plugin's own Content folder */
 
-enum { TUBE_HIT = 1,           /* play a scene from the top */
+enum { TUBE_HIT = 1,           /* play this pad from the top */
        TUBE_HIT_OR_STOP = 2,   /* the same, unless it's already looping or holding: then give the screen back */
-       TUBE_CLEAR = 3 };       /* give the screen back */
+       TUBE_CLEAR = 3,         /* give the screen back */
+       TUBE_OFF = 4,           /* the pad was let go */
+       TUBE_BROWSE = 5, TUBE_UP = 6, TUBE_USE = 7, /* Change folder (again: never mind), up one folder, use this folder */
+       TUBE_ROW = 8,           /* a tap on a row of the list */
+       TUBE_TURN = 9,          /* turn the list's page: 0 back, 1 forward */
+       TUBE_UNPICK = 10 };
 enum { TUBE_AFTER_MPC = 0, TUBE_AFTER_LOOP = 1, TUBE_AFTER_HOLD = 2 };
 enum { TUBE_STARTING = 0, TUBE_LOADING = 1, TUBE_READY = 2 };
+enum { TUBE_STYLE_PAGE = 0 };  /* the pad does what the page's "When a video ends" says */
 
 /* why the stage stopped (its exit code) */
-enum { TUBE_EXIT_OK = 0, TUBE_EXIT_BUSY = 10, TUBE_EXIT_NO_SCREEN = 11, TUBE_EXIT_SCREEN = 12, TUBE_EXIT_CLIP = 13, TUBE_EXIT_MEMORY = 14, TUBE_EXIT_LINK = 15 };
+enum { TUBE_EXIT_OK = 0, TUBE_EXIT_BUSY = 10, TUBE_EXIT_NO_SCREEN = 11, TUBE_EXIT_SCREEN = 12, TUBE_EXIT_MEMORY = 14, TUBE_EXIT_LINK = 15 };
 
-struct tube_event { uint32_t kind, scene; uint64_t at_ns; }; /* at_ns: CLOCK_MONOTONIC */
+struct tube_event { uint32_t kind, n; uint64_t at_ns; }; /* n: the note, or which row. at_ns: CLOCK_MONOTONIC */
+
+/* One pad: which video, and how. Projects save `how` as it lies in memory with its size in front, so only ever add to
+ * its end (and never change what a field means). */
+struct tube_how {
+    uint32_t in_ms, out_ms;    /* out 0: the end */
+    int16_t speed;             /* percent, negative is backwards */
+    uint8_t style, layer;      /* layer 0: automatic */
+    struct look look;
+};
+struct tube_pad { struct tube_how how; char path[TUBE_PATH]; }; /* no path: nothing on this pad */
+struct tube_shared_pad { uint32_t seq; struct tube_pad pad; };
+
+/* how a pad's video is doing: the state, plus percent << 8 while copying */
+enum { TUBE_PAD_NONE = 0, TUBE_PAD_LOOKING = 1, TUBE_PAD_QUEUED = 2, TUBE_PAD_COPYING = 3, TUBE_PAD_READY = 4,
+       TUBE_PAD_MISSING = 5, TUBE_PAD_FAILED = 6, TUBE_PAD_FULL = 7 };
+
+enum { TUBE_ROW_EMPTY = 0, TUBE_ROW_FOLDER = 1, TUBE_ROW_VIDEO = 2, TUBE_ROW_DIM = 3 }; /* dim: shown, but a tap does nothing */
+struct tube_row { uint32_t kind; char name[64], length[16]; };
+struct tube_view {             /* what the VIDEOS page shows */
+    uint32_t browsing, page, pages;
+    int32_t picked;            /* the row waiting for pads, or -1 */
+    char where[64];
+    struct tube_row row[TUBE_ROWS];
+    char folder[TUBE_PATH];    /* the folder in use: the plugin saves it */
+    char pick[TUBE_PATH];      /* the video waiting for pads, or nothing */
+};
+
 struct tube_link {
     uint32_t magic, version;
     uint32_t head;             /* plugin: events written */
@@ -26,19 +65,45 @@ struct tube_link {
     uint32_t state;            /* stage: TUBE_STARTING... */
     uint32_t shown;            /* stage: hits that reached the screen */
     uint32_t last_us;          /* stage: how long the last one took */
-    uint32_t spare[7];
+    uint32_t pads_rev;         /* plugin: goes up after any pad changes */
+    uint32_t folder_seq;       /* plugin: `folder` changed because a project was loaded */
+    char folder[TUBE_PATH];
+    uint32_t view_seq;         /* stage */
+    struct tube_view view;
+    uint32_t info[TUBE_NOTES]; /* stage: TUBE_PAD_... */
+    uint32_t demo;             /* stage: the same, for the built-in scenes */
     struct tube_event ring[TUBE_RING];
+    struct tube_shared_pad pads[TUBE_NOTES];
 };
 
 static inline uint32_t tube_get(const uint32_t *p) { return __atomic_load_n(p, __ATOMIC_ACQUIRE); }
 static inline void tube_set(uint32_t *p, uint32_t v) { __atomic_store_n(p, v, __ATOMIC_RELEASE); }
 
+/* Bigger things carry a counter: odd while they're being written. One writer, who never waits. A reader copies, and
+ * tries again if the counter moved. */
+static inline void tube_write(uint32_t *seq, void *to, const void *from, uint32_t size) {
+    uint32_t s = __atomic_load_n(seq, __ATOMIC_RELAXED) | 1u; /* | 1: the last writer may have died halfway */
+    __atomic_store_n(seq, s, __ATOMIC_RELAXED);
+    __atomic_thread_fence(__ATOMIC_RELEASE);
+    memcpy(to, from, size);
+    __atomic_store_n(seq, s + 1u, __ATOMIC_RELEASE);
+}
+/* 1 if `to` is a good copy. *was is the counter it belongs to */
+static inline int tube_read(const uint32_t *seq, void *to, const void *from, uint32_t size, uint32_t *was) {
+    uint32_t s = tube_get(seq);
+    if (s & 1u) return 0;
+    memcpy(to, from, size);
+    __atomic_thread_fence(__ATOMIC_ACQUIRE);
+    if (was) *was = s;
+    return __atomic_load_n(seq, __ATOMIC_RELAXED) == s;
+}
+
 /* one writer, never waits. 0 if the stage has fallen 64 events behind */
-static inline int tube_push(struct tube_link *l, uint32_t kind, uint32_t scene, uint64_t at_ns) {
+static inline int tube_push(struct tube_link *l, uint32_t kind, uint32_t n, uint64_t at_ns) {
     uint32_t h = __atomic_load_n(&l->head, __ATOMIC_RELAXED);
     if (h - tube_get(&l->tail) >= TUBE_RING) return 0;
     struct tube_event *e = &l->ring[h % TUBE_RING];
-    e->kind = kind; e->scene = scene; e->at_ns = at_ns;
+    e->kind = kind; e->n = n; e->at_ns = at_ns;
     tube_set(&l->head, h + 1);
     return 1;
 }
@@ -49,4 +114,11 @@ static inline int tube_pop(struct tube_link *l, struct tube_event *e) {
     *e = l->ring[t % TUBE_RING];
     tube_set(&l->tail, t + 1);
     return 1;
+}
+static inline struct tube_how tube_how_plain(void) {
+    struct tube_how h;
+    memset(&h, 0, sizeof h);
+    h.speed = 100;
+    h.look.color = 100; h.look.zoom = 100; h.look.key_amount = 40; h.look.key_soft = 20; h.look.key_rgb = 0x00ff00;
+    return h;
 }

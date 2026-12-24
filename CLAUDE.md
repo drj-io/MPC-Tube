@@ -8,6 +8,6 @@ Plays MP4s on an Akai MPC's screen from MIDI notes. Read `docs/architecture.md` 
 - **Opening the display:** call `DRM_IOCTL_DROP_MASTER` straight after opening `/dev/dri/card*`, or the MPC app may fail to start.
 - **Proven or guessed:** `docs/architecture.md` marks hardware claims as Seen, Noted or Bet. Keep that up, with dates and the device name.
 - **Colors** come from `theme/tokens.json`. Never hand-edit generated files (`theme/tokens.css`, `theme/tokens.js`, `brand/*.svg`, `plugin/skins/*`, `vscode-theme/themes/*.json`). Run `node theme/build.mjs` (and `plugin/build.sh --art` for the plugin page).
-- **Plugin:** `plugin/build.sh`, then `plugin/tests/test.sh`. No static objects with destructors without `FinalizeOnUnload.h`, and never `fork()` inside the MPC app. Parameter ids and their order are permanent.
+- **Plugin:** `plugin/build.sh`, then `plugin/tests/check.sh`. No static objects with destructors without `FinalizeOnUnload.h`, and never `fork()` inside the MPC app. Parameter ids and their order are permanent.
 - **Style:** one pink thing per screen. Dark text on pink, never white. Script lettering is for the logo only.
 - Earlier MPC work, as sibling folders: `../mpc-chess` (Akai plugin SDK) and `../mpc-vst-plugins` (`docs/NOTES.md` has the device findings).

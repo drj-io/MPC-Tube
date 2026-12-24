@@ -2,38 +2,54 @@
 
 An instrument for the MPC. Put it on a plugin track, hit a pad, and a video covers the screen. It makes no sound.
 
-**Status, 2026-12-23:** runs on an MPC XL. Not tried on a Live III.
+**Status, 2026-12-23:** version 0.1, with four built-in scenes, runs on an MPC XL. Version 0.2 adds your own videos. It passes its tests on a Mac and on an MPC Live III with a pretend screen, and hasn't been installed on an MPC yet.
 
 ## Playing it
 
-- **First time:** hit any four pads. Each new note gets the next scene: Night Drive, Mirror Ball, Levels, Tunnel. It doesn't matter which notes your pads send.
-- **Change a pad:** tap a scene, then hit the pad you want. Tap the scene again to cancel.
-- **Get the MPC's screen back:** press STOP while the sequence is playing. By default the screen also comes back by itself when a scene ends. If you chose Loop it or Hold it and nothing is playing, hit the same pad again.
+**Straight away:** hit any four pads. Each new note gets one of the built-in scenes: Night Drive, Mirror Ball, Levels, Tunnel. The first time ever, they take a few seconds to prepare.
+
+**Your own videos:**
+
+1. On the VIDEOS page, tap **Change folder**. Tap a drive, then folders, then **Use this folder**.
+2. Tap a video, then hit every pad that should play it.
+3. Tap the video again when you're done.
+
+It plays MP4, MOV and M4V files with H.264, HEVC, ProRes or MPEG-4 video. Subfolders aren't searched.
+
+- **The first time a video goes on a pad**, MPC Tube makes its own copy, and the PADS page shows the progress. On the Live III, a 30-second clip should take about half a minute in 1080p, or two and a half minutes in 4K HEVC. Copying pauses while a video plays.
+- **PADS** lists the pads in use, lowest note at the bottom left. Hit or tap one to select it, then **Clear pad** empties it.
+- **Get the MPC's screen back:** press STOP while the sequence is playing. By default the screen also comes back when a video ends. If you chose Loop it or Hold it and nothing is playing, hit the same pad again.
 - **Video on/off** turns the pictures off without touching your pads.
 
-Notes can come from pads, a recorded clip, another track or external gear, as with any instrument. The pads you set are saved with the project.
+Notes can come from pads, a recorded clip, another track or external gear, as with any instrument. The folder and the pads are saved with the project. If a file has moved, its pad says "File not found" and the others keep working. MPC Tube also looks for it by name in the folder you're using.
+
+**Where the copies go:** `MPC Tube/Ready` on the internal drive, or on the drive the plugin is on if there's no internal one. Your own files are never changed. When the copies pass 20 GB, or the drive has less than 2 GB left, the ones used longest ago are deleted. You can delete the folder yourself at any time: copies are made again when they're needed.
 
 ## Build and test
 
 ```sh
-plugin/build.sh           # makes "plugin/build/Slow Ops - VST - MPC Tube". Installs nothing
-plugin/tests/test.sh      # plays the real plugin and video program together on this Mac, about 30 seconds
+plugin/build.sh            # makes "plugin/build/Slow Ops - VST - MPC Tube". Installs nothing
+plugin/tests/check.sh      # our tests, the SDK's simulated MPC, its validator and its page preview, about 30 seconds
 ```
 
-It needs Akai's plugin SDK next to this project as `../mpc-chess` (or set `MPC_SDK`), and the converted [Neon Night](../clips/neon-night) clip. To redraw the page after changing `ui/page.html`, `ui/layout.json` or the theme, run `plugin/build.sh --art` (needs Chrome and puppeteer-core).
+It needs Akai's plugin SDK next to this project as `../mpc-chess` (or set `MPC_SDK`), and the [Neon Night](../clips/neon-night) clip. To redraw the pages after changing `ui/page.html`, `ui/layout.json` or the theme, run `plugin/build.sh --art` (needs Chrome and puppeteer-core).
 
 ## How it works
 
-- `src/MPCTube.cpp` turns notes into scenes. Its audio code only writes to shared memory.
+- `src/MPCTube.cpp` holds the pads and saves them. Its audio code only writes to shared memory.
 - `src/StageLink.h` starts the video program from `Content/`, restarts it if it crashes (three tries), and stops it when the plugin is removed. If the MPC app itself dies, the video program notices and leaves too.
-- `../player/src/stage.c` is the video program. It unpacks the clip into memory (369 MB), then waits for notes. On the MPC it writes a short log to `/tmp/mpc-tube.log`.
-- `src/tube_link.h` is the shared memory they talk through.
+- `src/tube_link.h` is the shared memory they talk through. `src/look.h` is how one pad's video looks.
+- `../player/src/stage.c` is the video program. `library.c` handles folders and copies, `ready.c` makes a copy, `voice.c` unpacks pictures in time and `mixer.c` draws them. On the MPC it writes a short log to `/tmp/mpc-tube.log`.
 
-**The fast cut.** Switching the screen to a new picture means waiting for a refresh, or two when the MPC is drawing as well. So when a video is already up, the first picture of the new scene is painted straight over the one on screen. That can tear for one refresh.
+**Ready copies.** Ordinary videos only store a full picture now and then, so starting in the middle or playing backwards means decoding everything in between. A copy has only full pictures, already the right size and turned for that MPC's screen.
+
+**The fast cut.** Switching the screen to a new picture means waiting for a refresh, or two when the MPC is drawing as well. So when a video is already up, the first picture of the new one is painted straight over the one on screen. That can tear for one refresh.
 
 ## Test results
 
-On the MPC XL, 2026-12-23, playing the built-in scenes in one session of about six hours, most of it idle:
+**Version 0.2, on the MPC Live III with a pretend screen, 2026-12-23:** 28 hits, 138 frames, none dropped. The very first hit on a brand-new pad took 35 to 41 ms, because its pictures weren't unpacked yet. Every other cut took 25 ms or less.
+
+**Version 0.1, on the MPC XL, 2026-12-23,** playing the built-in scenes in one session of about six hours, most of it idle:
 
 | | |
 |---|---|
@@ -47,20 +63,10 @@ On the MPC XL, 2026-12-23, playing the built-in scenes in one session of about s
 
 Times start when the plugin gets the note, so they leave out the time from finger to plugin. With a video already up, the end point is worked out from the screen's refresh, not filmed.
 
-On a Mac with a pretend 56.5 Hz screen, 2026-12-22. Real times on the MPC will differ.
-
-| | |
-|---|---|
-| Hits | 30, each showing exactly the first picture of its scene |
-| Note to picture, video already up | About 10 ms on average, 18 ms at worst, over four runs |
-| Frames | 178 shown in the last run, 0 dropped |
-| The SDK's simulated MPC | Passed. One warning, that the plugin is silent, which it's meant to be |
-| Scene end, STOP, same pad again, Video off | The MPC's screen came back each time |
-| Crash, removal, a second copy, the MPC app dying | The video program recovers or leaves, as it should |
-
 ## Limits of this version
 
-- Four built-in scenes. You can't load your own videos yet.
+- Every pad plays its whole video, at normal speed and as filmed. Settings for each pad come next.
 - One MPC Tube at a time. A second one says "Already on another track" and takes over when the first is removed.
-- Only 64-bit MPCs, and so far only the XL has shown our video at all. On 32-bit models the page says it needs a 64-bit MPC.
-- Velocity and note length are ignored.
+- Only 64-bit MPCs, and only the XL and Live III have been tried. On 32-bit models the page says it needs a 64-bit MPC.
+- iPhone HDR videos may look a bit flat.
+- Velocity is ignored, and videos play without their sound.

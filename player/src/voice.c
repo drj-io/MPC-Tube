@@ -1,0 +1,114 @@
+#define _GNU_SOURCE
+#include "voice.h"
+#include <math.h>
+#include <pthread.h>
+#include <string.h>
+
+enum { WORKERS = 2, KEEP = AHEAD + 4 };
+static struct slot { const struct ready *from; uint32_t serial, frame; int state; double due; AVFrame *pic; } keep[KEEP]; /* state: 0 free, 1 wanted, 2 being unpacked, 3 there, 4 failed */
+static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t work = PTHREAD_COND_INITIALIZER, idle = PTHREAD_COND_INITIALIZER;
+static uint32_t serials;
+
+static void *unpack(void *x) {
+    (void)x;
+    struct unpacker u;
+    int can = !unpacker_open(&u);
+    pthread_mutex_lock(&mu);
+    for (;;) {
+        struct slot *s = 0;
+        for (int i = 0; i < KEEP; i++) if (keep[i].state == 1 && (!s || keep[i].due < s->due)) s = &keep[i];
+        if (!s) { pthread_cond_wait(&work, &mu); continue; }
+        s->state = 2;
+        const struct ready *from = s->from;
+        uint32_t frame = s->frame;
+        pthread_mutex_unlock(&mu);
+        int bad = !can || unpacker_get(&u, from, frame);
+        pthread_mutex_lock(&mu);
+        if (bad) s->state = 4;
+        else { av_frame_unref(s->pic); av_frame_move_ref(s->pic, u.pic); s->state = 3; }
+        pthread_cond_broadcast(&idle);
+    }
+    return 0;
+}
+int voices_open(void) {
+    for (int i = 0; i < KEEP; i++) if (!(keep[i].pic = av_frame_alloc())) return -1;
+    for (int i = 0; i < WORKERS; i++) { pthread_t t; if (pthread_create(&t, 0, unpack, 0)) return -1; }
+    return 0;
+}
+void voice_start(struct voice *v, struct cue *c, int note, double t0, int style, int w, int h) {
+    voice_stop(v);
+    v->cue = *c;
+    memset(c, 0, sizeof *c);
+    v->note = note; v->t0 = t0; v->style = style; v->serial = ++serials;
+    lens_make(&v->lens, &v->cue.look, (int)v->cue.ready->head.w, (int)v->cue.ready->head.h, w, h);
+}
+void voice_stop(struct voice *v) {
+    if (!v->cue.reel) return;
+    pthread_mutex_lock(&mu);
+    for (int i = 0; i < KEEP; i++) {
+        struct slot *s = &keep[i];
+        if (!s->state || s->serial != v->serial) continue;
+        while (s->state == 2) pthread_cond_wait(&idle, &mu); /* a few ms at most: the file must stay open until it's done */
+        av_frame_unref(s->pic);
+        s->state = 0;
+    }
+    pthread_mutex_unlock(&mu);
+    library_done(&v->cue);
+}
+long voice_at(const struct voice *v, double t) {
+    long n = v->cue.out - v->cue.in, k = (long)floor((t - v->t0) / v->cue.frame_ms * v->cue.speed + 1e-6);
+    if (k < 0) k = 0;
+    if (k < n || v->style == TUBE_AFTER_LOOP) return k;
+    return v->style == TUBE_AFTER_HOLD ? n - 1 : -1;
+}
+static uint32_t frame_of(const struct voice *v, long k) {
+    uint32_t i = (uint32_t)(k % (long)(v->cue.out - v->cue.in));
+    return v->cue.backwards ? v->cue.out - 1 - i : v->cue.in + i;
+}
+AVFrame *voice_picture(struct voice *v, double t, long *step) {
+    long n = v->cue.out - v->cue.in, first = voice_at(v, t);
+    AVFrame *found = 0;
+    if (first < 0) return 0;
+    int skip = v->cue.speed > 1 ? (int)ceil(v->cue.speed) : 1; /* sped up, not every picture is shown */
+    pthread_mutex_lock(&mu);
+    /* the one due now, or failing that the newest one before it that we still have */
+    for (int back = 0; back <= 3 * skip && !found && first - back >= 0; back++) {
+        long k = first - back, i = k % n;
+        if (i < HEAD && v->cue.head[i]) found = av_frame_clone(v->cue.head[i]);
+        else for (int j = 0; j < KEEP && !found; j++) if (keep[j].state == 3 && keep[j].serial == v->serial && keep[j].frame == frame_of(v, k)) found = av_frame_clone(keep[j].pic);
+        if (found) *step = k;
+    }
+    /* ask for what's coming */
+    double each = v->cue.frame_ms / v->cue.speed, screen = 1000 / 57.0;
+    if (each < screen) each = screen;
+    long want[AHEAD]; int nwant = 0;
+    for (int a = 0; a < AHEAD; a++) {
+        long k = voice_at(v, t + a * each);
+        if (k >= 0 && (!nwant || want[nwant - 1] != k)) want[nwant++] = k;
+    }
+    int new = 0;
+    for (int a = 0; a < nwant; a++) {
+        long i = want[a] % n;
+        uint32_t f = frame_of(v, want[a]);
+        if (i < HEAD && v->cue.head[i]) continue;
+        int have = 0;
+        struct slot *spare = 0;
+        for (int j = 0; j < KEEP; j++) {
+            struct slot *s = &keep[j];
+            if (s->state && s->serial == v->serial && s->frame == f) { have = 1; s->due = t + a * each; break; }
+            if (s->state == 2) continue;
+            int busy = 0;
+            if (s->state && s->serial == v->serial) for (int b = 0; b < nwant; b++) busy |= s->frame == frame_of(v, want[b]);
+            /* a free one, or else the one that was due longest ago */
+            if (!busy && (!spare || (spare->state && (!s->state || s->due < spare->due)))) spare = s;
+        }
+        if (have || !spare) continue;
+        av_frame_unref(spare->pic);
+        *spare = (struct slot){.from = v->cue.ready, .serial = v->serial, .frame = f, .state = 1, .due = t + a * each, .pic = spare->pic};
+        new = 1;
+    }
+    if (new) pthread_cond_broadcast(&work);
+    pthread_mutex_unlock(&mu);
+    return found;
+}

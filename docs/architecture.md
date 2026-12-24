@@ -24,7 +24,7 @@ flowchart LR
 | Part | Job | Hard rule |
 |---|---|---|
 | **Plugin** | An instrument. Receives notes, holds the scene map, starts and stops the stage | Never opens files, waits or allocates memory on the audio thread |
-| **Stage** | Unpacks the video, and puts it on a display layer above the MPC's own | Runs on its own, so if it crashes the MPC keeps playing. Leaves when the plugin or the MPC app goes away |
+| **Stage** | Finds the videos, prepares them, and puts them on a display layer above the MPC's own | Runs on its own, so if it crashes the MPC keeps playing. Leaves when the plugin or the MPC app goes away |
 
 An earlier design had a third part, a display add-in loaded into the MPC app. We dropped it: borrowing the app's display connection works from outside, needs no restart, and leaves nothing to reload after a reboot.
 
@@ -60,7 +60,7 @@ This is the make-or-break part. There are two routes.
 
 There are two ways to act on its behalf:
 
-- **Borrow its display connection** from a separate root process (`pidfd_getfd`). This needs no restart, so it's how we test. **Seen:** it works on the XL. The borrowed connection is shared, so the tool must not change its settings, and must remove its layer when it exits. Our picture's buffer belongs to our own process, so the system should also remove it if that process dies (**Bet:** we haven't killed it mid-picture yet).
+- **Borrow its display connection** from a separate root process (`pidfd_getfd`). This needs no restart, so it's how we test. **Seen:** it works on the XL. The borrowed connection is shared, so the tool must not change its settings, and must remove its layer when it exits. Our picture's buffer belongs to our own process, so the system should also remove it if that process dies (**Seen, Live III**, 2026-12-23: we killed it mid-picture and the MPC's screen came straight back).
 - **Work from inside the MPC app** as an add-in. This is the fallback if borrowing causes trouble. Loading an add-in restarts the app.
 
 The borrowed connection also counts as the MPC app's own. If we kept it open after the app quit, a restarted app might not get the display, so the stage leaves as soon as the app is gone (tested on a Mac only).
@@ -71,18 +71,18 @@ Lessons already paid for:
 
 - An add-in or tool that opens the display before the MPC does can stop the MPC from starting. It must give up display control straight after opening it (**Noted**).
 - On the MPC Sample, refreshing the full screen 16 times a second made pad hits up to 80 ms late. Sending only what changed fixed it (**Noted**). So we measure pad timing at every step.
-- The MPC draws its screen turned 90° clockwise on the XL (**Seen**). Clips can be turned the same way when they're converted. The Live III still needs checking.
+- The MPC draws its screen turned 90° clockwise on the XL (**Seen**). Clips can be turned the same way when they're converted. The Live III's panel is mounted the other way round, so it needs three quarter turns (**Seen**, 2026-12-23). Both are read from the device: see [keyed-glass](../spikes/keyed-glass/README.md).
 - Our screen updates and the MPC's go through the same screen output. When both are busy, ours sometimes take two refreshes instead of one. The MPC app kept redrawing normally through a 45-second test (**Seen, XL only**). Longer runs are untested.
 
 ## Making it hit on time
 
 Opening a file and finding a frame is too slow for a drum hit, so:
 
-1. **Convert clips first.** A Mac tool turns any MP4 into 1280 × 800 H.264 with a full frame at least every few frames, already rotated for the target device.
-2. **Keep the start of every clip in memory.** The hit shows a ready frame while the decoder catches up.
+1. **Make a ready copy first.** The stage rewrites each video as full pictures only (JPEG), already sized and turned for that MPC's screen. Any picture then takes about 6 ms to unpack on one small core (**Seen, Live III**, 2026-12-23).
+2. **Keep the start of every pad's video in memory.** The hit shows a ready picture while the next ones are unpacked.
 3. **Stamp every note with its exact time,** so the player can keep video locked to the beat.
 
-Memory for step 2: one 1280 × 800 frame is 1.5 MB. Eight frames for each of 16 clips is about 197 MB. For all 128 notes it would be about 1.6 GB, so only the current bank is kept ready.
+Memory for step 2: one picture is about 1.6 MB. Six for each of 16 pads is about 150 MB. The stage stops at 1.2 GB, or when the MPC has less than 700 MB left. Pads beyond that still play, but start a little later.
 
 **Target:** the first frame appears within two screen refreshes of the note, about 36 ms at the refresh rates above. The first prototype averaged 30.5 ms from receiving the note, with 67% of hits inside the goal and 53 ms at worst (**Seen, XL only**). That leaves out the time from finger to note. The plugin's fast cut averages 9.8 ms, with 18.4 ms at worst over 489 hits (**Seen, XL only**, 2026-12-23).
 
