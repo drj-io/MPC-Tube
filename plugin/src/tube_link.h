@@ -153,6 +153,6 @@ static inline struct tube_how tube_how_plain(void) {
     struct tube_how h;
     memset(&h, 0, sizeof h);
     h.speed = 100;
-    h.look.color = 100; h.look.zoom = 100; h.look.key_amount = 40; h.look.key_soft = 20; h.look.key_rgb = 0x00ff00;
+    h.look.color = 100; h.look.zoom = 100; h.look.key_amount = 40; h.look.key_soft = 20; h.look.key_low = 20; h.look.key_high = 100; h.look.key_rgb = 0x00ff00;
     return h;
 }

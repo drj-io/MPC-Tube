@@ -97,6 +97,8 @@ void lens_make(struct lens *l, const struct look *k, int w, int h, int sw, int s
         l->lv[i] = (uint8_t)(128 + (rv - 128) * d / 100);
     }
     l->keyed = k->key;
+    l->low = 16 + clamp(k->key_low, 0, 100) * 219 / 100; l->high = 16 + clamp(k->key_high, 0, 100) * 219 / 100;
+    if (k->key == KEY_LUMA && l->low <= 16 && l->high >= 235) l->keyed = KEY_OFF; /* all of it stays */
     rgb_to_yuv(k->key_rgb, &l->ky, &l->ku, &l->kv);
     l->neutral = abs(l->ku - 128) + abs(l->kv - 128) < 24; /* black, white and gray have no hue, so go by brightness as well */
     l->lo = 2 + clamp(k->key_amount, 0, 100) * 3 / 2;
@@ -170,7 +172,22 @@ static void lay(struct rows *r, struct cache *c, const struct layer *in, int row
     for (int i = 0; i < 2; i++) y[i] = fetch(by[i], &c->y, p->y, p->sy, l->sw, l->sh, &l->ax, l->xm, l->ym[row + i], x0, x1, l->straight);
     u = fetch(bu, &c->u, p->u, p->suv, l->sw / 2, l->sh / 2, &l->acx, l->cxm, l->cym[row / 2], c0, c1, l->straight);
     v = fetch(bv, &c->v, p->v, p->suv, l->sw / 2, l->sh / 2, &l->acx, l->cxm, l->cym[row / 2], c0, c1, l->straight);
-    if (l->keyed) {
+    if (l->keyed == KEY_LUMA) { /* how far each pixel is outside the range, or with the ends crossed, how far inside the gap. Fades out over the soft edge */
+        const int low = l->low, high = l->high, gap = low > high, slope = l->slope;
+        const uint8x8_t vlow = vdup_n_u8((uint8_t)low), vhigh = vdup_n_u8((uint8_t)high);
+        int x = c0;
+        for (; x + 8 <= c1; x += 8) { /* one of these for four pixels of brightness: their average */
+            uint16x8_t sum = vpadalq_u8(vpaddlq_u8(vld1q_u8(y[0] + 2 * x)), vld1q_u8(y[1] + 2 * x));
+            uint8x8_t p = vmin_u8(vmax_u8(vrshrn_n_u16(sum, 2), vdup_n_u8(16)), vdup_n_u8(235)), under = vqsub_u8(vlow, p), over = vqsub_u8(p, vhigh);
+            uint16x8_t d = vmovl_u8(gap ? vmin_u8(under, over) : vmax_u8(under, over));
+            vst1_u8(a + x, vmvn_u8(vqmovn_u16(vqshrn_high_n_u32(vqshrn_n_u32(vmull_n_u16(vget_low_u16(d), (uint16_t)slope), 4), vmull_high_n_u16(d, (uint16_t)slope), 4))));
+        }
+        for (; x < c1; x++) {
+            int p = clamp((y[0][2 * x] + y[0][2 * x + 1] + y[1][2 * x] + y[1][2 * x + 1] + 2) >> 2, 16, 235), under = clamp(low - p, 0, 255), over = clamp(p - high, 0, 255);
+            int d = gap ? (under < over ? under : over) : (under > over ? under : over);
+            a[x] = (uint8_t)(255 - clamp(d * slope >> 4, 0, 255));
+        }
+    } else if (l->keyed) {
         const uint8_t *y0 = y[0];
         int ky = l->ky, ku = l->ku, kv = l->kv, lo = l->lo, slope = l->slope, n = l->neutral;
         int x = c0;

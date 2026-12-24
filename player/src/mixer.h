@@ -5,7 +5,7 @@
 
 struct pic { int w, h; const uint8_t *y, *u, *v; int sy, suv; };  /* planar 4:2:0, turned the way the MPC draws its screen */
 
-#define LOOK_PLAIN ((struct look){.color = 100, .zoom = 100, .key_amount = 40, .key_soft = 20, .key_rgb = 0x00ff00})
+#define LOOK_PLAIN ((struct look){.color = 100, .zoom = 100, .key_amount = 40, .key_soft = 20, .key_low = 20, .key_high = 100, .key_rgb = 0x00ff00})
 
 #define LENS_MAX 4096
 /* Resizing along a row, eight pixels at a time: where in the row to load 16 bytes, and which two of them each pixel mixes, and how */
@@ -13,9 +13,10 @@ struct across { int ok; int32_t at[LENS_MAX / 8]; uint8_t a[LENS_MAX], b[LENS_MA
 
 /* Everything worked out in advance for one picture size and look, so the rows go fast. */
 struct lens {
-    int sw, sh, plain, straight, keyed, neutral; /* plain: no recoloring. straight: a 1:1 copy. neutral: the key color is a gray */
+    int sw, sh, plain, straight, keyed, neutral; /* keyed: KEY_... */ /* plain: no recoloring. straight: a 1:1 copy. neutral: the key color is a gray */
     int dark, invert;                            /* no After Dark: no table needed */
     int ky, ku, kv, lo, slope;
+    int low, high;                               /* a luma key's range, 16 to 235 */
     uint32_t behind;                             /* the color where nothing covers the screen */
     int x0, x1, y0, y1;                          /* the part of the screen it covers */
     struct across ax, acx;

@@ -138,10 +138,18 @@ def settings(page):
     parts = top() + [value(name, c[k][:4], c[k][4], tint) for name, k, tint in (('Video Name 2', 'name', 'champagne'),
                                                                               ('Video Name 3', 'more', 'champagne'), ('Video Name 4', 'info', 'orchid'))]
     step = L[page].get('step', 'Nudge')
-    for param, _, nudge, y in L[page]['sliders']:
-        parts += [button('less', '%s %d' % (step, nudge), (s['less'][0], y, s['less'][1], s['h'])), slider(param, (s['bar'][0], y, s['bar'][1], s['h']), across=True),
-                  button('more', '%s %d' % (step, nudge + 1), (s['more'][0], y, s['more'][1], s['h'])),
-                  value(param, (s['value'][0], y, s['value'][1], s['h']), s['value'][2], 'champagne', side='right')]
+    for param, nudge, y, less, at, wide, more in L[page].get('steppers', []):
+        parts += [button('less', '%s %d' % (step, nudge), (less, y, s['less'][1], s['h'])), button('more', '%s %d' % (step, nudge + 1), (more, y, s['more'][1], s['h'])),
+                  value(param, (at, y, wide, s['h']), s['value'][2], 'champagne', side='horizontallyCentred')]
+    for param, _, nudge, y, *when in L[page]['sliders']:
+        # some are only there for one kind of key: 0 off, 1 to 4 a color, 5 luma. They bring their own caption and bar
+        there = {'color': 'RangedEnabling/1/4/6/', 'luma': 'IndexedEnabling/5/6/'}[when[0]] + P('Key') if when else None
+        if when:
+            parts += [picture('cap-%s-%s' % (param.replace(' ', '').lower(), when[0]), (s['caption'][0], y, s['caption'][1], s['h']), there),
+                      picture('bar-luma' if when == ['luma'] else 'bar', (s['bar'][0], y, s['bar'][1], s['h']), there)]
+        parts += [button('less', '%s %d' % (step, nudge), (s['less'][0], y, s['less'][1], s['h']), only=there), slider(param, (s['bar'][0], y, s['bar'][1], s['h']), there, across=True),
+                  button('more', '%s %d' % (step, nudge + 1), (s['more'][0], y, s['more'][1], s['h']), only=there),
+                  value(param, (s['value'][0], y, s['value'][1], s['h']), s['value'][2], 'champagne', there, side='right')]
     return parts + buttons(page)
 
 
@@ -172,7 +180,7 @@ kinds = [{'key': P('Row Kind %d' % (i + 1)), 'value': ['Empty', 'Dim', 'Folder',
 page = {'version': 1, 'componentDefinitions': {'version': 2, 'importFiles': [], 'localComponentDefinitions': [{'key': 'browser', 'value': browser}]},
         'replacementStrings': onoff + [{'key': P('Scene Ends'), 'value': ['MPC screen', 'Loop', 'Hold']}, {'key': P('Play Style'), 'value': ['One shot', 'Loop', 'Freeze', 'While held']},
                                          {'key': pointer, 'value': ['None'] + [str(n) for n in range(1, 9)] + ['Upper', 'Lower']}, {'key': P('Pad Place'), 'value': ['None'] + [str(n) for n in range(1, 17)]}, {'key': P('List Shows'), 'value': ['Videos', 'Drives', 'Folder']},
-                                         {'key': P('Key'), 'value': ['Off', 'Green', 'Blue', 'Black', 'White']}, {'key': P('Behind'), 'value': ['Black', 'White', 'Pink', 'MPC']}] + kinds,
+                                         {'key': P('Key'), 'value': ['Off', 'Green', 'Blue', 'Black', 'White', 'Luma']}, {'key': P('Behind'), 'value': ['Black', 'White', 'Pink', 'MPC']}] + kinds,
         'info': {'version': 1, 'type': 'CompleteDescription'}, 'tabs': [tab('PADS', 0, pads, 'pads.png'), tab('VIDEOS', 1, [page_of_videos], 'videos.png'),
                                                                          tab('PLAY', 2, play, 'play.png'), tab('LOOK', 3, look, 'look.png'), tab('LAYER', 4, layer, 'layer.png')]}
 json.dump({'pageData': page}, open(os.path.join(OUT, 'TUI.json'), 'w'), indent=1)
@@ -186,7 +194,7 @@ def knobs(*names):   # down the first column, then the second
 
 
 tabs = [knobs('Video', 'Preview'), knobs('Video', 'Preview'), knobs('Start', 'Stop', 'Speed', 'Play Style'), knobs('Color', 'After Dark', 'Zoom', 'Position X', 'Position Y'),
-        knobs('Layer', 'Mute Group', 'Key', 'Key Amount', 'Key Softness', 'Behind')]
+        knobs('Layer', 'Mute Group', 'Key', 'Key Amount', 'Key Softness', 'Behind', 'Key Low', 'Key High')]
 json.dump({'version': 4, 'info': {'version': 1, 'type': 'CompleteDescription'},
            'Screen Mode Q-Links': {'version': 4, 'map': [{'Tab': t, 'SubTab': 1, 'Bank Direction': 'RowTopDown', 'Q-Links': k} for t, k in enumerate(tabs, 1)]},
            'Program Mode Q-Links': tabs[0]}, open(os.path.join(OUT, 'Q-Links.json'), 'w'), indent=1)

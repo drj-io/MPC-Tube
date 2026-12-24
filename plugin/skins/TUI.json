@@ -3611,7 +3611,8 @@
      "Green",
      "Blue",
      "Black",
-     "White"
+     "White",
+     "Luma"
     ]
    },
    {
@@ -10114,35 +10115,6 @@
        "version": 2,
        "componentData": {
         "version": 1,
-        "name": "layer",
-        "type": "Slider",
-        "data": {
-         "version": 3,
-         "sliderType": "TrackAndThumb",
-         "direction": "Horizontal",
-         "thumbImage": "grip.png",
-         "thumbTrackVisible": false,
-         "revealedImage": "",
-         "handleName": "Parameter 162"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "624 118 452 72"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
         "name": "more",
         "type": "Button",
         "data": {
@@ -10165,7 +10137,7 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "1084 118 56 72"
+        "bounds": "736 118 56 72"
        }
       },
       {
@@ -10185,7 +10157,7 @@
            "height": 34.0
           },
           "colour": "ffffe9f3",
-          "justification": "right verticallyCentred",
+          "justification": "horizontallyCentred verticallyCentred",
           "case": "Original"
          },
          "type": "Value",
@@ -10202,7 +10174,7 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "1144 118 104 72"
+        "bounds": "616 118 120 72"
        }
       },
       {
@@ -10231,36 +10203,7 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "560 202 56 72"
-       }
-      },
-      {
-       "version": 2,
-       "componentData": {
-        "version": 1,
-        "name": "mute group",
-        "type": "Slider",
-        "data": {
-         "version": 3,
-         "sliderType": "TrackAndThumb",
-         "direction": "Horizontal",
-         "thumbImage": "grip.png",
-         "thumbTrackVisible": false,
-         "revealedImage": "",
-         "handleName": "Parameter 163"
-        }
-       },
-       "handle remapping": {
-        "version": 1,
-        "map": []
-       },
-       "bounds": {
-        "version": 1,
-        "acceptsHWFocus": "No",
-        "showWhenDataModelInvalid": "Hide",
-        "whenVisible": "Always",
-        "boundsType": "Absolute",
-        "bounds": "624 202 452 72"
+        "bounds": "1016 118 56 72"
        }
       },
       {
@@ -10289,7 +10232,7 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "1084 202 56 72"
+        "bounds": "1192 118 56 72"
        }
       },
       {
@@ -10309,7 +10252,7 @@
            "height": 34.0
           },
           "colour": "ffffe9f3",
-          "justification": "right verticallyCentred",
+          "justification": "horizontallyCentred verticallyCentred",
           "case": "Original"
          },
          "type": "Value",
@@ -10326,7 +10269,65 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "1144 202 104 72"
+        "bounds": "1072 118 120 72"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "cap-keyamount-color",
+        "type": "Image",
+        "data": {
+         "version": 2,
+         "imageType": "Regular",
+         "colour": "0",
+         "image": "cap-keyamount-color.png"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Show",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "448 286 106 72",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/1/4/6/Parameter 166"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "bar",
+        "type": "Image",
+        "data": {
+         "version": 2,
+         "imageType": "Regular",
+         "colour": "0",
+         "image": "bar.png"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Show",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "624 286 452 72",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/1/4/6/Parameter 166"
+        ]
        }
       },
       {
@@ -10350,12 +10351,15 @@
         "map": []
        },
        "bounds": {
-        "version": 1,
+        "version": 2,
         "acceptsHWFocus": "No",
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "560 370 56 72"
+        "bounds": "560 286 56 72",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/1/4/6/Parameter 166"
+        ]
        }
       },
       {
@@ -10379,12 +10383,15 @@
         "map": []
        },
        "bounds": {
-        "version": 1,
+        "version": 2,
         "acceptsHWFocus": "No",
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "624 370 452 72"
+        "bounds": "624 286 452 72",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/1/4/6/Parameter 166"
+        ]
        }
       },
       {
@@ -10408,12 +10415,15 @@
         "map": []
        },
        "bounds": {
-        "version": 1,
+        "version": 2,
         "acceptsHWFocus": "No",
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "1084 370 56 72"
+        "bounds": "1084 286 56 72",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/1/4/6/Parameter 166"
+        ]
        }
       },
       {
@@ -10445,12 +10455,73 @@
         "map": []
        },
        "bounds": {
-        "version": 1,
+        "version": 2,
         "acceptsHWFocus": "No",
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "1144 370 104 72"
+        "bounds": "1144 286 104 72",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/1/4/6/Parameter 166"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "cap-keysoftness-color",
+        "type": "Image",
+        "data": {
+         "version": 2,
+         "imageType": "Regular",
+         "colour": "0",
+         "image": "cap-keysoftness-color.png"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Show",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "448 370 106 72",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/1/4/6/Parameter 166"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "bar",
+        "type": "Image",
+        "data": {
+         "version": 2,
+         "imageType": "Regular",
+         "colour": "0",
+         "image": "bar.png"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Show",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "624 370 452 72",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/1/4/6/Parameter 166"
+        ]
        }
       },
       {
@@ -10474,12 +10545,15 @@
         "map": []
        },
        "bounds": {
-        "version": 1,
+        "version": 2,
         "acceptsHWFocus": "No",
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "560 454 56 72"
+        "bounds": "560 370 56 72",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/1/4/6/Parameter 166"
+        ]
        }
       },
       {
@@ -10503,12 +10577,15 @@
         "map": []
        },
        "bounds": {
-        "version": 1,
+        "version": 2,
         "acceptsHWFocus": "No",
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "624 454 452 72"
+        "bounds": "624 370 452 72",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/1/4/6/Parameter 166"
+        ]
        }
       },
       {
@@ -10532,12 +10609,15 @@
         "map": []
        },
        "bounds": {
-        "version": 1,
+        "version": 2,
         "acceptsHWFocus": "No",
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "1084 454 56 72"
+        "bounds": "1084 370 56 72",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/1/4/6/Parameter 166"
+        ]
        }
       },
       {
@@ -10569,12 +10649,597 @@
         "map": []
        },
        "bounds": {
-        "version": 1,
+        "version": 2,
         "acceptsHWFocus": "No",
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "1144 454 104 72"
+        "bounds": "1144 370 104 72",
+        "additionalInvalidatingHandles": [
+         "RangedEnabling/1/4/6/Parameter 166"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "cap-keylow-luma",
+        "type": "Image",
+        "data": {
+         "version": 2,
+         "imageType": "Regular",
+         "colour": "0",
+         "image": "cap-keylow-luma.png"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Show",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "448 286 106 72",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/5/6/Parameter 166"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "bar-luma",
+        "type": "Image",
+        "data": {
+         "version": 2,
+         "imageType": "Regular",
+         "colour": "0",
+         "image": "bar-luma.png"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Show",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "624 286 452 72",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/5/6/Parameter 166"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "less",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "less_on.png",
+         "offImage": "less_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 193",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "560 286 56 72",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/5/6/Parameter 166"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "key low",
+        "type": "Slider",
+        "data": {
+         "version": 3,
+         "sliderType": "TrackAndThumb",
+         "direction": "Horizontal",
+         "thumbImage": "grip.png",
+         "thumbTrackVisible": false,
+         "revealedImage": "",
+         "handleName": "Parameter 191"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "624 286 452 72",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/5/6/Parameter 166"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "more",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "more_on.png",
+         "offImage": "more_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 194",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "1084 286 56 72",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/5/6/Parameter 166"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "key low",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 34.0
+          },
+          "colour": "ffffe9f3",
+          "justification": "right verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 191"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "1144 286 104 72",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/5/6/Parameter 166"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "cap-keyhigh-luma",
+        "type": "Image",
+        "data": {
+         "version": 2,
+         "imageType": "Regular",
+         "colour": "0",
+         "image": "cap-keyhigh-luma.png"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Show",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "448 370 106 72",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/5/6/Parameter 166"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "bar-luma",
+        "type": "Image",
+        "data": {
+         "version": 2,
+         "imageType": "Regular",
+         "colour": "0",
+         "image": "bar-luma.png"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Show",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "624 370 452 72",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/5/6/Parameter 166"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "less",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "less_on.png",
+         "offImage": "less_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 195",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "560 370 56 72",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/5/6/Parameter 166"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "key high",
+        "type": "Slider",
+        "data": {
+         "version": 3,
+         "sliderType": "TrackAndThumb",
+         "direction": "Horizontal",
+         "thumbImage": "grip.png",
+         "thumbTrackVisible": false,
+         "revealedImage": "",
+         "handleName": "Parameter 192"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "624 370 452 72",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/5/6/Parameter 166"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "more",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "more_on.png",
+         "offImage": "more_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 196",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "1084 370 56 72",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/5/6/Parameter 166"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "key high",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 34.0
+          },
+          "colour": "ffffe9f3",
+          "justification": "right verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 192"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "1144 370 104 72",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/5/6/Parameter 166"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "cap-keysoftness-luma",
+        "type": "Image",
+        "data": {
+         "version": 2,
+         "imageType": "Regular",
+         "colour": "0",
+         "image": "cap-keysoftness-luma.png"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Show",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "448 454 106 72",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/5/6/Parameter 166"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "bar",
+        "type": "Image",
+        "data": {
+         "version": 2,
+         "imageType": "Regular",
+         "colour": "0",
+         "image": "bar.png"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Show",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "624 454 452 72",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/5/6/Parameter 166"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "less",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "less_on.png",
+         "offImage": "less_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 174",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "560 454 56 72",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/5/6/Parameter 166"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "key softness",
+        "type": "Slider",
+        "data": {
+         "version": 3,
+         "sliderType": "TrackAndThumb",
+         "direction": "Horizontal",
+         "thumbImage": "grip.png",
+         "thumbTrackVisible": false,
+         "revealedImage": "",
+         "handleName": "Parameter 165"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "624 454 452 72",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/5/6/Parameter 166"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "more",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "more_on.png",
+         "offImage": "more_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 175",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "1084 454 56 72",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/5/6/Parameter 166"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "key softness",
+        "type": "Label",
+        "data": {
+         "version": 1,
+         "textStyle": {
+          "version": 1,
+          "font": {
+           "version": 1,
+           "name": "Titillium Web",
+           "style": "Regular",
+           "height": 34.0
+          },
+          "colour": "ffffe9f3",
+          "justification": "right verticallyCentred",
+          "case": "Original"
+         },
+         "type": "Value",
+         "handleName": "Parameter 165"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "1144 454 104 72",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/5/6/Parameter 166"
+        ]
        }
       },
       {
@@ -10588,7 +11253,7 @@
          "onImage": "layer_key0_on.png",
          "offImage": "layer_key0_off.png",
          "buttonId": 0,
-         "numButtonsInGroup": 5,
+         "numButtonsInGroup": 6,
          "handleName": "Parameter 166",
          "gestureBehaviour": "Instant"
         }
@@ -10603,7 +11268,7 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "560 286 129 72"
+        "bounds": "560 202 106 72"
        }
       },
       {
@@ -10617,7 +11282,7 @@
          "onImage": "layer_key1_on.png",
          "offImage": "layer_key1_off.png",
          "buttonId": 1,
-         "numButtonsInGroup": 5,
+         "numButtonsInGroup": 6,
          "handleName": "Parameter 166",
          "gestureBehaviour": "Instant"
         }
@@ -10632,7 +11297,7 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "699 286 130 72"
+        "bounds": "676 202 107 72"
        }
       },
       {
@@ -10646,7 +11311,7 @@
          "onImage": "layer_key2_on.png",
          "offImage": "layer_key2_off.png",
          "buttonId": 2,
-         "numButtonsInGroup": 5,
+         "numButtonsInGroup": 6,
          "handleName": "Parameter 166",
          "gestureBehaviour": "Instant"
         }
@@ -10661,7 +11326,7 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "839 286 130 72"
+        "bounds": "793 202 106 72"
        }
       },
       {
@@ -10675,7 +11340,7 @@
          "onImage": "layer_key3_on.png",
          "offImage": "layer_key3_off.png",
          "buttonId": 3,
-         "numButtonsInGroup": 5,
+         "numButtonsInGroup": 6,
          "handleName": "Parameter 166",
          "gestureBehaviour": "Instant"
         }
@@ -10690,7 +11355,7 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "979 286 130 72"
+        "bounds": "909 202 107 72"
        }
       },
       {
@@ -10704,7 +11369,7 @@
          "onImage": "layer_key4_on.png",
          "offImage": "layer_key4_off.png",
          "buttonId": 4,
-         "numButtonsInGroup": 5,
+         "numButtonsInGroup": 6,
          "handleName": "Parameter 166",
          "gestureBehaviour": "Instant"
         }
@@ -10719,7 +11384,36 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "1119 286 129 72"
+        "bounds": "1026 202 106 72"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "layer_key5",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "layer_key5_on.png",
+         "offImage": "layer_key5_off.png",
+         "buttonId": 5,
+         "numButtonsInGroup": 6,
+         "handleName": "Parameter 166",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "1142 202 106 72"
        }
       },
       {

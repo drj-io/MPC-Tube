@@ -1,6 +1,6 @@
 /* Draws one picture the way the MPC would show it, as a PPM, for looking at and for comparing. Red-and-black squares mean see-through.
  *   still OUT.ppm nv12|argb BEHIND(rrggbb or mpc) FILE.tube FRAME LOOK [FILE.tube FRAME LOOK]     bottom first
- * LOOK: comma-separated, such as flipx,flipy,invert,whole,color=0,dark=100,zoom=150,x=50,y=-50,key=00b140,amount=40,soft=20 or just - */
+ * LOOK: comma-separated, such as flipx,flipy,invert,whole,color=0,dark=100,zoom=150,x=50,y=-50,key=00b140,amount=40,soft=20 or low=20,high=100 (a luma key) or just - */
 #include "../src/mixer.h"
 #include "../src/ready.h"
 #include <stdio.h>
@@ -16,6 +16,7 @@ static struct look parse(char *s) {
         else if (!strcmp(t, "zoom")) k.zoom = v; else if (!strcmp(t, "x")) k.pos_x = v; else if (!strcmp(t, "y")) k.pos_y = v;
         else if (!strcmp(t, "amount")) k.key_amount = v; else if (!strcmp(t, "soft")) k.key_soft = v;
         else if (!strcmp(t, "key")) { k.key = 1; k.key_rgb = strtoul(e + 1, 0, 16); }
+        else if (!strcmp(t, "low")) { k.key = KEY_LUMA; k.key_low = v; } else if (!strcmp(t, "high")) { k.key = KEY_LUMA; k.key_high = v; }
         else if (strcmp(t, "-")) { fprintf(stderr, "what's %s?\n", t); exit(2); }
     }
     return k;

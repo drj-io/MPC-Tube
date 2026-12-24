@@ -42,10 +42,12 @@ await p.evaluate((L, pages) => {
     }
   }
   const s = L.sliders;
-  for (const page of ['play', 'look', 'layer']) for (const [, text, , y] of L[page].sliders) {
+  for (const page of ['play', 'look', 'layer']) for (const [param, text, , y, when] of L[page].sliders) {
+    if (when) { put(page, 'cap', [s.caption[0], y, s.caption[1], s.h], text, `cap-${param}`.replace(/ /g, '').toLowerCase() + '-' + when); continue; }   // comes and goes: a picture of its own
     put(page, 'cap', [s.caption[0], y, s.caption[1], s.h], text);
     put(page, 'bar', [s.bar[0], y, s.bar[1], s.h]);
   }
+  for (const id of ['bar', 'bar-luma']) put('layer', '', [s.bar[0], 286, s.bar[1], s.h], `<div class="${id}"></div>`, id);
   for (const [id, sign, at] of [['less', '\u2212', s.less], ['more', '+', s.more]]) put('play', '', [at[0], 202, at[1], s.h], `<div class="btn ${id}"><span>${sign}</span></div>`, id);
   put('look', 'slot', L.look.position);
   put('look', 'note', L.look.note, 'Zoom in, then drag to move the picture.');
@@ -63,7 +65,7 @@ const shot = async (path, page, x, y, width, height, alone) => {
   await p.screenshot({ path, clip: { x, y: y + top, width, height }, omitBackground: true });
   if (alone) await p.evaluate(() => document.body.classList.remove('alone'));
 };
-await p.addStyleTag({ content: '.alone .page{background:none}.alone .slot,.alone .cell:not(.lit),.alone .line,.alone .bar,.alone .note,.alone .page>.cap,.alone .tv,.alone .hair,.alone .logo{visibility:hidden}' });
+await p.addStyleTag({ content: '.alone .page{background:none}.alone .slot,.alone .cell:not(.lit),.alone .line,.alone .page>.bar,.alone .note,.alone .page>.cap,.alone .tv,.alone .hair,.alone .logo{visibility:hidden}' });
 for (const page of pages) {
   await show('', false);
   await shot(`${skins}${page}.png`, page, 0, 0, 1280, 628);
@@ -81,6 +83,8 @@ for (const [id, x, y, k] of [['point', L.videos.rows.x, L.videos.rows.y, L.video
   await show(id, true);
   await shot(`${skins}${id}.png`, 'videos', x - k.glow, y - k.glow, k.w + 2 * k.glow, k.h + 2 * k.glow, true);
 }
+for (const [param, , , y, when] of L.layer.sliders) { const id = `cap-${param}`.replace(/ /g, '').toLowerCase() + '-' + when; await show(id, false); await shot(`${skins}${id}.png`, 'layer', L.sliders.caption[0], y, L.sliders.caption[1], L.sliders.h, true); }
+for (const id of ['bar', 'bar-luma']) { await show(id, false); await shot(`${skins}${id}.png`, 'layer', L.sliders.bar[0], 286, L.sliders.bar[1], L.sliders.h, true); }
 for (let n = 1; n <= 16; n++) { await show('place' + n, true); await shot(`${skins}place${n}.png`, 'pads', L.where.x, L.where.y, L.where.size, L.where.size, true); }
 for (const [id, at] of [['less', L.sliders.less], ['more', L.sliders.more]]) for (const on of [false, true]) {
   await show(id, on);

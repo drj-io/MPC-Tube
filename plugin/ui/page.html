@@ -35,7 +35,8 @@ body{width:1280px;font:600 24px/1.2 var(--font-ui);color:var(--champagne)}
 #track::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:12px;margin-left:-6px;border-radius:6px;background:var(--satin)}
 #thumb{height:112px;border-radius:14px;background:var(--champagne);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px}
 #thumb i{width:30px;height:4px;border-radius:2px;background:var(--mulberry)}
-.bar{position:absolute}
+.bar,.bar-luma{position:absolute;inset:0}
+.bar-luma::before{content:"";position:absolute;top:50%;left:0;right:0;height:16px;margin-top:-8px;border-radius:8px;background:linear-gradient(90deg,#000,#fff);box-shadow:0 0 0 2px var(--mulberry)}
 .bar::before{content:"";position:absolute;top:50%;left:0;right:0;height:12px;margin-top:-6px;border-radius:6px;background:var(--satin)}
 #grip{height:72px;width:60px;border-radius:14px;background:var(--champagne);display:flex;align-items:center;justify-content:center;gap:7px}
 #grip i{width:4px;height:28px;border-radius:2px;background:var(--mulberry)}

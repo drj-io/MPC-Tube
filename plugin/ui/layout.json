@@ -43,7 +43,7 @@
       {"id": "cancel", "param": "Change Folder", "text": "Cancel", "box": [32, 202, 384, 72], "list": 2}
     ]
   },
-  "sliders": {"caption": [448, 106], "less": [560, 56], "bar": [624, 452], "more": [1084, 56], "value": [1144, 104, 34], "h": 72},
+  "sliders": {"comment": "a slider with a fifth word is only there while Key is a color, or Luma. A sixth picks its bar: a plain one, instead of black to white", "caption": [448, 106], "less": [560, 56], "bar": [624, 452], "more": [1084, 56], "value": [1144, 104, 34], "h": 72},
   "play": {
     "captions": [],
     "sliders": [["Start", "Start", 1, 202], ["Stop", "Stop", 3, 286], ["Speed", "Speed", 5, 370]],
@@ -69,15 +69,18 @@
     ]
   },
   "layer": {
-    "captions": [["Key", 448, 286, 106, 72], ["Behind", 448, 538, 106, 72]],
-    "sliders": [["Layer", "Layer", 1, 118], ["Mute Group", "Mute<br>group", 3, 202], ["Key Amount", "Amount", 5, 370], ["Key Softness", "Soft<br>edge", 7, 454]],
+    "captions": [["Layer", 448, 118, 106, 72], ["Mute<br>group", 904, 118, 106, 72], ["Key", 448, 202, 106, 72], ["Behind", 448, 538, 106, 72]],
+    "steppers": [["Layer", 1, 118, 560, 616, 120, 736], ["Mute Group", 3, 118, 1016, 1072, 120, 1192]],
+    "sliders": [["Key Amount", "Amount", 5, 286, "color"], ["Key Softness", "Soft<br>edge", 7, 370, "color"],
+                ["Key Low", "Darkest", 9, 286, "luma"], ["Key High", "Brightest", 11, 370, "luma"], ["Key Softness", "Soft<br>edge", 7, 454, "luma", "color"]],
     "step": "Step",
     "buttons": [
-      {"id": "key0", "param": "Key", "of": 5, "at": 0, "text": "Off", "box": [560, 286, 129, 72]},
-      {"id": "key1", "param": "Key", "of": 5, "at": 1, "text": "Green", "box": [699, 286, 130, 72]},
-      {"id": "key2", "param": "Key", "of": 5, "at": 2, "text": "Blue", "box": [839, 286, 130, 72]},
-      {"id": "key3", "param": "Key", "of": 5, "at": 3, "text": "Black", "box": [979, 286, 130, 72]},
-      {"id": "key4", "param": "Key", "of": 5, "at": 4, "text": "White", "box": [1119, 286, 129, 72]},
+      {"id": "key0", "param": "Key", "of": 6, "at": 0, "text": "Off", "box": [560, 202, 106, 72]},
+      {"id": "key1", "param": "Key", "of": 6, "at": 1, "text": "Green", "box": [676, 202, 107, 72]},
+      {"id": "key2", "param": "Key", "of": 6, "at": 2, "text": "Blue", "box": [793, 202, 106, 72]},
+      {"id": "key3", "param": "Key", "of": 6, "at": 3, "text": "Black", "box": [909, 202, 107, 72]},
+      {"id": "key4", "param": "Key", "of": 6, "at": 4, "text": "White", "box": [1026, 202, 106, 72]},
+      {"id": "key5", "param": "Key", "of": 6, "at": 5, "text": "Luma", "box": [1142, 202, 106, 72]},
       {"id": "behind0", "param": "Behind", "of": 4, "at": 0, "text": "Black", "box": [560, 538, 164, 72]},
       {"id": "behind1", "param": "Behind", "of": 4, "at": 1, "text": "White", "box": [734, 538, 165, 72]},
       {"id": "behind2", "param": "Behind", "of": 4, "at": 2, "text": "Pink", "box": [909, 538, 165, 72]},

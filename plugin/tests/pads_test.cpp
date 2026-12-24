@@ -25,7 +25,7 @@ enum { Video = 1, After = 2, Note = 3, Forget = 11, Status = 12, Info = 13, Row 
        Browsing = 48, Change = 49, Up = 50, Use = 51, Prev = 52, Next = 53, Card = 54, CardNote = 70, CardName = 86, CardsPage = 102, CardsPrev = 103, CardsNext = 104, Clear = 105,
        Preview = 106, ShowFull = 107, ShowPreview = 108, ShowOff = 109, Scroll = 110, Scrolls = 111, CardMore = 112,
        TouchY = 129, Title = 130, Start = 131, Stop = 132, Speed = 133, Color = 134, Dark = 135, Zoom = 136, PosX = 137, PosY = 138, Style = 139, Reverse = 140,
-       FlipX = 141, FlipY = 142, Invert = 143, Fit = 144, Nudge = 145, Copy = 157, Paste = 158, Reset = 159, Center = 160, SetA1 = 161, Layer = 162, Group = 163, Amount = 164, Soft = 165, Key = 166, Behind = 167, Step = 168, PadPlace = 181, PadName = 182, PadMore = 183, PadInfo = 184, Turn = 185, Press = 186, Pointer = 187, ListAt = 188, Spot = 189, Undo = 190 };
+       FlipX = 141, FlipY = 142, Invert = 143, Fit = 144, Nudge = 145, Copy = 157, Paste = 158, Reset = 159, Center = 160, SetA1 = 161, Layer = 162, Group = 163, Amount = 164, Soft = 165, Key = 166, Behind = 167, Step = 168, PadPlace = 181, PadName = 182, PadMore = 183, PadInfo = 184, Turn = 185, Press = 186, Pointer = 187, ListAt = 188, Spot = 189, Undo = 190, Low = 191, High = 192, StepMore = 193 };
 enum { Dim = 1, Folder = 2, Film = 3, UpRow = 4 };
 
 struct Mpc
@@ -509,7 +509,7 @@ static void layers(void* lib)   // two videos at once. test.sh compares the pict
         auto stop = [&] { playing = true; m.run(10); playing = false; m.run(60); };
         auto pad = [&](int n) { m.block(n); m.run(60); stop(); };   // select it, then STOP
         auto settled = [&] { m.run(1500); };                       // the picture in the corner is gone
-        const float loop = 1 / 3.f, freeze = 2 / 3.f, green = 1 / 4.f;
+        const float loop = 1 / 3.f, freeze = 2 / 3.f, green = 1 / 5.f, luma = 1;
         for (int n : { 36, 37 }) { pad(n); m.set(Stop, 0); m.run(30); m.set(Style, freeze); m.run(400); }   // its first picture, for as long as we like
         for (int n : { 38, 39, 40, 41 }) { pad(n); m.set(Key, green); m.set(Style, loop); m.run(400); }
         check(m.text(Layer) == "Auto" && m.text(Group) == "Off" && m.text(Amount) == "40%", "the LAYER page shows the pad's settings");
@@ -548,13 +548,25 @@ static void layers(void* lib)   // two videos at once. test.sh compares the pict
         m.block(36); m.run(150); m.block(38); m.run(150); expect(PLAIN("black")); m.block(38); m.run(200); check(!covered(), "pads in one mute group cut each other off");
         m.block(36); m.run(150); m.block(41); m.run(150); m.block(41); m.run(200); check(covered(), "but not pads outside it"); stop();
 
+        // the luma key. The box is white, the green around it about half as bright. 36 is in the same mute group as 38, so 41 goes over it
+        pad(41); m.set(Key, luma); m.run(400); check(m.text(Low) == "20%" && m.text(High) == "100%" && m.text(Soft) == "20%", "Luma starts by dropping the dark parts");
+        const auto range = [&](float low, float high) { pad(41); m.set(Low, low); m.set(High, high); m.run(400); settled(); m.block(36); m.run(150); m.block(41); m.run(200); };
+        range(.2f, 1); expect("scale=1280:800:out_color_matrix=bt601:out_range=tv,drawbox=color=0x10d030:t=fill:w=iw:h=ih," BOX); stop();   // both are bright enough to stay
+        range(.8f, 1); expect(BOX); stop();                       // only the box
+        range(.6f, .4f); expect(BOX); stop();                     // ends crossed: the middle goes, and the green with it
+#define GREEN(x, y, w, h) ",drawbox=x=" x ":y=" y ":w=" w ":h=" h ":color=0x10d030:t=fill"
+        range(0, .7f); expect("scale=1280:800:out_color_matrix=bt601:out_range=tv" GREEN("0", "0", "1280", "200") GREEN("0", "600", "1280", "200") GREEN("0", "200", "400", "400") GREEN("880", "200", "400", "400")); stop();   // only the green
+        pad(41); m.tap(StepMore); m.run(60); m.tap(StepMore + 1); m.tap(StepMore + 3); m.run(60); check(m.text(Low) == "5%" && m.text(High) == "75%", "minus and plus on both ends");
+        std::vector<uint8_t> lit = save(m); { Mpc again(lib); load(again, lit); again.run(100); check(std::lround(again.get(Key) * 5) == 5 && again.text(Low) == "5%" && again.text(High) == "75%", "the project remembers the range"); }
+        m.set(Key, green); m.run(400); settled();
+
         m.tap(ShowPreview); m.run(60); m.block(36); m.run(100); m.block(41); m.run(150); check(where() == "78 32 240 384", "two videos in the corner"); stop(); m.tap(ShowFull); m.run(60);
         pad(38); saved = save(m);
         std::printf("      slowest audio block %.0f us, of which %.0f its own work\n", m.worst, m.work);
     }
     Mpc m(lib);
     load(m, saved); m.run(100);
-    check(m.text(Group) == "1" && m.text(Layer) == "Auto" && std::lround(m.get(Key) * 4) == 1, "the project remembers");
+    check(m.text(Group) == "1" && m.text(Layer) == "Auto" && std::lround(m.get(Key) * 5) == 1, "the project remembers");
 }
 
 static void click(Mpc& m, int n) { for (int i = 0; i < std::abs(n); ++i) { m.set(Turn, m.get(Turn) + (n < 0 ? -.01f : .01f)); m.run(12); } m.run(60); }   // the wheel, a click at a time: a hundredth on top of what the MPC last read
