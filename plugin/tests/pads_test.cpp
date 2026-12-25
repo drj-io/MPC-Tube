@@ -194,7 +194,7 @@ static void screen(void* lib)   // what covers the screen, and what gives it bac
         two.block(28); two.run(300); check(covered(), "a hit covers the screen");
         two.run(2300);               check(!covered(), "and the screen comes back when the video ends");
         two.set(After, 0.5f); two.block(28); two.run(2600); check(covered(), "Loop keeps playing");
-        two.block(28); two.run(150); check(!covered(), "the same pad again stops it");
+        two.block(28); two.run(2600); check(covered(), "the same pad again doesn't stop it"); two.allOff(); two.run(150); check(!covered(), "STOP does");
         two.set(After, 1.0f); two.block(40); two.run(2600); check(covered(), "Hold keeps the last picture");
         playing = true; two.run(30); two.block(40); two.run(150); check(covered(), "while playing, the same pad starts it again");
         playing = false; two.run(150); check(!covered(), "STOP brings the screen back");
@@ -396,7 +396,7 @@ static void loops(void* lib)   // how often a loop goes round, and which way
     pad(36); m.set(Style, 1.f / 3); m.run(60); check(m.text(Loops) == "Endless", "a loop goes on and on");
     m.tap(HueStep + 3); m.run(30); m.tap(HueStep + 3); m.run(400); check(m.text(Loops) == "2", "or as often as you say"); m.run(1200); m.allOff(); m.run(60);
     m.block(36); m.run(1600); check(covered(), "twice: it's still there in the second round"); m.run(700); check(!covered(), "and gone after it");
-    m.block(36); m.run(300); m.block(36); m.run(150); check(!covered(), "a second hit still stops it");
+    m.block(36); m.run(1500); m.block(36); m.run(1000); check(covered(), "a second hit starts it over, and the count too"); m.run(1400); check(!covered(), "so it ends two rounds after that");
     m.block(36); m.run(300); m.tap(HueStep + 3); m.run(2100); check(covered(), "one more, while it plays"); m.run(1000); check(!covered(), "counts at once");
     { std::vector<uint8_t> two = save(m); Mpc again(lib); load(again, two); again.run(100); check(again.text(Loops) == "3", "the project remembers it"); }
     m.set(Style, 1); m.run(30); m.block(36); m.run(3400); check(covered(), "While held doesn't count"); m.off(36); m.run(100); check(!covered(), "it lets go when you do");
@@ -491,8 +491,8 @@ static void styles(void* lib)   // copy and paste, the play styles, and everythi
         m.block(47); m.run(100); m.block(46); m.run(200); check(where() == whole, "two loops");
         m.set(Start, .5f); m.run(150); check(where() == "78 32 240 384" && m.text(Start) == "0:00.50", "moving Start shows that picture, even while the pad plays");
         m.run(1700); check(where() == whole, "then it plays again");
-        m.block(46); m.run(150); check(where() == whole, "the other one too"); m.block(47); m.run(150); check(!covered(), "and both stop as always");
-        m.block(46); m.run(150); m.set(Start, 0); m.run(150); m.block(46); m.run(150); check(where() == whole, "a hit on the pad you're changing plays it"); m.run(1500); check(where() == whole, "and it keeps playing"); m.block(46); m.run(150); check(!covered(), "until the next hit");
+        m.block(46); m.run(150); m.block(47); m.run(150); check(where() == whole, "hitting them again starts them over"); m.allOff(); m.run(150); check(!covered(), "and STOP stops both");
+        m.block(46); m.run(150); m.set(Start, 0); m.run(150); m.block(46); m.run(150); check(where() == whole, "a hit on the pad you're changing plays it"); m.run(1500); check(where() == whole, "and it keeps playing"); m.allOff(); m.run(150); check(!covered(), "until STOP");
         m.block(46); m.run(150); playing = true; m.run(20); m.set(Start, .25f); m.run(150); check(where() == whole, "while a sequence runs, the show goes on"); playing = false; m.run(150);
         for (int n : { 47, 46 }) { pad(n); m.set(Start, 0); m.run(30); m.set(Style, 0); m.run(60); } m.run(1500);
 
@@ -506,7 +506,7 @@ static void styles(void* lib)   // copy and paste, the play styles, and everythi
         m.block(46); m.run(100);
         m.set(Invert, 1); m.run(100); check(where() == whole, "settings change while it plays, without shrinking it");
         m.set(Speed, 1); m.run(100); check(m.text(Speed) == "400%" && where() == whole, "speed too");
-        m.block(46); m.run(150); check(!covered(), "the same pad stops a loop");
+        m.block(46); m.run(150); check(where() == whole, "the same pad starts a loop over"); m.allOff(); m.run(150); check(!covered(), "(stopped)");
         m.set(Style, 2 / 3.f); m.run(60); m.block(46); m.run(800); check(covered(), "Freeze keeps the last picture");
         m.block(47); m.run(1300); check(covered(), "and is still there when another pad has come and gone");
         m.block(46); m.run(150); check(!covered(), "until its own pad is hit again");
@@ -561,8 +561,8 @@ static void layers(void* lib)   // two videos at once. test.sh compares the pict
 
         m.block(36); m.run(150); m.block(38); m.run(200);   // hits 1 and 2 of the real test
         check(covered(), "a keyed video over another"); expect(BOX);
-        m.block(38); m.run(200); check(covered(), "stopping the top one leaves the other");
-        m.block(36); m.run(200); check(!covered(), "stopping that one too gives the screen back");
+        m.block(38); m.run(200); check(covered() && newest().find("note-38") != std::string::npos, "hitting the top one again starts it over"); expect(BOX);   // on top of the same one
+        m.block(36); m.run(200); check(covered(), "stopping the one below leaves the top one"); stop(); check(!covered(), "STOP takes that away too");
         m.block(38); m.run(150); expect(PLAIN("black")); m.block(37); m.run(200); expect("null");   // 37 is on layer 9, so it hides 38
         m.block(41); m.run(200); check(newest().find("note-37") != std::string::npos, "a hit under a covering layer stays out of sight");   // and 38 made room for it
         m.block(37); m.run(200); check(covered(), "the one below was still there");
@@ -570,9 +570,9 @@ static void layers(void* lib)   // two videos at once. test.sh compares the pict
         expect("null"); stop(); check(!covered(), "STOP stops both");
         pad(41); m.set(Layer, 1); m.run(400); pad(36); m.set(Layer, 1 / 9.f); m.run(400); settled();
         m.block(41); m.run(150); m.block(36); m.run(200); expect(BOX); check(newest().find("note-36") != std::string::npos, "a hit on a lower layer goes underneath"); stop();
-        pad(41); m.set(Layer, 0); m.run(400); pad(36); m.set(Layer, 0); m.run(400); settled();
+        pad(41); m.set(Layer, 0); m.set(Style, freeze); m.run(400); pad(36); m.set(Layer, 0); m.run(400); settled();
 
-        m.block(40); m.run(200); expect("scale=1280:800:out_color_matrix=bt601:out_range=tv," PLAIN("0xff1f8f")); m.block(40); m.run(200); check(!covered(), "one alone, over pink");
+        m.block(40); m.run(200); expect("scale=1280:800:out_color_matrix=bt601:out_range=tv," PLAIN("0xff1f8f")); check(covered(), "one alone, over pink"); stop();
         m.block(39); m.run(200); check(covered(), "one alone, over the MPC's screen");
         {
             const std::string f = newest(); uint8_t corner[4] = { 9, 9, 9, 9 }, middle[4] = {};
@@ -581,11 +581,11 @@ static void layers(void* lib)   // two videos at once. test.sh compares the pict
             check(f.find(".argb") != std::string::npos && corner[3] == 0 && corner[0] + corner[1] + corner[2] == 0 && middle[3] == 255 && middle[0] > 230 && middle[1] > 230 && middle[2] > 230, "the green is see-through, the box is solid");
         }
         m.block(36); m.run(150); m.block(41); m.run(150); expect(BOX);   // a third: 39 was the oldest
-        m.block(41); m.run(100); m.block(36); m.run(200); check(!covered(), "a third video replaced the oldest");
+        m.block(41); m.run(100); m.block(36); m.run(200); check(!covered(), "a third video replaced the oldest");   // both freeze, so a second hit stops them
 
         pad(36); m.set(Group, 1 / 32.f); m.run(400); pad(38); m.set(Group, 1 / 32.f); m.run(400); check(m.text(Group) == "1", "mute group 1");
         settled();
-        m.block(36); m.run(150); m.block(38); m.run(150); expect(PLAIN("black")); m.block(38); m.run(200); check(!covered(), "pads in one mute group cut each other off");
+        m.block(36); m.run(150); m.block(38); m.run(150); expect(PLAIN("black")); m.block(36); m.run(200); expect("null"); m.block(36); m.run(200); check(!covered(), "pads in one mute group cut each other off");
         m.block(36); m.run(150); m.block(41); m.run(150); m.block(41); m.run(200); check(covered(), "but not pads outside it"); stop();
 
         // the luma key. The box is white, the green around it about half as bright. 36 is in the same mute group as 38, so 41 goes over it

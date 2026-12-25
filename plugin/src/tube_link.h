@@ -19,7 +19,8 @@
 #define TUBE_PREVIEW 32, 482, 384, 240
 
 enum { TUBE_HIT = 1,           /* play this note's video from the top */
-       TUBE_HIT_OR_STOP = 2,   /* the same, unless it's already looping or holding: then give the screen back */
+       TUBE_HIT_OR_STOP = 2,   /* the same, unless it's up already and freezes at its end: then give the screen back.
+                                  Until 0.6.7 this also stopped a loop. Now a loop starts over */
        TUBE_CLEAR = 3,         /* give the screen back. n: how we know STOP was pressed with nothing running.
                                    1 all notes off, 2 the MPC restarted us, 3 back to the start */
        TUBE_OFF = 4,           /* the pad was let go. n: its note */

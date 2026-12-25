@@ -123,7 +123,7 @@ Playing real clips of that size, keyed and layered (**Seen, Live III**, 2026-12-
 | Video can't keep up | Drop frames, show it in the plugin, leave audio alone |
 | Stage crashes | Give the screen back, restart it, keep the music going |
 | Clip is missing | The pad says "File not found", and other pads still work |
-| You need the MPC's screen mid-show | STOP hides the video. If nothing is playing, hit the same pad again |
+| You need the MPC's screen mid-show | STOP hides the video, also when no sequence is playing |
 | The MPC restarts | The plugin loads with the project and starts the stage itself (**Bet**) |
 
 ## Limits we accept

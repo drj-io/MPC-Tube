@@ -161,7 +161,7 @@ struct side {
 static struct side up[2];
 static int running(const struct side *s) { return s->v.cue.reel && !s->v.still; }
 static int level(const struct side *s) { return s->v.cue.layer ? s->v.cue.layer : 5; }
-static int loops(const struct side *s) { return running(s) && s->v.style != TUBE_AFTER_MPC && s->v.cue.style != TUBE_STYLE_HELD; }
+static int freezes(const struct side *s) { return running(s) && s->v.style == TUBE_AFTER_HOLD; }
 static void drop(struct side *s) { voice_stop(&s->v); av_frame_free(&s->pic); s->k = NONE; }
 /* While a pad's start or stop is being moved, that picture shows instead of the videos that were playing. They come back
  * where they would have been, and the pad itself starts over, so you see what you made of it. */
@@ -373,7 +373,7 @@ int main(int argc, char **argv) {
             hit = waiting = card = NONE;
             if (e.kind == TUBE_CLEAR) { drop(&up[0]); drop(&up[1]); continue; }
             struct side *same = 0;
-            for (int i = 0; i < 2; i++) if (e.kind == TUBE_HIT_OR_STOP && loops(&up[i]) && (int)e.n == up[i].v.note) same = &up[i];
+            for (int i = 0; i < 2; i++) if (e.kind == TUBE_HIT_OR_STOP && freezes(&up[i]) && (int)e.n == up[i].v.note) same = &up[i];
             if (same) drop(same); /* the one below, if there is one, plays on */
             else { hits++; hit = (int)e.n; struck = e.at_ns / 1e6; }
         }
