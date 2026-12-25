@@ -144,9 +144,17 @@ def settings(page):
     parts = top() + [value(name, c[k][:4], c[k][4], tint) for name, k, tint in (('Video Name 2', 'name', 'champagne'),
                                                                               ('Video Name 3', 'more', 'champagne'), ('Video Name 4', 'info', 'orchid'))]
     step = L[page].get('step', 'Nudge')
-    for param, nudge, y, less, at, wide, more in L[page].get('steppers', []):
-        parts += [button('less', '%s %d' % (step, nudge), (less, y, s['less'][1], s['h'])), button('more', '%s %d' % (step, nudge + 1), (more, y, s['more'][1], s['h'])),
-                  value(param, (at, y, wide, s['h']), s['value'][2], 'champagne', side='horizontallyCentred')]
+    for param, nudge, y, less, at, wide, more, *when in L[page].get('steppers', []):
+        # one can depend on another setting. It brings its own caption then
+        there = 'IndexedEnabling/%d/%d/%s' % (when[0]['at'], when[0]['of'], P(when[0]['param'])) if when else None
+        if when:
+            parts.append(picture('cap-' + param.lower(), (when[0]['x'], y, s['caption'][1], s['h']), there))
+        parts += [button('less', '%s %d' % (step, nudge), (less, y, s['less'][1], s['h']), only=there), button('more', '%s %d' % (step, nudge + 1), (more, y, s['more'][1], s['h']), only=there),
+                  value(param, (at, y, wide, s['h']), s['value'][2], 'champagne', there, side='horizontallyCentred')]
+    if 'short' in L[page]:   # a slider beside something else
+        k = L[page]['short']
+        parts += [button('less', '%s %d' % (step, k['nudge']), (k['less'], k['y'], s['less'][1], s['h'])), slider(k['param'], (k['bar'][0], k['y'], k['bar'][1], s['h']), across=True),
+                  button('more', '%s %d' % (step, k['nudge'] + 1), (k['more'], k['y'], s['more'][1], s['h'])), value(k['param'], k['value'][:4], k['value'][4], 'champagne')]
     for param, _, nudge, y, *when in L[page]['sliders']:
         # some are only there for one kind of key: 0 off, 1 to 4 a color, 5 luma. They bring their own caption and bar
         there = {'color': 'RangedEnabling/1/4/6/', 'luma': 'IndexedEnabling/5/6/'}[when[0]] + P('Key') if when else None
@@ -184,7 +192,7 @@ page_of_videos['bounds']['acceptsHWFocus'] = 'Yes'
 onoff = [{'key': P(n), 'value': ['Off', 'On']} for n in ['Video', 'Browsing', 'Scrolls', 'Preview'] + ['Card Filled %d' % (i + 1) for i in range(c['cols'] * c['rows'])] + ['Row %d' % (i + 1) for i in range(r['count'])]]
 kinds = [{'key': P('Row Kind %d' % (i + 1)), 'value': ['Empty', 'Dim', 'Folder', 'Video', 'Up']} for i in range(r['count'])]
 page = {'version': 1, 'componentDefinitions': {'version': 2, 'importFiles': [], 'localComponentDefinitions': [{'key': 'browser', 'value': browser}]},
-        'replacementStrings': onoff + [{'key': P('Scene Ends'), 'value': ['MPC screen', 'Loop', 'Hold']}, {'key': P('Play Style'), 'value': ['One shot', 'Loop', 'Freeze', 'While held']},
+        'replacementStrings': onoff + [{'key': P('Scene Ends'), 'value': ['MPC screen', 'Loop', 'Hold']}, {'key': P('Play Style'), 'value': ['One shot', 'Loop', 'Freeze', 'While held']}, {'key': P('Direction'), 'value': ['Forward', 'Backwards', 'Bounce']},
                                          {'key': pointer, 'value': ['None'] + [str(n) for n in range(1, 9)] + ['Upper', 'Lower']}, {'key': P('Pad Place'), 'value': ['None'] + [str(n) for n in range(1, 17)]}, {'key': P('List Shows'), 'value': ['Videos', 'Drives', 'Folder']},
                                          {'key': P('Key'), 'value': ['Off', 'Green', 'Blue', 'Black', 'White', 'Luma']}, {'key': P('Behind'), 'value': ['Black', 'White', 'Pink', 'MPC']}] + kinds,
         'info': {'version': 1, 'type': 'CompleteDescription'}, 'tabs': [tab('PADS', 0, pads, 'pads.png'), tab('VIDEOS', 1, [page_of_videos], 'videos.png'),
@@ -199,7 +207,7 @@ def knobs(*names):   # down the first column, then the second
     return k
 
 
-tabs = [knobs('Video', 'Preview'), knobs('Video', 'Preview'), knobs('Start', 'Stop', 'Speed', 'Play Style'), knobs('Color', 'After Dark', 'Zoom', 'Position X', 'Position Y'),
+tabs = [knobs('Video', 'Preview'), knobs('Video', 'Preview'), knobs('Start', 'Stop', 'Speed', 'Play Style', 'Loops', 'Direction'), knobs('Color', 'Hue', 'After Dark', 'Zoom', 'Position X', 'Position Y'),
         knobs('Layer', 'Mute Group', 'Key', 'Key Amount', 'Key Softness', 'Behind', 'Key Low', 'Key High')]
 json.dump({'version': 4, 'info': {'version': 1, 'type': 'CompleteDescription'},
            'Screen Mode Q-Links': {'version': 4, 'map': [{'Tab': t, 'SubTab': 1, 'Bank Direction': 'RowTopDown', 'Q-Links': k} for t, k in enumerate(tabs, 1)]},

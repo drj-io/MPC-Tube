@@ -365,9 +365,10 @@ int library_cue(int note, struct cue *c) {
         r->refs++;
         c->reel = r; c->ready = &r->ready; c->frame_ms = r->ready.head.frame_ms;
         range(h, &r->ready, &c->in, &c->out);
-        c->backwards = h->speed < 0;
+        c->bounce = h->bounce != 0; c->backwards = h->speed < 0 && !c->bounce;
         c->speed = fmin(8, fmax(.05, abs(h->speed) / 100.0));
-        c->style = h->style; c->layer = h->layer; c->group = h->group; c->look = h->look;
+        c->style = h->style; c->layer = h->layer; c->group = h->group; c->look = h->look; c->hue = h->hue;
+        c->loops = h->style == TUBE_STYLE_HELD ? 0 : h->loops;
         if (S.turn == 3) { c->look.pos_x = (int8_t)-c->look.pos_x; c->look.pos_y = (int8_t)-c->look.pos_y; } /* the mixer thinks in the XL's direction */
         for (int i = 0; i < HEAD; i++) if (slots[note].head[i]) c->head[i] = av_frame_clone(slots[note].head[i]);
     }

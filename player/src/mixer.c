@@ -3,6 +3,7 @@
  *
  * After Dark maps brightness to a color ramp, so it's a table lookup and needs no graphics chip. */
 #include "mixer.h"
+#include <math.h>
 #include <arm_neon.h> /* every MPC we run on, and the Macs the tests run on */
 #include <stddef.h>
 #include <stdlib.h>
@@ -59,7 +60,7 @@ static void across_make(struct across *t, const int32_t *m, int n, int s) { /* n
 }
 /* Not resized: start on an even pixel of the picture, so brightness and color can both be copied as they are */
 static double whole_step(double shift, int s, int n) { int i = (int)shift; return ((s - n) / 2 - i) & 1 ? i + (i > 0 ? -1 : 1) : i; }
-void lens_make(struct lens *l, const struct look *k, int w, int h, int sw, int sh) {
+void lens_make(struct lens *l, const struct look *k, int hue, int w, int h, int sw, int sh) {
     memset(l, 0, sizeof *l);
     l->sw = w; l->sh = h; l->behind = k->behind_rgb;
     /* the screen is drawn a quarter turn clockwise: your left to right is its top to bottom, your top to bottom its right to left */
@@ -86,15 +87,22 @@ void lens_make(struct lens *l, const struct look *k, int w, int h, int sw, int s
     l->straight = s == 1 && !k->flip_y && !k->flip_x && (l->xm[l->x0] & 131071) == 0 && (l->ym[l->y0] & 131071) == 0;
 
     l->dark = k->dark > 0; l->invert = k->invert != 0;
-    l->plain = !k->invert && k->color == 100 && !k->dark;
+    l->turned = hue % 360 != 0;
+    const double angle = hue * 3.14159265358979 / 180, c = cos(angle), sn = sin(angle);
+    l->plain = !k->invert && k->color == 100 && !k->dark && !l->turned;
     l->chroma = (int16_t)((k->invert ? -1 : 1) * clamp(k->color, 0, 200) * 256 / 100 * (100 - clamp(k->dark, 0, 100)) / 100);
+    l->cosine = (int16_t)lround(l->chroma * 32 * c); l->sine = (int16_t)lround(l->chroma * 32 * sn);
     for (int i = 0; i < 256; i++) {
         int y = clamp(i, 16, 235), d = clamp(k->dark, 0, 100), ry, ru, rv;
         if (k->invert) y = 251 - y;
         rgb_to_yuv(ramp((y - 16) * 255 / 219), &ry, &ru, &rv);
         l->ly[i] = (uint8_t)((y * (100 - d) + ry * d) / 100);
-        l->lu[i] = (uint8_t)(128 + (ru - 128) * d / 100);
-        l->lv[i] = (uint8_t)(128 + (rv - 128) * d / 100);
+        if (l->turned) { /* After Dark's colors turn along */
+            double tu = (ru - 128) * c - (rv - 128) * sn, tv = (ru - 128) * sn + (rv - 128) * c;
+            ru = 128 + (int)lround(tu); rv = 128 + (int)lround(tv);
+        }
+        l->lu[i] = (uint8_t)clamp(128 + (ru - 128) * d / 100, 16, 240);
+        l->lv[i] = (uint8_t)clamp(128 + (rv - 128) * d / 100, 16, 240);
     }
     l->keyed = k->key;
     l->low = 16 + clamp(k->key_low, 0, 100) * 219 / 100; l->high = 16 + clamp(k->key_high, 0, 100) * 219 / 100;
@@ -146,6 +154,12 @@ static uint8x16_t look_up(const struct table *t, uint8x16_t i) {
 static uint8x8_t tint(uint8x8_t c, int16x8_t chroma, uint8x8_t base) { /* ((c - 128) * chroma >> 8) + base, kept within 16 to 240 */
     int16x8_t d = vshlq_n_s16(vreinterpretq_s16_u16(vsubl_u8(c, vdup_n_u8(128))), 7);
     d = vaddq_s16(vqdmulhq_s16(d, chroma), vreinterpretq_s16_u16(vmovl_u8(base)));
+    return vqmovun_s16(vminq_s16(vmaxq_s16(d, vdupq_n_s16(16)), vdupq_n_s16(240)));
+}
+/* the same with the hue turned: x * a + y * b, in 8192ths */
+static uint8x8_t turn(int16x8_t x, int16x8_t a, int16x8_t y, int16x8_t b, uint8x8_t base) {
+    int32x4_t lo = vmlal_s16(vmull_s16(vget_low_s16(x), vget_low_s16(a)), vget_low_s16(y), vget_low_s16(b)), hi = vmlal_high_s16(vmull_high_s16(x, a), y, b);
+    int16x8_t d = vaddq_s16(vrshrn_high_n_s32(vrshrn_n_s32(lo, 13), hi, 13), vreinterpretq_s16_u16(vmovl_u8(base)));
     return vqmovun_s16(vminq_s16(vmaxq_s16(d, vdupq_n_s16(16)), vdupq_n_s16(240)));
 }
 static void blend(uint8_t *restrict o, const uint8_t *restrict s, const uint8_t *restrict a, int from, int to) {
@@ -208,7 +222,19 @@ static void lay(struct rows *r, struct cache *c, const struct layer *in, int row
         const struct table ly = table(l->ly), lu = table(l->lu), lv = table(l->lv);
         const int16x8_t chroma = vdupq_n_s16(l->chroma);
         int x = c0;
-        for (; x + 8 <= c1; x += 8) {
+        if (l->turned) {
+            const int16x8_t co = vdupq_n_s16(l->cosine), si = vdupq_n_s16(l->sine), minus = vdupq_n_s16((int16_t)-l->sine);
+            for (; x + 8 <= c1; x += 8) {
+                uint8x16_t b = vcombine_u8(vld2_u8(y[0] + 2 * x).val[0], vdup_n_u8(0));
+                int16x8_t p = vreinterpretq_s16_u16(vsubl_u8(vld1_u8(u + x), vdup_n_u8(128))), q = vreinterpretq_s16_u16(vsubl_u8(vld1_u8(v + x), vdup_n_u8(128)));
+                vst1_u8(nu + x, turn(p, co, q, minus, l->dark ? vget_low_u8(look_up(&lu, b)) : vdup_n_u8(128)));
+                vst1_u8(nv + x, turn(p, si, q, co, l->dark ? vget_low_u8(look_up(&lv, b)) : vdup_n_u8(128)));
+            }
+            for (; x < c1; x++) {
+                int b = y[0][2 * x], p = u[x] - 128, q = v[x] - 128;
+                nu[x] = (uint8_t)clamp(((p * l->cosine - q * l->sine + 4096) >> 13) + l->lu[b], 16, 240); nv[x] = (uint8_t)clamp(((p * l->sine + q * l->cosine + 4096) >> 13) + l->lv[b], 16, 240);
+            }
+        } else for (; x + 8 <= c1; x += 8) {
             uint8x16_t b = vcombine_u8(vld2_u8(y[0] + 2 * x).val[0], vdup_n_u8(0));
             vst1_u8(nu + x, tint(vld1_u8(u + x), chroma, l->dark ? vget_low_u8(look_up(&lu, b)) : vdup_n_u8(128)));
             vst1_u8(nv + x, tint(vld1_u8(v + x), chroma, l->dark ? vget_low_u8(look_up(&lv, b)) : vdup_n_u8(128)));

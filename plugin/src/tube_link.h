@@ -7,7 +7,7 @@
 #include <string.h>
 
 #define TUBE_MAGIC 0x45425554u /* "TUBE" */
-#define TUBE_VERSION 10u
+#define TUBE_VERSION 11u
 #define TUBE_NOTES 128
 #define TUBE_RING 64u          /* a power of two */
 #define TUBE_PATH 512
@@ -58,6 +58,9 @@ struct tube_how {
     uint8_t group;             /* mute group: a pad cuts off the others in its group. 0 is none */
     uint8_t was_mode;          /* only 0.5 used it, when a pad could have several videos */
     uint8_t spare;
+    int16_t hue;               /* since 0.6.7: turns every color, -180 to 180 degrees. Up goes from red to yellow to green */
+    uint8_t loops;             /* since 0.6.7: how many times a loop goes round, then it ends like a one-shot. 0: until something stops it */
+    uint8_t bounce;            /* since 0.6.7: 1 plays there and back. Speed is above 0 then */
 };
 struct tube_pad { struct tube_how how; char path[TUBE_PATH]; }; /* no path: nothing on this pad */
 struct tube_shared_pad { uint32_t seq; struct tube_pad pad; };

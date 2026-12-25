@@ -22,10 +22,11 @@ struct lens {
     struct across ax, acx;
     uint8_t ly[256], lu[256], lv[256];
     int16_t chroma;
+    int turned; int16_t cosine, sine;            /* the hue is turned: how much of each color goes into which, 8192 is all of it, color amount included */
     int32_t xm[4096], ym[4096], cxm[2048], cym[2048]; /* where each screen pixel comes from, 16.16 */
 };
 struct lens;
-void lens_make(struct lens *l, const struct look *k, int pic_w, int pic_h, int screen_w, int screen_h);
+void lens_make(struct lens *l, const struct look *k, int hue, int pic_w, int pic_h, int screen_w, int screen_h);
 int lens_solid(const struct lens *l, int screen_w, int screen_h); /* covers the whole screen with no holes */
 
 struct layer { struct pic pic; const struct lens *lens; };

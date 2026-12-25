@@ -8,6 +8,7 @@ rm -rf "$B"; mkdir -p "$B/Content" "$B/drives/CARD/Videos/More" "$B/drives/CARD/
 cc -O2 -Wall -Wextra -Wno-deprecated-declarations -I"$FF/include" -Isrc -o "$B/Content/mpctube-stage" $P/stage.c $P/display.c $P/library.c $P/voice.c $P/ready.c $P/mixer.c \
   -L"$FF/lib" -lavformat -lavcodec -lswscale -lavutil & A1=$!
 c++ -std=c++17 -O2 -I"$SDK/framework" -Isrc -o "$B/pads_test" tests/pads_test.cpp & A2=$!
+cc -O2 -Wall -Wextra -Isrc -o "$B/colors" $P/../tests/colors.c $P/mixer.c -lm & A3=$!
 cp Content/neon-night.mp4 Content/loading.mp4 "$B/Content/"
 # test videos: a different picture each, so a wrong one can't pass
 V=$B/drives/CARD/Videos
@@ -18,20 +19,21 @@ S=$B/drives/STICK
 mk "../../STICK/base.mp4" 1280x800 30 1 "null" &
 ffmpeg -v error -y -f lavfi -i "color=c=0x10d030:s=1280x800:r=30:d=1" -vf "drawbox=x=400:y=200:w=480:h=400:color=white:t=fill,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
   -c:v libx264 -preset ultrafast -crf 12 "$S/key.mp4" &
-wait $A1 && wait $A2 || exit 1
+wait $A1 && wait $A2 && wait $A3 || exit 1
 wait
 for i in 3 4 5 6 7; do cp "$V/clip 1.mp4" "$V/clip $i.mp4"; done
 cp "$V/clip 1.mp4" "$V/More/inside.mp4"; echo "not a video" > "$V/broken.mp4"; echo x > "$V/._clip 1.mp4"; echo x > "$V/notes.txt"
 export MPC_PLUGIN_FOLDER=$B MPCTUBE_CARD=$B/drives/CARD MPCTUBE_DRIVES=$B/drives/CARD:$B/drives/STICK
-for t in scenes screen folders looks styles layers wheel tries loading old; do
+for t in scenes screen folders looks styles layers wheel tries loops loading old; do
   mkdir -p "$B/$t"; [ $t = folders ] && touch "$B/$t/listen"; [ $t = loading ] && echo 100 > "$B/$t/slow"
   (MPCTUBE_DRY=$B/$t MPCTUBE_COPIES=$B/$t/copies "$B/pads_test" "$PWD/build/native/mpc-tube.dylib" $t > "$B/$t.txt" 2>&1; echo $? > "$B/$t.code") 2>/dev/null &
 done
 wait
 BAD=0
+"$B/colors" || BAD=1
 grep -qE '^midi [0-9.]+: 9' "$B"/folders/stage-*.log || { echo "FAIL  listening heard no notes"; BAD=1; }
 grep -q '^midi' "$B"/scenes/stage-*.log && { echo "FAIL  it listened without being asked"; BAD=1; }
-for t in scenes screen folders looks styles layers wheel tries loading old; do
+for t in scenes screen folders looks styles layers wheel tries loops loading old; do
   echo "--- $t"; cat "$B/$t.txt"
   c=$(cat "$B/$t.code"); [ "$c" = 0 ] || { [ $t = old ] && [ "$c" = 137 ]; } || { echo "FAIL  $t stopped with $c"; BAD=1; }
 done
@@ -69,6 +71,7 @@ for n in 36 37 38 39 40 41 42 43 44 45; do
   f=${line%%|*}; rest=${line#*|}; judge "$f" "$V/clip 1.mp4" "${rest%%|*}" "${rest#*|}"
 done
 while IFS='|' read -r f k; do judge "$f" "$S/base.mp4" 0 "$k" </dev/null; done < "$B/layers/expected"
+judge "$(ls "$B"/loops/hit-*-note-38.gray | sed -n '$p')" "$V/clip 1.mp4" 0   # a pad that bounces starts at its start
 # a pad hit while its video was loading shows the loading pictures, a few percent in. Once it's ready it plays its video
 f=$(ls "$B"/loading/hit-*.gray 2>/dev/null | sed -n 1p); top=0; at=0
 for n in 0 3 6 9 12 15 18 21 24 27 30; do r=$(pic "$f" Content/loading.mp4 $n); [ "$r" = inf ] && r=99; [ "${r:-0}" -gt $top ] && { top=$r; at=$n; }; done
@@ -78,6 +81,6 @@ if [ -n "$f" ]; then judge "$f" Content/loading.mp4 $at; judge "$(ls -tr "$B"/lo
 grep -q "7 hits, .* 1 shown as loading" "$B"/loading/stage-*.log || { echo "FAIL  the loading picture was shown when it shouldn't be, or not at all: $(grep -h 'hits,' "$B"/loading/stage-*.log)"; BAD=1; }
 [ $N -ge 50 ] || { echo "FAIL  only $N pictures"; BAD=1; }
 echo "      $N pictures compared, least alike $LOW dB (28 or more is the same picture)"
-for t in scenes screen folders looks styles layers wheel tries loading old; do sed "s/^/      $t: /" "$B/$t/mpc-tube.log" 2>/dev/null; cat "$B/$t"/stage-*.log | grep -E "hits,|cut while|first picture" | sed "s/^/      $t: /"; done
+for t in scenes screen folders looks styles layers wheel tries loops loading old; do sed "s/^/      $t: /" "$B/$t/mpc-tube.log" 2>/dev/null; cat "$B/$t"/stage-*.log | grep -E "hits,|cut while|first picture" | sed "s/^/      $t: /"; done
 if grep -hE "failed|bad|can.t|differ" "$B"/*/stage-*.log; then BAD=1; fi
 [ $BAD = 0 ] && echo "ALL GOOD" || { echo "SOMETHING FAILED"; exit 1; }

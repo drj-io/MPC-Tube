@@ -1,18 +1,20 @@
 /* Draws one picture the way the MPC would show it, as a PPM, for looking at and for comparing. Red-and-black squares mean see-through.
  *   still OUT.ppm nv12|argb BEHIND(rrggbb or mpc) FILE.tube FRAME LOOK [FILE.tube FRAME LOOK]     bottom first
- * LOOK: comma-separated, such as flipx,flipy,invert,whole,color=0,dark=100,zoom=150,x=50,y=-50,key=00b140,amount=40,soft=20 or low=20,high=100 (a luma key) or just - */
+ * LOOK: comma-separated, such as flipx,flipy,invert,whole,color=0,hue=90,dark=100,zoom=150,x=50,y=-50,key=00b140,amount=40,soft=20 or low=20,high=100 (a luma key) or just - */
 #include "../src/mixer.h"
 #include "../src/ready.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+static int hue;
 static struct look parse(char *s) {
+    hue = 0;
     struct look k = LOOK_PLAIN;
     for (char *t = strtok(s, ","); t; t = strtok(0, ",")) {
         char *e = strchr(t, '='); int v = e ? atoi(e + 1) : 0;
         if (e) *e = 0;
         if (!strcmp(t, "flipx")) k.flip_x = 1; else if (!strcmp(t, "flipy")) k.flip_y = 1; else if (!strcmp(t, "invert")) k.invert = 1;
-        else if (!strcmp(t, "whole")) k.fit = FIT_WHOLE; else if (!strcmp(t, "color")) k.color = v; else if (!strcmp(t, "dark")) k.dark = v;
+        else if (!strcmp(t, "whole")) k.fit = FIT_WHOLE; else if (!strcmp(t, "hue")) hue = v; else if (!strcmp(t, "color")) k.color = v; else if (!strcmp(t, "dark")) k.dark = v;
         else if (!strcmp(t, "zoom")) k.zoom = v; else if (!strcmp(t, "x")) k.pos_x = v; else if (!strcmp(t, "y")) k.pos_y = v;
         else if (!strcmp(t, "amount")) k.key_amount = v; else if (!strcmp(t, "soft")) k.key_soft = v;
         else if (!strcmp(t, "key")) { k.key = 1; k.key_rgb = strtoul(e + 1, 0, 16); }
@@ -31,7 +33,7 @@ int main(int argc, char **argv) {
     for (int a = 4; a + 2 < argc && n < 2; a += 3, n++) {
         if (ready_open(&r[n], argv[a]) || unpacker_open(&u[n]) || unpacker_get(&u[n], &r[n], atoi(argv[a + 1]))) { fprintf(stderr, "can't open %s\n", argv[a]); return 1; }
         struct look k = parse(argv[a + 2]);
-        lens_make(&lens[n], &k, r[n].head.w, r[n].head.h, W, H);
+        lens_make(&lens[n], &k, hue, r[n].head.w, r[n].head.h, W, H);
         AVFrame *f = u[n].pic;
         l[n] = (struct layer){{f->width, f->height, f->data[0], f->data[1], f->data[2], f->linesize[0], f->linesize[1]}, &lens[n]};
     }

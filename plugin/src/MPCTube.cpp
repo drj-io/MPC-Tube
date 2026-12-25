@@ -58,13 +58,19 @@ enum
     kPlay0,                                // the small play button on each pad of the PADS page
     kFilled0 = kPlay0 + kCards,            // whether that pad has a video: an empty one has no play button
     kTry = kFilled0 + kCards,              // the preview's window on every page: plays the selected pad there, or stops what plays
+    // new in 0.6.7
+    kHue,                                  // on the LOOK page
+    kLoops,                                // on the PLAY page
+    kHueStep0,                             // a step down and a step up for each
+    kHueStepEnd = kHueStep0 + 3,
+    kWay,                                  // forward, backwards or bounce, on the PLAY page. kReverse was its button until 0.6.6, and still works
     kCount
 };
-constexpr int kEdits1 = kFit - kStart + 1, kEdits2 = kEdits1 + kBehind - kLayer + 1, kEdits = kEdits2 + 2, kSliders1 = 6, kSliders2 = kSliders1 + 4, kSliders = kSliders2 + 2;
-constexpr int editAt(int e) { return e < kEdits1 ? kStart + e : e < kEdits2 ? kLayer + e - kEdits1 : kLow + e - kEdits2; }      // the settings are in three stretches
-constexpr int editOf(int i) { return i < kLayer ? i - kStart : i < kLow ? kEdits1 + i - kLayer : kEdits2 + i - kLow; }
-constexpr int sliderAt(int s) { return s < kSliders1 ? kStart + s : s < kSliders2 ? kLayer + s - kSliders1 : kLow + s - kSliders2; }   // and so are the sliders with a step down and up
-constexpr int stepAt(int b) { return b < 2 * kSliders1 ? kNudge0 + b : b < 2 * kSliders2 ? kStep0 + b - 2 * kSliders1 : kStepMore0 + b - 2 * kSliders2; }
+constexpr int kEdits1 = kFit - kStart + 1, kEdits2 = kEdits1 + kBehind - kLayer + 1, kEdits3 = kEdits2 + 2, kEdits = kEdits3 + 3, kSliders1 = 6, kSliders2 = kSliders1 + 4, kSliders3 = kSliders2 + 2, kSliders = kSliders3 + 2;
+constexpr int editAt(int e) { return e < kEdits1 ? kStart + e : e < kEdits2 ? kLayer + e - kEdits1 : e < kEdits3 ? kLow + e - kEdits2 : e < kEdits3 + 2 ? kHue + e - kEdits3 : kWay; }      // the settings are in four stretches
+constexpr int editOf(int i) { return i < kLayer ? i - kStart : i < kLow ? kEdits1 + i - kLayer : i < kHue ? kEdits2 + i - kLow : i < kWay ? kEdits3 + i - kHue : kEdits3 + 2; }
+constexpr int sliderAt(int s) { return s < kSliders1 ? kStart + s : s < kSliders2 ? kLayer + s - kSliders1 : s < kSliders3 ? kLow + s - kSliders2 : kHue + s - kSliders3; }   // and so are the sliders with a step down and up
+constexpr int stepAt(int b) { return b < 2 * kSliders1 ? kNudge0 + b : b < 2 * kSliders2 ? kStep0 + b - 2 * kSliders1 : b < 2 * kSliders3 ? kStepMore0 + b - 2 * kSliders2 : kHueStep0 + b - 2 * kSliders3; }
 constexpr uint32_t kKeys[5] = { 0, 0x10d030, 0x0030d8, 0x000000, 0xffffff };                 // Off, then between a screen on paper and one on film
 constexpr uint32_t kBacks[3] = { 0x000000, 0xffffff, 0xff1f8f };                             // and then the MPC's own screen
 const char* const kSceneNames[kScenes] = { "Night Drive", "Mirror Ball", "Levels", "Tunnel" };
@@ -163,6 +169,10 @@ public:
         many(kCards, "play", "Card Play ", button);
         many(kCards, "filled", "Card Filled ", button);
         hidden(button("try", "Preview Pad"));
+        hidden(mpc::intParam("hue", "Hue", -180, 180, 0));
+        hidden(mpc::intParam("loops", "Loops", 0, 99, 0));
+        for (int i = 13; i <= 16; ++i) hidden(button(("nudge" + std::to_string(i)).c_str(), ("Nudge " + std::to_string(i)).c_str()));
+        hidden(mpc::choiceParam("way", "Direction", { "Forward", "Backwards", "Bounce" }, 0));
         for (tube_pad& p : pads_) p = {};
         for (uint32_t& i : infoSeen_) i = 0;
         for (auto& c : cards_) c.store(-1, std::memory_order_relaxed);
@@ -369,6 +379,8 @@ public:
         }
         if (i >= kSpeed && i <= kZoom) { out = std::to_string(std::lround(plain)) + "%"; return true; }
         if (i == kLayer || i == kGroup) { const long v = std::lround(plain); out = v ? std::to_string(v) : i == kLayer ? "Auto" : "Off"; return true; }
+        if (i == kHue) { const long v = std::lround(plain); out = (v > 0 ? "+" : "") + std::to_string(v) + "\u00b0"; return true; }
+        if (i == kLoops) { const long v = std::lround(plain); out = v ? std::to_string(v) : std::string("Endless"); return true; }
         if (i == kAmount || i == kSoft || i == kLow || i == kHigh) { out = std::to_string(std::lround(plain)) + "%"; return true; }
         if (i == kCardsPage) { out = std::string("Bank ") + (char)('A' + std::max(0, (int)std::lround(plain)) % kBanks); return true; }
         return false;
@@ -384,7 +396,7 @@ private:
         i.name = "MPC Tube";
         i.vendor = "Slow Ops";
         i.uniqueId = MPC_FOURCC('S', 'M', 't', 'b');
-        i.version = 606;
+        i.version = 607;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -555,6 +567,7 @@ private:
         trying_ = -1; tryFrames_ = 0;
         for (int i = 0; i < kCards; ++i) put(kPlay0 + i, 0);
         put(kTry, 0);
+        for (int i = kHueStep0; i <= kHueStepEnd; ++i) put(i, 0);
         put(kPress, 0); turnSeen_ = get(kTurn); turned_ = 0;
         showPointer();
         touchSeen_ = touches_.load(std::memory_order_relaxed); touching_ = false;
@@ -802,7 +815,7 @@ private:
         putEdit(kColor, h.look.color); putEdit(kDark, h.look.dark); putEdit(kZoom, h.look.zoom);
         putEdit(kPosX, h.look.pos_x); putEdit(kPosY, (float)-h.look.pos_y);
         putEdit(kLayer, h.layer); putEdit(kGroup, h.group); putEdit(kAmount, h.look.key_amount); putEdit(kSoft, h.look.key_soft);
-        putEdit(kLow, h.look.key_low); putEdit(kHigh, h.look.key_high);
+        putEdit(kLow, h.look.key_low); putEdit(kHigh, h.look.key_high); putEdit(kHue, h.hue); putEdit(kLoops, h.loops); putEdit(kWay, h.bounce ? 2.f : h.speed < 0 ? 1.f : 0.f);
         int key = 0, behind = h.look.behind == BEHIND_MPC ? 3 : 0;
         for (int k = 1; k < 5; ++k) if (h.look.key == KEY_COLOR && h.look.key_rgb == kKeys[k]) key = k;
         if (h.look.key == KEY_LUMA) key = 5;
@@ -810,7 +823,7 @@ private:
         putEdit(kKey, (float)key); putEdit(kBehind, (float)behind);
         const int after = tube_after(h.style, getInt(kAfter));
         putEdit(kStyle, h.style == TUBE_STYLE_HELD ? 3.f : after == TUBE_AFTER_LOOP ? 1.f : after == TUBE_AFTER_HOLD ? 2.f : 0.f);
-        putEdit(kReverse, h.speed < 0); putEdit(kFlipX, h.look.flip_x); putEdit(kFlipY, h.look.flip_y);
+        putEdit(kReverse, h.speed < 0 && !h.bounce); putEdit(kFlipX, h.look.flip_x); putEdit(kFlipY, h.look.flip_y);
         putEdit(kInvert, h.look.invert); putEdit(kFit, h.look.fit == FIT_WHOLE);
     }
     int applyEdit(tube_how& h, int i, float v)   // which picture to show for it: TUBE_STILL_...
@@ -824,7 +837,8 @@ private:
                 if (length > 0) { const double ms = std::max((double)v * length, h.in_ms + frame); h.out_ms = ms >= length - frame / 2 ? 0u : (uint32_t)std::lround(ms); }
                 return TUBE_STILL_STOP;
             case kSpeed: h.speed = (int16_t)((h.speed < 0 ? -1 : 1) * (int)near(v, 100, 4)); return TUBE_STILL_NO;
-            case kReverse: h.speed = (int16_t)(v >= .5f ? -std::abs(h.speed) : std::abs(h.speed)); return TUBE_STILL_NO;
+            case kReverse: h.speed = (int16_t)(v >= .5f ? -std::abs(h.speed) : std::abs(h.speed)); h.bounce = 0; return TUBE_STILL_NO;
+            case kWay: { const int w = (int)std::lround(v); h.speed = (int16_t)(w == 1 ? -std::abs(h.speed) : std::abs(h.speed)); h.bounce = w == 2; return TUBE_STILL_NO; }
             case kStyle: h.style = (uint8_t)(TUBE_STYLE_ONCE + (int)std::lround(v)); return TUBE_STILL_NO;
             case kColor: h.look.color = (uint8_t)near(v, 100, 4); break;
             case kDark: h.look.dark = (uint8_t)std::lround(v); break;
@@ -845,6 +859,8 @@ private:
             }
             case kLow: h.look.key_low = (uint8_t)std::lround(v); break;
             case kHigh: h.look.key_high = (uint8_t)std::lround(v); break;
+            case kLoops: h.loops = (uint8_t)std::lround(v); return TUBE_STILL_NO;
+            case kHue: h.hue = (int16_t)near(v, 0, 4); break;
             case kBehind: { const int b = (int)std::lround(v); h.look.behind = b == 3 ? BEHIND_MPC : BEHIND_COLOR; if (b < 3) h.look.behind_rgb = kBacks[b]; break; }
             case kFit: h.look.fit = v >= .5f ? FIT_WHOLE : FIT_FILL; break;
         }
@@ -882,15 +898,15 @@ private:
                 const double at = slider == kStart ? how.in_ms : how.out_ms ? (double)how.out_ms : length;
                 still = applyEdit(how, slider, (float)(std::max(0.0, (std::round(at / frame) + by) * frame) / length));
             }
-            else if (slider == kLayer || slider == kGroup)
+            else if (slider == kLayer || slider == kGroup || slider == kLoops)
             {
-                const int was = slider == kLayer ? how.layer : how.group;
-                applyEdit(how, slider, (float)std::min(slider == kLayer ? 9 : 32, std::max(0, was + by)));
+                const int was = slider == kLayer ? how.layer : slider == kGroup ? how.group : how.loops;
+                applyEdit(how, slider, (float)std::min(slider == kLayer ? 9 : slider == kGroup ? 32 : 99, std::max(0, was + by)));
             }
             else
             {
-                const int was = slider == kAmount ? how.look.key_amount : slider == kSoft ? how.look.key_soft : slider == kLow ? how.look.key_low : slider == kHigh ? how.look.key_high : slider == kSpeed ? std::abs(how.speed) : slider == kColor ? how.look.color : slider == kDark ? how.look.dark : how.look.zoom;
-                const int low = slider == kSpeed ? 25 : slider == kZoom ? 100 : 0, high = slider == kSpeed || slider == kZoom ? 400 : slider == kColor ? 200 : 100;
+                const int was = slider == kAmount ? how.look.key_amount : slider == kSoft ? how.look.key_soft : slider == kLow ? how.look.key_low : slider == kHigh ? how.look.key_high : slider == kHue ? how.hue : slider == kSpeed ? std::abs(how.speed) : slider == kColor ? how.look.color : slider == kDark ? how.look.dark : how.look.zoom;
+                const int low = slider == kSpeed ? 25 : slider == kZoom ? 100 : slider == kHue ? -180 : 0, high = slider == kHue ? 180 : slider == kSpeed || slider == kZoom ? 400 : slider == kColor ? 200 : 100;
                 still = applyEdit(how, slider, (float)std::min(high, std::max(low, was + 5 * by)));
             }
             changed = buttons = true;

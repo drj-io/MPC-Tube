@@ -1,5 +1,5 @@
 // Plays the real plugin like the MPC would, with the real stage program on a pretend screen. Run it with test.sh.
-//   pads_test PLUGIN.dylib scenes|screen|folders|looks|styles|layers|wheel|tries|loading|old
+//   pads_test PLUGIN.dylib scenes|screen|folders|looks|styles|layers|wheel|tries|loops|loading|old
 #include "mpc_plugin.h"
 #include "tube_link.h"
 #include <chrono>
@@ -25,7 +25,7 @@ enum { Video = 1, After = 2, Note = 3, Forget = 11, Status = 12, Info = 13, Row 
        Browsing = 48, Change = 49, Up = 50, Use = 51, Prev = 52, Next = 53, Card = 54, CardNote = 70, CardName = 86, CardsPage = 102, CardsPrev = 103, CardsNext = 104, Clear = 105,
        Preview = 106, ShowFull = 107, ShowPreview = 108, ShowOff = 109, Scroll = 110, Scrolls = 111, CardMore = 112,
        TouchY = 129, Title = 130, Start = 131, Stop = 132, Speed = 133, Color = 134, Dark = 135, Zoom = 136, PosX = 137, PosY = 138, Style = 139, Reverse = 140,
-       FlipX = 141, FlipY = 142, Invert = 143, Fit = 144, Nudge = 145, Copy = 157, Paste = 158, Reset = 159, Center = 160, SetA1 = 161, Layer = 162, Group = 163, Amount = 164, Soft = 165, Key = 166, Behind = 167, Step = 168, PadPlace = 181, PadName = 182, PadMore = 183, PadInfo = 184, Turn = 185, Press = 186, Pointer = 187, ListAt = 188, Spot = 189, Undo = 190, Low = 191, High = 192, StepMore = 193, CardPlay = 197, CardFilled = 213, Try = 229 };
+       FlipX = 141, FlipY = 142, Invert = 143, Fit = 144, Nudge = 145, Copy = 157, Paste = 158, Reset = 159, Center = 160, SetA1 = 161, Layer = 162, Group = 163, Amount = 164, Soft = 165, Key = 166, Behind = 167, Step = 168, PadPlace = 181, PadName = 182, PadMore = 183, PadInfo = 184, Turn = 185, Press = 186, Pointer = 187, ListAt = 188, Spot = 189, Undo = 190, Low = 191, High = 192, StepMore = 193, CardPlay = 197, CardFilled = 213, Try = 229, Hue = 230, Loops = 231, HueStep = 232, Way = 236 };
 enum { Dim = 1, Folder = 2, Film = 3, UpRow = 4 };
 
 struct Mpc
@@ -370,13 +370,53 @@ static void looks(void* lib)
         for (int n = 36; n <= 45; ++n) { m.block(n); m.run(200); }
         m.run(1200); check(!covered(), "one shot stops at the end");
 
-        pad(43); saved = save(m);
+        pad(46); check(m.text(Hue) == "0\u00b0", "hue"); m.set(Hue, .75f); m.run(100); check(where() == corner && m.text(Hue) == "+90\u00b0", "turns the colors"); m.tap(HueStep); m.run(60); check(m.text(Hue) == "+85\u00b0", "minus");
+        m.set(Hue, 0); m.run(400); m.tap(HueStep); m.run(60); check(m.text(Hue) == "-180\u00b0", "all the way round"); m.set(Hue, .505f); m.run(400); check(m.text(Hue) == "0\u00b0", "and it finds zero by itself"); m.set(Hue, .25f); m.run(400);
+        pad(43); check(m.text(Hue) == "0\u00b0", "on its own pad only"); saved = save(m);
         std::printf("      slowest audio block %.0f us, of which %.0f its own work\n", m.worst, m.work);
     }
     Mpc m(lib);
     check(load(m, saved), "loads the project");
     check(ready(m, "D1") && m.text(Title) == "A08 G1  clip 1" && m.text(Zoom) == "200%", "with the selected pad's settings");
     m.block(41); m.run(150); check(m.text(Start) == "0:00.50", "and the others'");
+    m.block(46); m.run(60); check(m.text(Hue) == "-90\u00b0", "hue too");
+}
+
+static void loops(void* lib)   // how often a loop goes round, and which way
+{
+    Mpc m(lib);
+    m.until("Ready. Hit a pad", 30000);
+    m.tap(Change); m.run(60); tapRow(m, "CARD"); tapRow(m, "Videos"); m.tap(Use); m.run(100);
+    wait(m, 3000, [&] { return m.kind(row(m, "clip 1")) == Film; });
+    freeRow(m, "clip 1"); for (int n : { 36, 37, 38, 39 }) { m.block(n); m.run(20); } freeRow(m, "clip 1");
+    check(ready(m, "C1") && ready(m, "D#1"), "ready");
+    auto pad = [&](int n) { m.block(n); m.run(40); playing = true; m.run(10); playing = false; m.run(60); };   // select it, then STOP
+
+    // how many times a loop goes round. The video lasts a second
+    pad(36); m.set(Style, 1.f / 3); m.run(60); check(m.text(Loops) == "Endless", "a loop goes on and on");
+    m.tap(HueStep + 3); m.run(30); m.tap(HueStep + 3); m.run(400); check(m.text(Loops) == "2", "or as often as you say"); m.run(1200); m.allOff(); m.run(60);
+    m.block(36); m.run(1600); check(covered(), "twice: it's still there in the second round"); m.run(700); check(!covered(), "and gone after it");
+    m.block(36); m.run(300); m.block(36); m.run(150); check(!covered(), "a second hit still stops it");
+    m.block(36); m.run(300); m.tap(HueStep + 3); m.run(2100); check(covered(), "one more, while it plays"); m.run(1000); check(!covered(), "counts at once");
+    { std::vector<uint8_t> two = save(m); Mpc again(lib); load(again, two); again.run(100); check(again.text(Loops) == "3", "the project remembers it"); }
+    m.set(Style, 1); m.run(30); m.block(36); m.run(3400); check(covered(), "While held doesn't count"); m.off(36); m.run(100); check(!covered(), "it lets go when you do");
+    m.set(Loops, 0); m.run(30); m.tap(HueStep + 2); m.run(60); check(m.text(Loops) == "Endless", "back to endless"); m.set(Style, 0); m.run(400);
+
+    // Bounce goes there and back, so it takes twice as long
+    pad(37); m.set(Way, 1); m.run(400); check(m.get(Reverse) == 0, "bounce"); m.allOff(); m.run(60);
+    m.block(37); m.run(1500); check(covered(), "a one-shot is on its way back after one length"); m.run(650); check(!covered(), "and gone after two");
+    m.set(Style, 1.f / 3); m.tap(HueStep + 3); m.run(30); m.tap(HueStep + 3); m.run(400); const std::string times = m.text(Loops); m.allOff(); m.run(60);
+    check(times == "2", "there and back is one loop"); m.block(37); m.run(2800); check(covered(), "twice"); m.run(1400); check(!covered(), "is four lengths");
+    m.set(Style, 2.f / 3); m.run(400); m.allOff(); m.run(60); m.block(37); m.run(2400); check(covered(), "Freeze keeps the last picture, which is the first one"); m.allOff(); m.run(60);
+    // the picture on Start and Stop is right too, and turning round while it plays is no trouble
+    m.set(Style, 1.f / 3); m.set(Loops, 0); m.run(400); m.block(37); m.run(500);
+    for (int i = 0; i < 12; ++i) { m.set(Way, (float)(i % 3) / 2); m.run(90 + 40 * (i % 4)); } check(covered(), "changing direction while it plays"); m.allOff(); m.run(60);
+    m.set(Way, .5f); m.run(400); check(m.get(Reverse) == 1 && m.text(Way) == "Backwards", "backwards"); m.set(Reverse, 0); m.run(400); check(m.get(Way) == 0, "the old button still works"); m.set(Way, 1); m.run(400);
+    m.tap(Copy); m.run(30); pad(38); check(m.get(Way) == 0, "each pad has its own"); m.tap(Paste); m.run(400); check(m.get(Way) == 1 && m.get(Style) > .3f, "Paste brings it along");
+    { std::vector<uint8_t> s = save(m); Mpc again(lib); load(again, s); again.run(100); check(again.get(Way) == 1 && again.text(Speed) == "100%", "and so does the project"); }
+    // a hit picture for test.sh to look at: a pad that bounces starts at its start
+    m.allOff(); m.run(60); m.block(36); m.run(100); m.block(38); m.run(200); m.allOff(); m.run(60);
+    std::printf("      slowest audio block %.0f us, of which %.0f its own work\n", m.worst, m.work);
 }
 
 static void styles(void* lib)   // copy and paste, the play styles, and everything that stops a video
@@ -764,7 +804,7 @@ int main(int argc, char** argv)
     void* lib = dlopen(argv[1], RTLD_NOW);
     if (!lib) { std::printf("%s\n", dlerror()); return 2; }
     const std::string part = argv[2];
-    if (part == "scenes") scenes(lib); else if (part == "screen") screen(lib); else if (part == "styles") styles(lib); else if (part == "folders") folders(lib); else if (part == "looks") looks(lib); else if (part == "layers") layers(lib); else if (part == "wheel") wheel(lib); else if (part == "tries") tries(lib); else if (part == "loading") loading(lib); else if (part == "old") old(lib); else return 2;
+    if (part == "scenes") scenes(lib); else if (part == "screen") screen(lib); else if (part == "styles") styles(lib); else if (part == "folders") folders(lib); else if (part == "looks") looks(lib); else if (part == "layers") layers(lib); else if (part == "wheel") wheel(lib); else if (part == "tries") tries(lib); else if (part == "loops") loops(lib); else if (part == "loading") loading(lib); else if (part == "old") old(lib); else return 2;
     std::printf(bad ? "%d FAILED\n" : "all good\n", bad);
     return bad != 0;
 }

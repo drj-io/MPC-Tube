@@ -41,7 +41,7 @@ void voice_start(struct voice *v, struct cue *c, int note, double t0, int style,
     v->cue = *c;
     memset(c, 0, sizeof *c);
     v->note = note; v->t0 = t0; v->style = style; v->still = TUBE_STILL_NO; v->serial = ++serials;
-    lens_make(&v->lens, &v->cue.look, (int)v->cue.ready->head.w, (int)v->cue.ready->head.h, w, h);
+    lens_make(&v->lens, &v->cue.look, v->cue.hue, (int)v->cue.ready->head.w, (int)v->cue.ready->head.h, w, h);
 }
 void voice_stop(struct voice *v) {
     if (!v->cue.reel) return;
@@ -56,6 +56,10 @@ void voice_stop(struct voice *v) {
     pthread_mutex_unlock(&mu);
     library_done(&v->cue);
 }
+/* one round, in pictures: once through, or there and back without showing either end twice */
+static long round_of(const struct voice *v) { long n = v->cue.out - v->cue.in; return v->cue.bounce && n > 1 ? 2 * n - 2 : n; }
+/* how far from where it starts picture k is */
+static long place_of(const struct voice *v, long k) { long n = v->cue.out - v->cue.in, i = k % round_of(v); return i < n ? i : 2 * (n - 1) - i; }
 long voice_at(const struct voice *v, double t) {
     long n = v->cue.out - v->cue.in;
     if (v->cue.card) { /* the loading pictures: the one for how far the copy is right now */
@@ -66,20 +70,22 @@ long voice_at(const struct voice *v, double t) {
     if (v->still) { long i = v->still == TUBE_STILL_START ? 0 : v->still == TUBE_STILL_STOP ? n - 1 : n / 2; return v->cue.backwards ? n - 1 - i : i; }
     long k = (long)floor((t - v->t0) / v->cue.frame_ms * v->cue.speed + 1e-6);
     if (k < 0) k = 0;
-    if (k < n || v->style == TUBE_AFTER_LOOP) return k;
-    return v->style == TUBE_AFTER_HOLD ? n - 1 : -1;
+    long round = round_of(v);
+    if (k < round || (v->style == TUBE_AFTER_LOOP && !(v->cue.loops && k / round >= v->cue.loops))) return k;
+    if (v->style == TUBE_AFTER_LOOP) return -1; /* it went round as often as it should */
+    return v->style != TUBE_AFTER_HOLD ? -1 : round > n ? round : n - 1; /* a bounce ends where it started */
 }
 static uint32_t frame_of(const struct voice *v, long k) {
-    uint32_t i = (uint32_t)(k % (long)(v->cue.out - v->cue.in));
+    uint32_t i = (uint32_t)place_of(v, k);
     return v->cue.backwards ? v->cue.out - 1 - i : v->cue.in + i;
 }
 int voice_follow(struct voice *v, struct cue *c, double t, int w, int h) {
     struct cue *o = &v->cue;
     if (c->reel != o->reel) { voice_stop(v); library_done(c); return 0; } /* another video */
-    if (c->in == o->in && c->out == o->out && c->speed == o->speed && c->backwards == o->backwards) {
-        int other = memcmp(&c->look, &o->look, sizeof c->look) != 0;
-        o->look = c->look; o->style = c->style; o->layer = c->layer; o->group = c->group; o->seq = c->seq;
-        if (other) lens_make(&v->lens, &o->look, (int)o->ready->head.w, (int)o->ready->head.h, w, h);
+    if (c->in == o->in && c->out == o->out && c->speed == o->speed && c->backwards == o->backwards && c->bounce == o->bounce) {
+        int other = c->hue != o->hue || memcmp(&c->look, &o->look, sizeof c->look) != 0;
+        o->look = c->look; o->hue = c->hue; o->loops = c->loops; o->style = c->style; o->layer = c->layer; o->group = c->group; o->seq = c->seq;
+        if (other) lens_make(&v->lens, &o->look, o->hue, (int)o->ready->head.w, (int)o->ready->head.h, w, h);
         library_done(c);
         return other;
     }
@@ -91,14 +97,14 @@ int voice_follow(struct voice *v, struct cue *c, double t, int w, int h) {
     return 1;
 }
 AVFrame *voice_picture(struct voice *v, double t, long *step) {
-    long n = v->cue.out - v->cue.in, first = voice_at(v, t);
+    long first = voice_at(v, t);
     AVFrame *found = 0;
     if (first < 0) return 0;
     int skip = v->cue.speed > 1 ? (int)ceil(v->cue.speed) : 1; /* sped up, not every picture is shown */
     pthread_mutex_lock(&mu);
     /* the one due now, or failing that the newest one before it that we still have */
     for (int back = 0; back <= 3 * skip && !found && first - back >= 0; back++) {
-        long k = first - back, i = k % n;
+        long k = first - back, i = place_of(v, k);
         if (i < HEAD && v->cue.head[i]) found = av_frame_clone(v->cue.head[i]);
         else for (int j = 0; j < KEEP && !found; j++) if (keep[j].state == 3 && keep[j].serial == v->serial && keep[j].frame == frame_of(v, k)) found = av_frame_clone(keep[j].pic);
         if (found) *step = k;
@@ -113,7 +119,7 @@ AVFrame *voice_picture(struct voice *v, double t, long *step) {
     }
     int new = 0;
     for (int a = 0; a < nwant; a++) {
-        long i = want[a] % n;
+        long i = place_of(v, want[a]);
         uint32_t f = frame_of(v, want[a]);
         if (i < HEAD && v->cue.head[i]) continue;
         int have = 0;
