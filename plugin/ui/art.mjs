@@ -25,6 +25,7 @@ await p.evaluate((L, pages) => {
   for (let i = 0; i < c.cols * c.rows; i++) put('pads', 'slot', [c.x + (i % c.cols) * c.dx, c.y + Math.floor(i / c.cols) * c.dy, c.w, c.h]);
   for (let i = 0; i < r.count; i++) put('videos', 'line', [r.x, r.y + i * r.dy, r.w, r.h]);
   put('pads', '', [c.x, c.y, c.w, c.h], '<div class="mark"></div>', 'card');
+  put('pads', '', [c.x + c.play[0], c.y + c.play[1], c.play[2], c.play[3]], '<div class="try"><i></i></div>', 'play');   // mostly clear, so it's big enough to tap, and for the MPC to draw
   put('videos', '', [r.x, r.y, r.w, r.h], '<div class="mark"></div>', 'row');
   put('videos', '', [r.x, r.y, r.w, r.h], '<div class="point"></div>', 'point');   // the wheel's pointer: a row, or a ring round a button
   put('videos', '', [ring.x, ring.upper, ring.w, ring.h], '<div class="round"></div>', 'ring');
@@ -33,7 +34,7 @@ await p.evaluate((L, pages) => {
   for (let n = 0; n < 16; n++) { for (const page of pages) put(page, 'cell', cell(n)); put('pads', 'cell lit', cell(n), '', 'place' + (n + 1)); }
   const [px, py, pw, ph] = L.preview;
   for (const page of pages) {
-    put(page, 'tv', [px - 4, py - 4, pw + 8, ph + 8], 'Preview shows here');
+    put(page, 'tv', [px - 4, py - 4, pw + 8, ph + 8], '');
     for (const [text, ...box] of L[page].captions) put(page, 'cap', box, text);
     for (const w of L[page].words || []) put(page, 'cap word', w.box, `<span>${w.text}</span>`, page + '-' + w.id);   // words that come and go: a picture of their own
     for (const k of L[page].buttons) {
@@ -41,6 +42,7 @@ await p.evaluate((L, pages) => {
       put(page, '', k.box, `<div class="btn ${kind} ${/back|next/.test(kind) ? 'arrow' : ''}"><span>${k.text}</span></div>`, page + '-' + k.id);
     }
   }
+  put('pads', '', L.preview, '<div class="window"><i></i><b class="go">Tap to preview</b><b class="end">Tap to stop</b></div>', 'preview');
   const s = L.sliders;
   for (const page of ['play', 'look', 'layer']) for (const [param, text, , y, when] of L[page].sliders) {
     if (when) { put(page, 'cap', [s.caption[0], y, s.caption[1], s.h], text, `cap-${param}`.replace(/ /g, '').toLowerCase() + '-' + when); continue; }   // comes and goes: a picture of its own
@@ -78,6 +80,13 @@ for (const page of pages) {
 for (const [id, page, k] of [['card', 'pads', L.pads.cards], ['row', 'videos', L.videos.rows]]) for (const on of [false, true]) {
   await show(id, on);
   await shot(`${skins}${id}_${on ? 'on' : 'off'}.png`, page, k.x - k.glow, k.y - k.glow, k.w + 2 * k.glow, k.h + 2 * k.glow, true);
+}
+for (const on of [false, true]) {
+  const k = L.pads.cards;
+  await show('preview', on);
+  await shot(`${skins}preview_${on ? 'on' : 'off'}.png`, 'pads', ...L.preview, true);
+  await show('play', on);
+  await shot(`${skins}play_${on ? 'on' : 'off'}.png`, 'pads', k.x + k.play[0], k.y + k.play[1], k.play[2], k.play[3], true);
 }
 for (const [id, x, y, k] of [['point', L.videos.rows.x, L.videos.rows.y, L.videos.rows], ['ring', L.videos.ring.x, L.videos.ring.upper, L.videos.ring]]) {
   await show(id, true);

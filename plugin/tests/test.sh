@@ -23,7 +23,7 @@ wait
 for i in 3 4 5 6 7; do cp "$V/clip 1.mp4" "$V/clip $i.mp4"; done
 cp "$V/clip 1.mp4" "$V/More/inside.mp4"; echo "not a video" > "$V/broken.mp4"; echo x > "$V/._clip 1.mp4"; echo x > "$V/notes.txt"
 export MPC_PLUGIN_FOLDER=$B MPCTUBE_CARD=$B/drives/CARD MPCTUBE_DRIVES=$B/drives/CARD:$B/drives/STICK
-for t in scenes screen folders looks styles layers wheel loading old; do
+for t in scenes screen folders looks styles layers wheel tries loading old; do
   mkdir -p "$B/$t"; [ $t = folders ] && touch "$B/$t/listen"; [ $t = loading ] && echo 100 > "$B/$t/slow"
   (MPCTUBE_DRY=$B/$t MPCTUBE_COPIES=$B/$t/copies "$B/pads_test" "$PWD/build/native/mpc-tube.dylib" $t > "$B/$t.txt" 2>&1; echo $? > "$B/$t.code") 2>/dev/null &
 done
@@ -31,7 +31,7 @@ wait
 BAD=0
 grep -qE '^midi [0-9.]+: 9' "$B"/folders/stage-*.log || { echo "FAIL  listening heard no notes"; BAD=1; }
 grep -q '^midi' "$B"/scenes/stage-*.log && { echo "FAIL  it listened without being asked"; BAD=1; }
-for t in scenes screen folders looks styles layers wheel loading old; do
+for t in scenes screen folders looks styles layers wheel tries loading old; do
   echo "--- $t"; cat "$B/$t.txt"
   c=$(cat "$B/$t.code"); [ "$c" = 0 ] || { [ $t = old ] && [ "$c" = 137 ]; } || { echo "FAIL  $t stopped with $c"; BAD=1; }
 done
@@ -78,6 +78,6 @@ if [ -n "$f" ]; then judge "$f" Content/loading.mp4 $at; judge "$(ls -tr "$B"/lo
 grep -q "7 hits, .* 1 shown as loading" "$B"/loading/stage-*.log || { echo "FAIL  the loading picture was shown when it shouldn't be, or not at all: $(grep -h 'hits,' "$B"/loading/stage-*.log)"; BAD=1; }
 [ $N -ge 50 ] || { echo "FAIL  only $N pictures"; BAD=1; }
 echo "      $N pictures compared, least alike $LOW dB (28 or more is the same picture)"
-for t in scenes screen folders looks styles layers wheel loading old; do sed "s/^/      $t: /" "$B/$t/mpc-tube.log" 2>/dev/null; cat "$B/$t"/stage-*.log | grep -E "hits,|cut while|first picture" | sed "s/^/      $t: /"; done
+for t in scenes screen folders looks styles layers wheel tries loading old; do sed "s/^/      $t: /" "$B/$t/mpc-tube.log" 2>/dev/null; cat "$B/$t"/stage-*.log | grep -E "hits,|cut while|first picture" | sed "s/^/      $t: /"; done
 if grep -hE "failed|bad|can.t|differ" "$B"/*/stage-*.log; then BAD=1; fi
 [ $BAD = 0 ] && echo "ALL GOOD" || { echo "SOMETHING FAILED"; exit 1; }

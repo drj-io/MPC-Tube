@@ -1,5 +1,5 @@
 // Plays the real plugin like the MPC would, with the real stage program on a pretend screen. Run it with test.sh.
-//   pads_test PLUGIN.dylib scenes|screen|folders|looks|styles|layers|wheel|loading|old
+//   pads_test PLUGIN.dylib scenes|screen|folders|looks|styles|layers|wheel|tries|loading|old
 #include "mpc_plugin.h"
 #include "tube_link.h"
 #include <chrono>
@@ -25,7 +25,7 @@ enum { Video = 1, After = 2, Note = 3, Forget = 11, Status = 12, Info = 13, Row 
        Browsing = 48, Change = 49, Up = 50, Use = 51, Prev = 52, Next = 53, Card = 54, CardNote = 70, CardName = 86, CardsPage = 102, CardsPrev = 103, CardsNext = 104, Clear = 105,
        Preview = 106, ShowFull = 107, ShowPreview = 108, ShowOff = 109, Scroll = 110, Scrolls = 111, CardMore = 112,
        TouchY = 129, Title = 130, Start = 131, Stop = 132, Speed = 133, Color = 134, Dark = 135, Zoom = 136, PosX = 137, PosY = 138, Style = 139, Reverse = 140,
-       FlipX = 141, FlipY = 142, Invert = 143, Fit = 144, Nudge = 145, Copy = 157, Paste = 158, Reset = 159, Center = 160, SetA1 = 161, Layer = 162, Group = 163, Amount = 164, Soft = 165, Key = 166, Behind = 167, Step = 168, PadPlace = 181, PadName = 182, PadMore = 183, PadInfo = 184, Turn = 185, Press = 186, Pointer = 187, ListAt = 188, Spot = 189, Undo = 190, Low = 191, High = 192, StepMore = 193 };
+       FlipX = 141, FlipY = 142, Invert = 143, Fit = 144, Nudge = 145, Copy = 157, Paste = 158, Reset = 159, Center = 160, SetA1 = 161, Layer = 162, Group = 163, Amount = 164, Soft = 165, Key = 166, Behind = 167, Step = 168, PadPlace = 181, PadName = 182, PadMore = 183, PadInfo = 184, Turn = 185, Press = 186, Pointer = 187, ListAt = 188, Spot = 189, Undo = 190, Low = 191, High = 192, StepMore = 193, CardPlay = 197, CardFilled = 213, Try = 229 };
 enum { Dim = 1, Folder = 2, Film = 3, UpRow = 4 };
 
 struct Mpc
@@ -645,6 +645,63 @@ static void wheel(void* lib)   // the whole way from no folder to a video on a p
     m.run(50); check(true, "survives damaged projects");
 }
 
+static void tries(void* lib)   // the play button on each pad of the PADS page
+{
+    const char *whole = "0 0 800 1280", *corner = "78 32 240 384";
+    Mpc m(lib);
+    m.until("Ready. Hit a pad", 30000);
+    check(m.get(CardFilled) == 0, "a scene that waits for a pad has no play button");
+    m.tap(Card + 8); m.run(30); check(m.text(PadPlace) == "A09 G#1", "an empty pad is selected"); m.tap(Card); m.run(30); check(m.text(PadPlace) == "No pad" && spot(m) == 0, "and a tap on a scene lets go of it, everywhere"); m.tap(Card); m.run(30);
+    m.tap(Change); m.run(60); tapRow(m, "CARD"); tapRow(m, "Videos"); m.tap(Use); m.run(100);
+    wait(m, 3000, [&] { return m.kind(row(m, "clip 1")) == Film; });
+    freeRow(m, "clip 1"); for (int n : { 36, 37, 38, 52 }) { m.block(n); m.run(20); } freeRow(m, "clip 1");
+    check(ready(m, "C1") && ready(m, "C#1") && ready(m, "D1") && ready(m, "E2"), "ready"); cell(m, "C1"); m.run(30);
+    check(m.get(CardFilled) == 1 && m.get(CardFilled + 2) == 1 && m.get(CardFilled + 3) == 0, "pads with a video have one, empty ones don't");
+    m.allOff(); m.run(100);
+    auto lit = [&] { int n = 0, at = -1; for (int i = 0; i < 16; ++i) if (m.get(CardPlay + i) == 1) { ++n; at = i; } return n > 1 ? 99 : at; };
+
+    m.tap(CardPlay + 1); m.run(12); check(lit() == 1, "its button lights up at once");
+    m.run(150); check(where() == corner && lit() == 1, "the video plays in the corner, though Video is on Full");
+    check(m.text(PadPlace) == "A02 C#1" && m.get(Card + 1) == 1, "and the pad is selected");
+    m.run(1300); check(!covered() && lit() == -1, "a one-shot ends by itself, and the button goes out");
+    m.tap(CardPlay + 1); m.run(250); m.tap(CardPlay + 1); m.run(150); check(!covered() && lit() == -1, "a second tap stops it");
+    m.tap(CardPlay + 1); m.run(250); m.tap(CardPlay); m.run(150); check(where() == corner && lit() == 0, "another pad's button takes over");
+    m.block(38); m.run(200); check(where() == whole && lit() == -1, "a hit plays for real, on the whole screen");
+    m.tap(CardPlay); m.run(200); check(where() == corner && lit() == 0, "and the button takes over from that");
+    m.run(1300); check(!covered(), "with nothing left behind");
+
+    m.block(36); m.run(60); m.set(Style, 1.f / 3); m.run(1500); m.allOff(); m.run(100);
+    m.tap(CardPlay); m.run(1800); check(where() == corner && lit() == 0, "a pad that loops goes round");
+    m.off(36); m.run(60); check(covered(), "until you say so"); m.block(36); m.run(200);
+    check(where() == whole && lit() == -1, "hitting that same pad plays it, and doesn't just stop it"); m.allOff(); m.run(100);
+    m.set(Style, 1); m.run(400); m.tap(CardPlay); m.run(1800); check(where() == corner, "a pad that plays while held goes round too");
+    m.block(36); m.off(36); m.run(200); check(!covered() && lit() == -1, "and lets go when it's really hit");
+    m.set(Style, 1.f / 3); m.run(400); m.tap(CardPlay); m.run(200); m.tap(CardsNext); m.run(60);
+    check(lit() == -1 && covered(), "on another bank no button is lit"); m.tap(CardPlay); m.run(200); check(lit() == 0 && where() == corner && m.text(PadPlace) == "B01 E2", "and its pads have their own");
+    m.tap(CardsPrev); m.run(60); m.tap(CardPlay); m.run(200); check(lit() == 0, "back again");
+    m.set(Start, .5f); m.run(200); check(covered(), "Start shows its picture"); m.run(1800); check(where() == corner && lit() == 0, "and then it goes on"); m.set(Start, 0); m.run(1900);
+    m.allOff(); m.run(100); check(!covered() && lit() == -1, "STOP stops it");
+
+    // the preview's window, on every page
+    m.block(37); m.run(60); m.allOff(); m.run(60); m.tap(Try); m.run(150); check(where() == corner && lit() == 1 && m.get(Try) == 1, "the window plays the selected pad");
+    m.tap(Try); m.run(150); check(!covered() && lit() == -1 && m.get(Try) == 0, "and a tap on it stops that");
+    m.tap(CardPlay); m.run(150); check(m.get(Try) == 1, "it lights up with a pad's own button too"); m.tap(Try); m.run(150); check(!covered(), "and stops that one");
+    m.tap(ShowPreview); m.run(60); m.block(36); m.run(150); check(where() == corner && m.get(Try) == 0, "with Video on Preview, a hit plays there");
+    m.tap(Try); m.run(150); check(!covered() && m.get(Try) == 0, "and a tap stops it"); m.tap(ShowFull); m.run(60);
+    none(m); m.tap(Try); m.run(60); check(!covered() && m.text(Status) == "Hit a pad first", "with no pad selected, it says so"); m.block(41); m.run(60); m.tap(Try); m.run(60); check(!covered() && m.get(Try) == 0 && m.text(Status) == "Nothing on that pad yet", "or that it's empty");
+
+    m.tap(ShowOff); m.run(60); m.tap(CardPlay + 1); m.run(200); check(where() == corner, "it works with Video off");
+    m.run(1200); check(!covered(), "and ends"); m.tap(ShowFull); m.run(60); m.tap(CardPlay); m.run(200); m.tap(ShowOff); m.run(150); check(!covered() && lit() == -1, "tapping Off stops it"); m.tap(ShowFull); m.run(60);
+
+    playing = true; m.run(30); m.tap(CardPlay + 1); m.run(200); check(where() == corner, "while a sequence runs without videos, it plays");
+    m.block(36); m.run(200); m.tap(CardPlay + 1); m.run(200); check(where() == whole && lit() == -1 && m.text(Status) == "Stop the sequence to preview", "with videos, the show goes on");
+    playing = false; m.run(100); check(!covered(), "STOP");
+    for (int i = 0; i < 40; ++i) { m.tap(CardPlay + i % 3); m.run(i % 7 * 6); } m.run(300); m.allOff(); m.run(150); check(!covered() && lit() == -1, "fast tapping leaves nothing behind");
+    m.tap(CardPlay + 1); m.run(100); m.tap(Clear); m.run(200); check(!covered() && m.get(CardFilled + 1) == 0 && lit() == -1, "clearing the pad stops it, and takes its button away");
+    m.tap(CardPlay); m.run(200); std::vector<uint8_t> s = save(m); m.allOff(); m.run(100); check(load(m, s), "saved while it played"); m.run(200); check(!covered() && lit() == -1, "it opens with nothing playing");
+    std::printf("      slowest audio block %.0f us, of which %.0f its own work\n", m.worst, m.work);
+}
+
 static void loading(void* lib)   // a pad that's hit while its video is still being prepared shows how far that is. test.sh makes copying slow, and looks at the pictures
 {
     Mpc m(lib);
@@ -707,7 +764,7 @@ int main(int argc, char** argv)
     void* lib = dlopen(argv[1], RTLD_NOW);
     if (!lib) { std::printf("%s\n", dlerror()); return 2; }
     const std::string part = argv[2];
-    if (part == "scenes") scenes(lib); else if (part == "screen") screen(lib); else if (part == "styles") styles(lib); else if (part == "folders") folders(lib); else if (part == "looks") looks(lib); else if (part == "layers") layers(lib); else if (part == "wheel") wheel(lib); else if (part == "loading") loading(lib); else if (part == "old") old(lib); else return 2;
+    if (part == "scenes") scenes(lib); else if (part == "screen") screen(lib); else if (part == "styles") styles(lib); else if (part == "folders") folders(lib); else if (part == "looks") looks(lib); else if (part == "layers") layers(lib); else if (part == "wheel") wheel(lib); else if (part == "tries") tries(lib); else if (part == "loading") loading(lib); else if (part == "old") old(lib); else return 2;
     std::printf(bad ? "%d FAILED\n" : "all good\n", bad);
     return bad != 0;
 }

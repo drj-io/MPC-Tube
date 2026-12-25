@@ -184,6 +184,14 @@ static void bring_back(int after) {
     }
     naway = 0;
 }
+/* The play button of a pad on the page: its video plays in the preview's place, whatever Video says, and everything else
+ * makes way. Any hit or STOP ends it. */
+static int trying = NONE;                    /* its note */
+static void end_try(void) {
+    if (trying == NONE) return;
+    trying = NONE; naway = 0;
+    drop(&up[0]); drop(&up[1]);
+}
 /* Where a new hit goes: in place of the same pad or its mute group, else beside the other video, else in place of the oldest */
 static struct side *side_for(int note, int group) {
     struct side *s = 0;
@@ -268,6 +276,7 @@ int main(int argc, char **argv) {
     if (l == MAP_FAILED || l->magic != TUBE_MAGIC || l->version != TUBE_VERSION || pid <= 1) { fprintf(stderr, "bad start\n"); return TUBE_EXIT_LINK; }
     if (!only_one()) return TUBE_EXIT_BUSY;
     open_log(); /* only now: the log belongs to the stage that has the lock */
+    tube_set(&l->trying, 0); tube_set(&l->busy, 0); /* a stage that crashed may have left them */
     tube_set(&l->state, TUBE_LOADING);
     if (dry ? display_open_dry(&d) : display_open(&d, pid)) return TUBE_EXIT_NO_SCREEN;
     if (d.w > 4096 || d.h > 4096 || d.w % 2 || d.h % 2) { fprintf(stderr, "this screen is %u x %u\n", d.w, d.h); return TUBE_EXIT_NO_SCREEN; }
@@ -289,13 +298,14 @@ int main(int argc, char **argv) {
     const struct place whole = {0, 0, (int)d.w, (int)d.h}, small = corner(setup.turn);
     int placed = TUBE_VIDEO_FULL;             /* how the picture on screen, or on its way there, is placed */
     int front = NONE, coming = NONE;          /* the buffer on screen, and the job under way (a buffer, HIDE or NONE) */
-    int waiting = NONE, hits = 0, overtaken = 0, given = 0, rc = TUBE_EXIT_OK, notready = 0, beat = 0, cards = 0;
+    int waiting = NONE, hits = 0, overtaken = 0, given = 0, rc = TUBE_EXIT_OK, notready = 0, beat = 0, cards = 0, tries = 0;
     struct side *fresh = 0;                   /* the last hit, until it's on screen */
     uint32_t drawn[2] = {0, 0};               /* which videos the last picture was made of, bottom first */
     int redo = 0;                             /* draw again, even if no video moved on */
     long dropped = 0;
     int slow = 0, stops = 0, told = 0;
     double struck = 0, opened = 0, slowest = 0, lacking = 0;
+    int asked = TUBE_VIDEO_FULL;              /* what Video was set to last time */
     int peek = NONE, let_go = 0;              /* the pad being edited. let_go: it was released before it could start */
     double peek_until = 0;
     while (!stop) {
@@ -336,17 +346,27 @@ int main(int argc, char **argv) {
                 int what = (int)(e.n >> 16 & 255), on = 0; /* on: this pad is playing, so a new look shows by itself */
                 for (int i = 0; i < 2; i++) on |= running(&up[i]) && up[i].v.note == (int)(e.n & 0xffff);
                 if ((!running(&up[0]) && !running(&up[1])) || ((e.n & TUBE_TAKE_OVER) && !(on && what == TUBE_STILL_MIDDLE))) { peek = (int)e.n; peek_until = now() + 400; } continue; }
+            if (e.kind == TUBE_TRY || e.kind == TUBE_TRY_STOP) {
+                if (e.kind == TUBE_TRY_STOP && trying == NONE) continue; /* it was over already */
+                trying = NONE; naway = 0; peek = NONE; let_go = 0;
+                drop(&up[0]); drop(&up[1]);
+                hit = waiting = card = NONE;
+                if (e.kind == TUBE_TRY) { tries++; trying = hit = (int)e.n; struck = e.at_ns / 1e6; }
+                continue;
+            }
             if (e.kind >= TUBE_BROWSE && e.kind != TUBE_HIT_LOADING) { library_event(&e); continue; }
             if (e.kind == TUBE_HIT || e.kind == TUBE_HIT_OR_STOP) /* a hit on the pad being edited plays it: it looks stopped */
                 for (int i = 0; i < naway; i++) if (away[i].t0 < 0 && away[i].note == (int)e.n) { away[i] = away[--naway]; break; }
             bring_back((int)after); /* what the pads do next, they do to the videos that were playing */
             if (e.kind == TUBE_OFF) {
+                if (trying != NONE) continue; /* that was the button on the page, not a pad to let go of */
                 if ((hit != NONE && (int)e.n == hit) || (waiting != NONE && (int)e.n == waiting)) let_go = 1;
                 else for (int i = 0; i < 2; i++) if (running(&up[i]) && up[i].v.cue.style == TUBE_STYLE_HELD && (int)e.n == up[i].v.note) drop(&up[i]);
                 continue;
             }
             if (e.kind == TUBE_HIT_LOADING) { hits++; card = (int)e.n; card_at = e.at_ns / 1e6; continue; } /* never in the way of a real hit */
             peek = NONE; let_go = 0;
+            if (trying != NONE) { end_try(); hit = waiting = NONE; }
             if (e.kind == TUBE_CLEAR && e.n && ++stops <= 60) fprintf(stderr, "STOP with nothing running (%s)%s\n", e.n == 1 ? "all notes off" : e.n == 2 ? "restarted" : "back to the start", running(&up[0]) || running(&up[1]) ? ": video off the screen" : "");
             if (hit != NONE) overtaken++;
             if (card != NONE) overtaken++;
@@ -358,6 +378,9 @@ int main(int argc, char **argv) {
             else { hits++; hit = (int)e.n; struck = e.at_ns / 1e6; }
         }
         int video = (int)tube_get(&l->video);
+        if (video != asked && video == TUBE_VIDEO_OFF) { if (trying != NONE) hit = waiting = NONE; end_try(); }
+        asked = video;
+        if (trying != NONE) video = TUBE_VIDEO_PREVIEW;
         if (video == TUBE_VIDEO_OFF) { drop(&up[0]); drop(&up[1]); hit = peek = card = NONE; naway = 0; }
         struct cue c;
         if (hit == NONE && waiting != NONE && video != TUBE_VIDEO_OFF) hit = waiting; /* a pad that was set a moment ago: its file is being opened */
@@ -393,6 +416,7 @@ int main(int argc, char **argv) {
             fresh->born = (uint32_t)hits;
             struct side *other = &up[fresh == up];
             if (running(other)) in_step(&fresh->v, &other->v);
+            if (trying != NONE) fresh = 0; /* no fast cut: the picture on screen may be a big one. And it doesn't count as a hit */
         }
         /* the pad's settings changed: while it plays, or to show what they do. The shelf passes them on within a few ms */
         if (peek != NONE) {
@@ -425,6 +449,10 @@ int main(int argc, char **argv) {
             if (up[i].v.cue.reel && voice_at(&up[i].v, at) < 0) drop(&up[i]);
             if (up[i].v.cue.reel) in[n++] = &up[i];
         }
+        if (trying != NONE && !n && waiting == NONE) trying = NONE; /* it's over */
+        int busy = naway > 0;
+        for (int i = 0; i < n; i++) busy |= !in[i]->v.still && !in[i]->v.cue.card;
+        tube_set(&l->trying, (uint32_t)(trying + 1)); tube_set(&l->busy, trying == NONE && busy);
         library_playing((n > 0 && !in[0]->v.cue.card) || (n > 1 && !in[1]->v.cue.card)); /* copying goes on behind a loading picture */
         int still = n && in[0]->v.still;
         if (n == 2 && (level(in[0]) > level(in[1]) || (level(in[0]) == level(in[1]) && (int32_t)(in[0]->born - in[1]->born) > 0))) { struct side *x = in[0]; in[0] = in[1]; in[1] = x; }
@@ -497,7 +525,7 @@ int main(int argc, char **argv) {
     signal(SIGALRM, SIG_DFL);
     if (coming != NONE) { double ms; int failed; for (int i = 0; i < 300 && finished(&ms, &failed) == NONE; i++) nanosleep(&(struct timespec){.tv_nsec = 1000000}, 0); }
     display_close(&d); /* screen first */
-    fprintf(stderr, "%d hits, %d overtaken by a newer one, %d not ready, %d shown as loading | %d frames shown, %ld dropped | slowest switch %.1f ms\n", hits, overtaken, notready, cards, given, dropped, slowest);
+    fprintf(stderr, "%d hits, %d overtaken by a newer one, %d not ready, %d shown as loading, %d tried on the page | %d frames shown, %ld dropped | slowest switch %.1f ms\n", hits, overtaken, notready, cards, tries, given, dropped, slowest);
     for (int i = 0; i < 2; i++) if (painted[i]) fprintf(stderr, "drawing %s: %ld times, average %.1f, worst %.1f ms\n", i ? "two videos at once" : "one video", painted[i], paint_sum[i] / painted[i], paint_worst[i]);
     report("cut while a video was up (fast)", lat[0], nlat[0]);
     report("first picture over the MPC's screen", lat[1], nlat[1]);

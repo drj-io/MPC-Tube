@@ -54,6 +54,10 @@ enum
     kLow, kHigh,                           // the luma key's range, on the LAYER page
     kStepMore0,                            // a step down and a step up for each
     kStepMoreEnd = kStepMore0 + 3,
+    // new in 0.6.6
+    kPlay0,                                // the small play button on each pad of the PADS page
+    kFilled0 = kPlay0 + kCards,            // whether that pad has a video: an empty one has no play button
+    kTry = kFilled0 + kCards,              // the preview's window on every page: plays the selected pad there, or stops what plays
     kCount
 };
 constexpr int kEdits1 = kFit - kStart + 1, kEdits2 = kEdits1 + kBehind - kLayer + 1, kEdits = kEdits2 + 2, kSliders1 = 6, kSliders2 = kSliders1 + 4, kSliders = kSliders2 + 2;
@@ -156,6 +160,9 @@ public:
         hidden(mpc::intParam("keylow", "Key Low", 0, 100, 20));
         hidden(mpc::intParam("keyhigh", "Key High", 0, 100, 100));
         for (int i = 9; i <= 12; ++i) hidden(button(("step" + std::to_string(i)).c_str(), ("Step " + std::to_string(i)).c_str()));
+        many(kCards, "play", "Card Play ", button);
+        many(kCards, "filled", "Card Filled ", button);
+        hidden(button("try", "Preview Pad"));
         for (tube_pad& p : pads_) p = {};
         for (uint32_t& i : infoSeen_) i = 0;
         for (auto& c : cards_) c.store(-1, std::memory_order_relaxed);
@@ -206,6 +213,7 @@ public:
         readWheel(ctx.numFrames);
         readEdits(ctx.numFrames);
         putDown(ctx.numFrames);
+        followTry(ctx.numFrames);
         showCards();
         showStatus(ctx.numFrames);
     }
@@ -376,7 +384,7 @@ private:
         i.name = "MPC Tube";
         i.vendor = "Slow Ops";
         i.uniqueId = MPC_FOURCC('S', 'M', 't', 'b');
-        i.version = 605;
+        i.version = 606;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -544,6 +552,9 @@ private:
         for (int i = kStep0; i <= kStepEnd; ++i) put(i, 0);
         put(kUndo, 0);
         for (int i = kStepMore0; i <= kStepMoreEnd; ++i) put(i, 0);
+        trying_ = -1; tryFrames_ = 0;
+        for (int i = 0; i < kCards; ++i) put(kPlay0 + i, 0);
+        put(kTry, 0);
         put(kPress, 0); turnSeen_ = get(kTurn); turned_ = 0;
         showPointer();
         touchSeen_ = touches_.load(std::memory_order_relaxed); touching_ = false;
@@ -712,11 +723,19 @@ private:
                     want_ = want_ == kSpare - note ? -1 : kSpare - note;
                     if (want_ >= 0) say(kSceneFor);
                     else sayFrames_ = 0;
-                    selected_ = -1;
+                    select(-1);
                     for (int k = 0; k < kCards; ++k) put(kCard0 + k, lamp(k));
                 }
                 else putHere(noteAt(cardsAt_, i));
             }
+        for (int i = 0; i < kCards; ++i) if (tapped(kPlay0 + i, playLamp(i))) tryOut(cards_[i].load(std::memory_order_relaxed));
+        if (tapped(kTry, trying_ >= 0))
+        {
+            if (trying_ >= 0) tryOut(trying_);
+            else if (stage_.busy() && !wasPlaying_) stage_.clear();   // a pad you hit is playing there: a tap stops that too
+            else if (selected_ < 0 || !has(selected_)) say(selected_ < 0 ? kPickFirst : kNothing);
+            else tryOut(selected_);
+        }
         if (tapped(kCardsPrev) && cardsAt_ > 0) bank(cardsAt_ - 1);
         if (tapped(kCardsNext) && cardsAt_ < kBanks - 1) bank(cardsAt_ + 1);
         bank(getInt(kCardsPage) % kBanks);
@@ -1058,6 +1077,29 @@ private:
         select(note);
     }
     bool lamp(int card) const { const int n = cards_[card].load(std::memory_order_relaxed); return n >= 0 ? n == selected_ : n <= kSpare ? kSpare - n == want_ : selected_ >= 0 && noteAt(cardsAt_, card) == selected_; }
+    // The play button on a pad: its video in the preview's place, whatever Video says. It never puts a video on a pad
+    bool playLamp(int card) const { const int n = cards_[card].load(std::memory_order_relaxed); return n >= 0 && n == trying_; }
+    void tryOut(int note)
+    {
+        if (note < 0) return;
+        if (note == trying_) { stage_.tap(TUBE_TRY_STOP); expectTry(-1); return; }
+        select(note);
+        const uint32_t s = stage_.info(note) & 255u;
+        if (s != TUBE_PAD_READY && s != TUBE_PAD_NONE && s != TUBE_PAD_LOOKING) { say(kNotYet); return; }
+        if (wasPlaying_ && stage_.busy()) { say(kBusy); return; }   // while a sequence plays videos, the show goes on
+        stage_.tap(TUBE_TRY, note);
+        expectTry(note);
+    }
+    void expectTry(int note) { trying_ = note; tryFrames_ = rate_ * 6 / 10; showPlays(); }   // the button follows the finger, and then the stage
+    void showPlays() { for (int i = 0; i < kCards; ++i) put(kPlay0 + i, playLamp(i)); put(kTry, trying_ >= 0); }
+    void followTry(int frames)
+    {
+        const int now = stage_.trying();
+        if (now == trying_) { tryFrames_ = 0; return; }
+        if (tryFrames_ > 0 && (tryFrames_ -= frames) > 0) return;
+        trying_ = now;
+        showPlays();
+    }
     void select(int note)   // or -1
     {
         if (note >= 0) turnTo(note);
@@ -1099,8 +1141,10 @@ private:
                 cards_[i].store(list[i], std::memory_order_relaxed);
                 nudge(kCardNote0 + i); nudge(kCardName0 + i); nudge(kCardMore0 + i);
                 put(kCard0 + i, lamp(i));
+                put(kPlay0 + i, playLamp(i));
             }
         }
+        for (int i = 0; i < kCards; ++i) put(kFilled0 + i, cards_[i].load(std::memory_order_relaxed) >= 0);
         put(kSpot, selected_ < 0 ? 0 : padOf(selected_) % kCards + 1);   // lamps: whatever else changes them, they say what we say
         showPointer();
         int copying = -1;
@@ -1168,7 +1212,7 @@ private:
     }
 
     // ----- the status line. A code goes to formatValue, and nudging the parameter makes the MPC read the words again
-    enum { kArmed = 100, kOff, kPutOn, kNothing, kNotYet, kCleared, kPickOne, kNoPads, kScenesSoon, kSure, kSceneFor, kCopying, kCopied, kPasted, kCopyFirst, kPickFirst, kSureReset, kHitA1, kA1Set, kStopFirst, kPasteHere, kPastedAll, kPutInstead, kNoUndo, kUndone, kUndoneAll, kClearedAll, kHasIt };
+    enum { kArmed = 100, kOff, kPutOn, kNothing, kNotYet, kCleared, kPickOne, kNoPads, kScenesSoon, kSure, kSceneFor, kCopying, kCopied, kPasted, kCopyFirst, kPickFirst, kSureReset, kHitA1, kA1Set, kStopFirst, kPasteHere, kPastedAll, kPutInstead, kNoUndo, kUndone, kUndoneAll, kClearedAll, kHasIt, kBusy };
     void say(int what) { said_ = what; sayFrames_ = rate_ * 5 / 2; ++saidCount_; }
     void showStatus(int frames)
     {
@@ -1211,6 +1255,7 @@ private:
             case kClearedAll:              return "All clear. Undo brings it back";
             case kNothing:                 return "Nothing on that pad yet";
             case kNotYet:                  return "Not ready yet. See PADS";
+            case kBusy:                    return "Stop the sequence to preview";
             case kCleared:                 return "Pad cleared";
             case kPickOne:                 return "Tap a pad here first";
             case kCopying:                 return "Loading " + std::to_string(std::max(0, copying_.load(std::memory_order_relaxed))) + "%. Then it can play";
@@ -1277,6 +1322,7 @@ private:
     int at_ = TUBE_AT_VIDEOS, pointAt_ = -1, turnIdle_ = 0;
     bool pointing_ = false;
     float turnSeen_ = .5f, turned_ = 0;
+    int trying_ = -1, tryFrames_ = 0;   // the pad whose play button is lit, and how long to wait for the stage to agree
     int want_ = -1;   // the built-in scene tapped on the PADS page: the next pad gets it
     int modeShown_ = -1, first_ = 0, total_ = 0, slider_ = kScrollTop;   // first_: the video we asked to see on the top row
     uint32_t opened_ = ~0u;

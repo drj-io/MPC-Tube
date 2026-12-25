@@ -3269,6 +3269,35 @@
         "version": 2,
         "componentData": {
          "version": 1,
+         "name": "preview",
+         "type": "Button",
+         "data": {
+          "version": 2,
+          "onImage": "preview_on.png",
+          "offImage": "preview_off.png",
+          "buttonId": 1,
+          "numButtonsInGroup": 1,
+          "handleName": "Parameter 229",
+          "gestureBehaviour": "Instant"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": []
+        },
+        "bounds": {
+         "version": 1,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "32 372 384 240"
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
          "name": "videos_pick",
          "type": "Image",
          "data": {
@@ -3480,6 +3509,118 @@
    },
    {
     "key": "Parameter 106",
+    "value": [
+     "Off",
+     "On"
+    ]
+   },
+   {
+    "key": "Parameter 213",
+    "value": [
+     "Off",
+     "On"
+    ]
+   },
+   {
+    "key": "Parameter 214",
+    "value": [
+     "Off",
+     "On"
+    ]
+   },
+   {
+    "key": "Parameter 215",
+    "value": [
+     "Off",
+     "On"
+    ]
+   },
+   {
+    "key": "Parameter 216",
+    "value": [
+     "Off",
+     "On"
+    ]
+   },
+   {
+    "key": "Parameter 217",
+    "value": [
+     "Off",
+     "On"
+    ]
+   },
+   {
+    "key": "Parameter 218",
+    "value": [
+     "Off",
+     "On"
+    ]
+   },
+   {
+    "key": "Parameter 219",
+    "value": [
+     "Off",
+     "On"
+    ]
+   },
+   {
+    "key": "Parameter 220",
+    "value": [
+     "Off",
+     "On"
+    ]
+   },
+   {
+    "key": "Parameter 221",
+    "value": [
+     "Off",
+     "On"
+    ]
+   },
+   {
+    "key": "Parameter 222",
+    "value": [
+     "Off",
+     "On"
+    ]
+   },
+   {
+    "key": "Parameter 223",
+    "value": [
+     "Off",
+     "On"
+    ]
+   },
+   {
+    "key": "Parameter 224",
+    "value": [
+     "Off",
+     "On"
+    ]
+   },
+   {
+    "key": "Parameter 225",
+    "value": [
+     "Off",
+     "On"
+    ]
+   },
+   {
+    "key": "Parameter 226",
+    "value": [
+     "Off",
+     "On"
+    ]
+   },
+   {
+    "key": "Parameter 227",
+    "value": [
+     "Off",
+     "On"
+    ]
+   },
+   {
+    "key": "Parameter 228",
     "value": [
      "Off",
      "On"
@@ -4453,6 +4594,38 @@
        "version": 2,
        "componentData": {
         "version": 1,
+        "name": "play",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "play_on.png",
+         "offImage": "play_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 197",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "662 488 72 58",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/1/2/Parameter 213"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
         "name": "card note 2",
         "type": "Label",
         "data": {
@@ -4587,6 +4760,38 @@
         "whenVisible": "Always",
         "boundsType": "Absolute",
         "bounds": "728 488 180 132"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "play",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "play_on.png",
+         "offImage": "play_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 198",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "836 488 72 58",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/1/2/Parameter 214"
+        ]
        }
       },
       {
@@ -4733,6 +4938,38 @@
        "version": 2,
        "componentData": {
         "version": 1,
+        "name": "play",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "play_on.png",
+         "offImage": "play_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 199",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "1010 488 72 58",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/1/2/Parameter 215"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
         "name": "card note 4",
         "type": "Label",
         "data": {
@@ -4867,6 +5104,38 @@
         "whenVisible": "Always",
         "boundsType": "Absolute",
         "bounds": "1076 488 180 132"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "play",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "play_on.png",
+         "offImage": "play_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 200",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "1184 488 72 58",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/1/2/Parameter 216"
+        ]
        }
       },
       {
@@ -5013,6 +5282,38 @@
        "version": 2,
        "componentData": {
         "version": 1,
+        "name": "play",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "play_on.png",
+         "offImage": "play_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 201",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "662 362 72 58",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/1/2/Parameter 217"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
         "name": "card note 6",
         "type": "Label",
         "data": {
@@ -5147,6 +5448,38 @@
         "whenVisible": "Always",
         "boundsType": "Absolute",
         "bounds": "728 362 180 132"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "play",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "play_on.png",
+         "offImage": "play_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 202",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "836 362 72 58",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/1/2/Parameter 218"
+        ]
        }
       },
       {
@@ -5293,6 +5626,38 @@
        "version": 2,
        "componentData": {
         "version": 1,
+        "name": "play",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "play_on.png",
+         "offImage": "play_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 203",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "1010 362 72 58",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/1/2/Parameter 219"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
         "name": "card note 8",
         "type": "Label",
         "data": {
@@ -5427,6 +5792,38 @@
         "whenVisible": "Always",
         "boundsType": "Absolute",
         "bounds": "1076 362 180 132"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "play",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "play_on.png",
+         "offImage": "play_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 204",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "1184 362 72 58",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/1/2/Parameter 220"
+        ]
        }
       },
       {
@@ -5573,6 +5970,38 @@
        "version": 2,
        "componentData": {
         "version": 1,
+        "name": "play",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "play_on.png",
+         "offImage": "play_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 205",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "662 236 72 58",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/1/2/Parameter 221"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
         "name": "card note 10",
         "type": "Label",
         "data": {
@@ -5707,6 +6136,38 @@
         "whenVisible": "Always",
         "boundsType": "Absolute",
         "bounds": "728 236 180 132"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "play",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "play_on.png",
+         "offImage": "play_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 206",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "836 236 72 58",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/1/2/Parameter 222"
+        ]
        }
       },
       {
@@ -5853,6 +6314,38 @@
        "version": 2,
        "componentData": {
         "version": 1,
+        "name": "play",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "play_on.png",
+         "offImage": "play_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 207",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "1010 236 72 58",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/1/2/Parameter 223"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
         "name": "card note 12",
         "type": "Label",
         "data": {
@@ -5987,6 +6480,38 @@
         "whenVisible": "Always",
         "boundsType": "Absolute",
         "bounds": "1076 236 180 132"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "play",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "play_on.png",
+         "offImage": "play_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 208",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "1184 236 72 58",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/1/2/Parameter 224"
+        ]
        }
       },
       {
@@ -6133,6 +6658,38 @@
        "version": 2,
        "componentData": {
         "version": 1,
+        "name": "play",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "play_on.png",
+         "offImage": "play_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 209",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "662 110 72 58",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/1/2/Parameter 225"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
         "name": "card note 14",
         "type": "Label",
         "data": {
@@ -6267,6 +6824,38 @@
         "whenVisible": "Always",
         "boundsType": "Absolute",
         "bounds": "728 110 180 132"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "play",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "play_on.png",
+         "offImage": "play_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 210",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "836 110 72 58",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/1/2/Parameter 226"
+        ]
        }
       },
       {
@@ -6413,6 +7002,38 @@
        "version": 2,
        "componentData": {
         "version": 1,
+        "name": "play",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "play_on.png",
+         "offImage": "play_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 211",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "1010 110 72 58",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/1/2/Parameter 227"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
         "name": "card note 16",
         "type": "Label",
         "data": {
@@ -6553,6 +7174,38 @@
        "version": 2,
        "componentData": {
         "version": 1,
+        "name": "play",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "play_on.png",
+         "offImage": "play_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 212",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 2,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "1184 110 72 58",
+        "additionalInvalidatingHandles": [
+         "IndexedEnabling/1/2/Parameter 228"
+        ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
         "name": "pads page",
         "type": "Label",
         "data": {
@@ -6584,6 +7237,35 @@
         "whenVisible": "Always",
         "boundsType": "Absolute",
         "bounds": "428 460 110 64"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "preview",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "preview_on.png",
+         "offImage": "preview_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 229",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "32 372 384 240"
        }
       },
       {
@@ -8044,6 +8726,35 @@
        "version": 2,
        "componentData": {
         "version": 1,
+        "name": "preview",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "preview_on.png",
+         "offImage": "preview_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 229",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "32 372 384 240"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
         "name": "play_style0",
         "type": "Button",
         "data": {
@@ -9232,6 +9943,35 @@
         "whenVisible": "Always",
         "boundsType": "Absolute",
         "bounds": "1144 370 104 72"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "preview",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "preview_on.png",
+         "offImage": "preview_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 229",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "32 372 384 240"
        }
       },
       {
@@ -11240,6 +11980,35 @@
         "additionalInvalidatingHandles": [
          "IndexedEnabling/5/6/Parameter 166"
         ]
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "preview",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "preview_on.png",
+         "offImage": "preview_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 229",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "32 372 384 240"
        }
       },
       {

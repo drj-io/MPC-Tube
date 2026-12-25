@@ -7,7 +7,8 @@
   "card": {"comment": "the selected pad's video, on PLAY, LOOK and LAYER", "box": [32, 118, 384, 240],
            "name": [54, 136, 344, 44, 34], "more": [54, 180, 344, 44, 34], "info": [54, 300, 344, 44, 32]},
   "pads": {
-    "cards": {"x": 562, "y": 118, "w": 164, "h": 116, "dx": 174, "dy": 126, "cols": 4, "rows": 4, "glow": 8},
+    "cards": {"x": 562, "y": 118, "w": 164, "h": 116, "dx": 174, "dy": 126, "cols": 4, "rows": 4, "glow": 8,
+              "play": [100, -8, 72, 58]},
     "page": [428, 460, 110, 64, 27],
     "captions": [["Video", 32, 118, 110, 72], ["Pad", 32, 202, 110, 72], ["All pads", 32, 286, 110, 72]],
     "buttons": [

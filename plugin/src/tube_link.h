@@ -7,7 +7,7 @@
 #include <string.h>
 
 #define TUBE_MAGIC 0x45425554u /* "TUBE" */
-#define TUBE_VERSION 9u
+#define TUBE_VERSION 10u
 #define TUBE_NOTES 128
 #define TUBE_RING 64u          /* a power of two */
 #define TUBE_PATH 512
@@ -30,6 +30,8 @@ enum { TUBE_HIT = 1,           /* play this note's video from the top */
        TUBE_SHOW = 14,         /* scroll the list to the video of this pad. n: its note */
        TUBE_HEARD = 12,        /* only while `listen` is set. n: a MIDI message as it arrived, first byte highest */
        TUBE_HIT_LOADING = 13,  /* a hit on a pad whose video is still being prepared. n: its note. Shows how far that is, for a moment */
+       TUBE_TRY = 15,          /* the play button of a pad on the page: play it in the preview's place, whatever Video says, instead of what's playing. n: its note */
+       TUBE_TRY_STOP = 16,     /* and stop that */
        TUBE_PEEK = 11 };       /* show one picture of a pad in the preview's place, while its settings change. n: the note, plus TUBE_STILL_... << 16,
                                    plus TUBE_TAKE_OVER if it may show instead of playing videos, which come back afterwards */
 #define TUBE_TAKE_OVER (1 << 24)
@@ -103,6 +105,8 @@ struct tube_link {
     uint32_t info[TUBE_NOTES]; /* stage: TUBE_PAD_... */
     uint32_t demo;             /* stage: the same, for the built-in scenes */
     uint32_t length_ms[TUBE_NOTES], frame_us[TUBE_NOTES]; /* stage: the whole video, and one picture of it. 0: not known yet. Close enough while the copy is being made, exact after */
+    uint32_t trying;           /* stage: the note TUBE_TRY is playing, plus 1. 0: none */
+    uint32_t busy;             /* stage: 1 while pads play videos */
     struct tube_event ring[TUBE_RING];
     struct tube_shared_pad pads[TUBE_NOTES];
 };

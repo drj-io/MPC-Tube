@@ -76,12 +76,16 @@ def pad(name, x, y, box, puck):
     return entry(name, 'XYPad', {'version': 1, 'xPositionHandle': P(x), 'yPositionHandle': P(y), 'image': puck + '.png'}, box)
 
 
+def window():   # the preview's window is a button. The video covers it while it plays, and a tap on that still arrives here
+    return button('preview', 'Preview Pad', L['preview'])
+
+
 def only(b):   # when a button or some words are there at all
     return 'IndexedEnabling/%d/3/%s' % (b['list'], P('List Shows')) if 'list' in b else None
 
 
 def buttons(page):
-    return [picture(page + '_' + w['id'], w['box'], only(w)) for w in L[page].get('words', [])] + \
+    return [window()] + [picture(page + '_' + w['id'], w['box'], only(w)) for w in L[page].get('words', [])] + \
            [button(page + '_' + b['id'], b['param'], b['box'], b.get('at', 1), b.get('of', 1), only(b)) for b in L[page]['buttons']]
 
 
@@ -101,7 +105,9 @@ for i in range(c['cols'] * c['rows']):
     pads += [value('Card Note %d' % (i + 1), (x + 12, y + 6, c['w'] - 20, 32), 28, 'orchid'),
              value('Card Name %d' % (i + 1), (x + 12, y + 39, c['w'] - 20, 36), 32, 'champagne'),
              value('Card More %d' % (i + 1), (x + 12, y + 74, c['w'] - 20, 36), 32, 'champagne'),
-             button('card', 'Card %d' % (i + 1), (x - g, y - g, c['w'] + 2 * g, c['h'] + 2 * g))]
+             button('card', 'Card %d' % (i + 1), (x - g, y - g, c['w'] + 2 * g, c['h'] + 2 * g)),
+             # on top of the pad's own button, so a tap on it is only for this one. Not there on an empty pad
+             button('play', 'Card Play %d' % (i + 1), (x + c['play'][0], y + c['play'][1], c['play'][2], c['play'][3]), only='IndexedEnabling/1/2/' + P('Card Filled %d' % (i + 1)))]
 pads += [value('Pads Page', L['pads']['page'][:4], L['pads']['page'][4], 'champagne', side='horizontallyCentred')] + buttons('pads')
 
 # VIDEOS
@@ -175,7 +181,7 @@ page_of_videos = entry('browser', 'browser', {'version': 1, 'handleName': 'Data'
 page_of_videos['handle remapping']['map'] = [{'key': 'Data', 'value': P('List Turn')}]
 page_of_videos['bounds']['acceptsHWFocus'] = 'Yes'
 
-onoff = [{'key': P(n), 'value': ['Off', 'On']} for n in ['Video', 'Browsing', 'Scrolls', 'Preview'] + ['Row %d' % (i + 1) for i in range(r['count'])]]
+onoff = [{'key': P(n), 'value': ['Off', 'On']} for n in ['Video', 'Browsing', 'Scrolls', 'Preview'] + ['Card Filled %d' % (i + 1) for i in range(c['cols'] * c['rows'])] + ['Row %d' % (i + 1) for i in range(r['count'])]]
 kinds = [{'key': P('Row Kind %d' % (i + 1)), 'value': ['Empty', 'Dim', 'Folder', 'Video', 'Up']} for i in range(r['count'])]
 page = {'version': 1, 'componentDefinitions': {'version': 2, 'importFiles': [], 'localComponentDefinitions': [{'key': 'browser', 'value': browser}]},
         'replacementStrings': onoff + [{'key': P('Scene Ends'), 'value': ['MPC screen', 'Loop', 'Hold']}, {'key': P('Play Style'), 'value': ['One shot', 'Loop', 'Freeze', 'While held']},

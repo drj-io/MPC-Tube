@@ -97,6 +97,8 @@ public:
     uint32_t info(int note) const { return link_ ? tube_get(&link_->info[note]) : 0u; }
     uint32_t lengthMs(int note) const { return link_ && note >= 0 ? tube_get(&link_->length_ms[note]) : 0u; }   // 0: not known yet
     double frameMs(int note) const { return link_ && note >= 0 ? tube_get(&link_->frame_us[note]) / 1e3 : 0; }
+    int trying() const { return ready() ? (int)tube_get(&link_->trying) - 1 : -1; }   // the note its play button on the page is playing, or -1
+    bool busy() const { return ready() && tube_get(&link_->busy) != 0; }
     uint32_t demo() const { return link_ ? tube_get(&link_->demo) : 0u; }
     uint32_t viewSeq() const { return link_ ? tube_get(&link_->view_seq) : 0u; }
     template <typename T> bool view(const T tube_view::*what, T& to) const   // one part of what the VIDEOS page shows
@@ -110,9 +112,10 @@ public:
     int lastMs() const { return link_ ? (int)((tube_get(&link_->last_us) + 500) / 1000) : 0; }
 
 private:
+    bool ready() const { return link_ != nullptr && tube_get(&link_->state) == TUBE_READY; }
     void send(uint32_t kind, int scene)
     {
-        if (link_ == nullptr || tube_get(&link_->state) != TUBE_READY) return;
+        if (!ready()) return;
         timespec t;
         clock_gettime(CLOCK_MONOTONIC, &t);   // reads a clock page, no system call
         tube_push(link_, kind, (uint32_t)scene, (uint64_t)t.tv_sec * 1000000000u + (uint64_t)t.tv_nsec);
