@@ -107,6 +107,13 @@ public:
         return false;
     }
 
+    uint32_t fetchSeq() const { return link_ ? tube_get(&link_->fetch_seq) : 0u; }
+    bool fetch(tube_fetch& to) const   // how Download from YouTube is doing
+    {
+        for (int i = 0; link_ != nullptr && i < 50; ++i) if (tube_read(&link_->fetch_seq, &to, &link_->fetch, sizeof to, nullptr)) return true;
+        return false;
+    }
+
     Status status() const { return (Status)status_.load(std::memory_order_relaxed); }
     uint32_t shown() const { return link_ ? tube_get(&link_->shown) : 0; }
     int lastMs() const { return link_ ? (int)((tube_get(&link_->last_us) + 500) / 1000) : 0; }

@@ -35,3 +35,4 @@ int library_cue(int note, struct cue *c);         /* 0 if it can be played. c->s
 int library_card(int note, struct cue *c);        /* the same for a pad that's still being prepared: the loading pictures. Or the video, if it's ready after all */
 void library_done(struct cue *c);
 long library_free_mb(void);
+const char *library_home(void);                   /* the MPC Tube folder, where the ready copies are too. "" if there's none */

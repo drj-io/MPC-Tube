@@ -64,6 +64,8 @@ enum
     kHueStep0,                             // a step down and a step up for each
     kHueStepEnd = kHueStep0 + 3,
     kWay,                                  // forward, backwards or bounce, on the PLAY page. kReverse was its button until 0.6.6, and still works
+    // new in 0.7
+    kGet, kGetAddress,                     // Download from YouTube, on the VIDEOS page: opens the phone page, or closes it. And where that is
     kCount
 };
 constexpr int kEdits1 = kFit - kStart + 1, kEdits2 = kEdits1 + kBehind - kLayer + 1, kEdits3 = kEdits2 + 2, kEdits = kEdits3 + 3, kSliders1 = 6, kSliders2 = kSliders1 + 4, kSliders3 = kSliders2 + 2, kSliders = kSliders3 + 2;
@@ -160,7 +162,7 @@ public:
         hidden(mpc::floatParam("turn", "List Turn", 0, 1, .5f));
         hidden(button("press", "List Press"));
         hidden(mpc::choiceParam("pointer", "List Pointer", { "None", "1", "2", "3", "4", "5", "6", "7", "8", "Upper", "Lower" }, 0));
-        hidden(mpc::choiceParam("at", "List Shows", { "Videos", "Drives", "Folder" }, 0));
+        hidden(mpc::choiceParam("at", "List Shows", { "Videos", "Drives", "Folder", "Get" }, 0));
         hidden(mpc::choiceParam("spot", "Pad Place", { "None", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16" }, 0));
         hidden(button("undo", "Undo"));
         hidden(mpc::intParam("keylow", "Key Low", 0, 100, 20));
@@ -173,6 +175,8 @@ public:
         hidden(mpc::intParam("loops", "Loops", 0, 99, 0));
         for (int i = 13; i <= 16; ++i) hidden(button(("nudge" + std::to_string(i)).c_str(), ("Nudge " + std::to_string(i)).c_str()));
         hidden(mpc::choiceParam("way", "Direction", { "Forward", "Backwards", "Bounce" }, 0));
+        hidden(button("get", "Get Video"));
+        hidden(text("getaddress", "Get Address"));
         for (tube_pad& p : pads_) p = {};
         for (uint32_t& i : infoSeen_) i = 0;
         for (auto& c : cards_) c.store(-1, std::memory_order_relaxed);
@@ -208,6 +212,7 @@ public:
 
         if (fresh) settleIn();
         if (publish_) publishAll();
+        if (getInt(kAfter) != afterSeen_) { afterSeen_ = getInt(kAfter); if (!editing_) showEdits(); }   // it decides what a built-in scene does at its end
         followStage();
         readButtons();
         const bool listen = stage_.listening();
@@ -336,6 +341,12 @@ public:
             if (s[0]) out = s;
             return true;
         }
+        if (i == kGetAddress)
+        {
+            tube_fetch f;
+            out = stage_.fetch(f) && f.address[0] ? f.address : " ";
+            return true;
+        }
         if (i == kWhere) { out = " "; char w[64]; if (where(w) && w[0]) out = w; return true; }
         if ((i >= kCardNote0 && i < kCardsPage) || (i >= kCardMore0 && i < kCardMore0 + kCards))
         {
@@ -396,7 +407,7 @@ private:
         i.name = "MPC Tube";
         i.vendor = "Slow Ops";
         i.uniqueId = MPC_FOURCC('S', 'M', 't', 'b');
-        i.version = 608;
+        i.version = 700;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -544,7 +555,7 @@ private:
             }
         }
         // a saved project remembers its buttons too. They aren't taps
-        put(kForget, 0); put(kClear, 0); put(kChange, 0); put(kUp, 0); put(kUse, 0); put(kPrev, 0); put(kNext, 0); put(kCardsPrev, 0); put(kCardsNext, 0);
+        put(kForget, 0); put(kClear, 0); put(kChange, 0); put(kUp, 0); put(kUse, 0); put(kGet, 0); put(kPrev, 0); put(kNext, 0); put(kCardsPrev, 0); put(kCardsNext, 0);
         for (int i = 0; i < TUBE_ROWS; ++i) put(kRow0 + i, rowLit(i));
         cardsAt_ = getInt(kCardsPage) % kBanks;   // the project remembers the bank
         if (getInt(kCardsPage) < 2 * kBanks)      // it's from version 0.3.1 or older (we save 16 to 23), or new: open where the pads are
@@ -630,7 +641,8 @@ private:
     // The wheel moves a pointer through the list, and past its top to the page's buttons. A push does what a tap there does.
     // pointAt_: 0 and up is a video or folder, -1 is the button just above the list, -2 the one above that.
     // It stays out of sight until the wheel turns, and goes away again when a finger takes over.
-    int buttonsAbove() const { return at_ == TUBE_AT_FOLDER ? 2 : 1; }   // Use this folder and Cancel, or only Cancel, or Change folder
+    int shownAt() const { return at_ == TUBE_AT_VIDEOS && getting_.open ? (int)TUBE_AT_GET : at_; }
+    int buttonsAbove() const { return shownAt() == TUBE_AT_FOLDER || shownAt() == TUBE_AT_VIDEOS ? 2 : 1; }   // Use this folder and Cancel, or Change folder and Download from YouTube, or only Cancel or Done
     bool pointInView() const { return pointAt_ < 0 || (pointAt_ >= first_ && pointAt_ < first_ + TUBE_ROWS); }
     void showPointer() { put(kPointer, !pointing_ || !pointInView() ? 0 : pointAt_ < 0 ? 1 + TUBE_ROWS + buttonsAbove() + pointAt_ : 1 + pointAt_ - first_); }
     void pointAway() { pointing_ = false; showPointer(); }
@@ -661,7 +673,8 @@ private:
         if (!tapped(kPress)) return;
         if (!pointing_) pointTo(pointInView() ? pointAt_ : first_);
         else if (pointAt_ >= 0) stage_.tap(TUBE_ROW, pointAt_ - first_);
-        else stage_.tap(pointAt_ == -2 ? TUBE_USE : TUBE_BROWSE);
+        else if (shownAt() == TUBE_AT_GET || (shownAt() == TUBE_AT_VIDEOS && pointAt_ == -1)) getVideo();
+        else stage_.tap(shownAt() == TUBE_AT_FOLDER && pointAt_ == -2 ? TUBE_USE : TUBE_BROWSE);
     }
     void turn(int by) { slideTo(std::max(0, first_ + by)); stage_.tap(TUBE_SCROLL, first_); }
 
@@ -690,7 +703,7 @@ private:
             }
         }
         at_ = (int)browsing;
-        put(kBrowsing, browsing != 0); put(kAt, at_);
+        put(kBrowsing, browsing != 0); put(kAt, shownAt());
         if (opened != opened_ || (int)total != total_)
         {
             total_ = (int)total;
@@ -714,8 +727,37 @@ private:
         if (incoming_[0] && std::strcmp(incoming_, folder_) != 0) { change(folder_, incoming_, sizeof folder_); stage_.folder(folder_); want_ = -1; relist_ = true; }
     }
 
+    // Download from YouTube. The phone page and the downloads are the stage's work: we show how they're doing
+    void getVideo()
+    {
+        if (!getting_.open && !folder_[0]) { say(kFolderFirst); return; }
+        stage_.tap(TUBE_GET);
+    }
+    void followGet()
+    {
+        const uint32_t s = stage_.fetchSeq();
+        tube_fetch now;
+        if (s != fetchSeen_ && (s & 1u) == 0 && stage_.fetch(now))
+        {
+            fetchSeen_ = s;
+            const bool turned = now.open != getting_.open, over = now.state >= TUBE_FETCH_DONE && (now.state != getting_.state || std::strcmp(now.say, getting_.say) != 0);
+            getting_ = now;
+            if (turned)
+            {
+                nudge(kGetAddress);
+                pointAt_ = std::max(-buttonsAbove(), pointAt_);
+                showPointer();
+            }
+            if (over && now.say[0]) { change(&got_, &now, sizeof now); say(kGot); sayFrames_ = rate_ * 6; }
+            else if (statusShown_.load(std::memory_order_relaxed) == kGetting) statusSent_ = false;
+        }
+        put(kAt, shownAt());
+    }
+
     void readButtons()
     {
+        followGet();
+        if (tapped(kGet)) getVideo();
         const bool browsing = getBool(kBrowsing);
         for (int i = 0; i < TUBE_ROWS; ++i) if (tapped(kRow0 + i, rowLit(i))) stage_.tap(TUBE_ROW, i);
         if (tapped(kChange)) stage_.tap(TUBE_BROWSE);
@@ -1228,7 +1270,7 @@ private:
     }
 
     // ----- the status line. A code goes to formatValue, and nudging the parameter makes the MPC read the words again
-    enum { kArmed = 100, kOff, kPutOn, kNothing, kNotYet, kCleared, kPickOne, kNoPads, kScenesSoon, kSure, kSceneFor, kCopying, kCopied, kPasted, kCopyFirst, kPickFirst, kSureReset, kHitA1, kA1Set, kStopFirst, kPasteHere, kPastedAll, kPutInstead, kNoUndo, kUndone, kUndoneAll, kClearedAll, kHasIt, kBusy };
+    enum { kArmed = 100, kOff, kPutOn, kNothing, kNotYet, kCleared, kPickOne, kNoPads, kScenesSoon, kSure, kSceneFor, kCopying, kCopied, kPasted, kCopyFirst, kPickFirst, kSureReset, kHitA1, kA1Set, kStopFirst, kPasteHere, kPastedAll, kPutInstead, kNoUndo, kUndone, kUndoneAll, kClearedAll, kHasIt, kBusy, kFolderFirst, kGetting, kGot };
     void say(int what) { said_ = what; sayFrames_ = rate_ * 5 / 2; ++saidCount_; }
     void showStatus(int frames)
     {
@@ -1238,6 +1280,7 @@ private:
         {
             if (sayFrames_ > 0) s = said_;
             else if (pick_[0]) s = kArmed;
+            else if (getting_.state == TUBE_FETCH_LOOKING || getting_.state == TUBE_FETCH_GETTING) s = kGetting;
             else if (copying_.load(std::memory_order_relaxed) >= 0) s = kCopying;
             else if (!getBool(kVideo)) s = kOff;
             else if (used_ == 0) s = folder_[0] ? kNoPads : stage_.demo() >= TUBE_PAD_READY ? s : (int)kScenesSoon;
@@ -1261,6 +1304,18 @@ private:
     {
         switch (s)
         {
+            case kFolderFirst:             return "Pick a folder first";
+            case kGetting:
+            case kGot:
+            {
+                tube_fetch f = {};
+                if (s == kGot) copyOut(&f, &got_, sizeof f, false);   // the next one may be on its way already
+                else if (!stage_.fetch(f)) return " ";
+                if (f.state == TUBE_FETCH_FAILED) return f.say;
+                if (f.state == TUBE_FETCH_DONE) return std::strncmp(f.say, "yt-dlp ", 7) == 0 ? f.say : "Saved " + shorten(f.say, 24);
+                if (f.state == TUBE_FETCH_GETTING) return "Downloading " + std::to_string(f.percent) + "%" + (f.waiting ? ". " + std::to_string(f.waiting) + " more" : "");
+                return std::strncmp(f.say, "Updating", 8) == 0 ? f.say : "Looking up the video";
+            }
             case kArmed:                   return "Now hit a pad to put it on";
             case kPutOn:                   return "On " + place(saidNote_.load(std::memory_order_relaxed)).substr(0, 3) + ". More? Hit empty pads";
             case kPutInstead:              return "On " + place(saidNote_.load(std::memory_order_relaxed)).substr(0, 3) + " now. Undo is on PADS";
@@ -1335,6 +1390,9 @@ private:
     double touchFrom_ = 0;
     int touchFirst_ = 0, touchIdle_ = 0, pickLeft_ = 0;
     // the wheel
+    int afterSeen_ = 0;
+    tube_fetch getting_ = {}, got_ = {};   // how it's going, and how the last one ended
+    uint32_t fetchSeen_ = 0;
     int at_ = TUBE_AT_VIDEOS, pointAt_ = -1, turnIdle_ = 0;
     bool pointing_ = false;
     float turnSeen_ = .5f, turned_ = 0;

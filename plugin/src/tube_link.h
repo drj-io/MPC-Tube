@@ -7,7 +7,7 @@
 #include <string.h>
 
 #define TUBE_MAGIC 0x45425554u /* "TUBE" */
-#define TUBE_VERSION 11u
+#define TUBE_VERSION 12u
 #define TUBE_NOTES 128
 #define TUBE_RING 64u          /* a power of two */
 #define TUBE_PATH 512
@@ -33,6 +33,7 @@ enum { TUBE_HIT = 1,           /* play this note's video from the top */
        TUBE_HIT_LOADING = 13,  /* a hit on a pad whose video is still being prepared. n: its note. Shows how far that is, for a moment */
        TUBE_TRY = 15,          /* the play button of a pad on the page: play it in the preview's place, whatever Video says, instead of what's playing. n: its note */
        TUBE_TRY_STOP = 16,     /* and stop that */
+       TUBE_GET = 17,          /* Download from YouTube: open the phone page, or close it */
        TUBE_PEEK = 11 };       /* show one picture of a pad in the preview's place, while its settings change. n: the note, plus TUBE_STILL_... << 16,
                                    plus TUBE_TAKE_OVER if it may show instead of playing videos, which come back afterwards */
 #define TUBE_TAKE_OVER (1 << 24)
@@ -71,7 +72,8 @@ enum { TUBE_PAD_NONE = 0, TUBE_PAD_LOOKING = 1, TUBE_PAD_QUEUED = 2, TUBE_PAD_CO
        TUBE_PAD_MISSING = 5, TUBE_PAD_FAILED = 6, TUBE_PAD_FULL = 7 };
 
 enum { TUBE_ROW_EMPTY = 0, TUBE_ROW_DIM = 1, TUBE_ROW_FOLDER = 2, TUBE_ROW_VIDEO = 3, TUBE_ROW_UP = 4 }; /* dim: shown, but a tap does nothing */
-enum { TUBE_AT_VIDEOS = 0, TUBE_AT_DRIVES = 1, TUBE_AT_FOLDER = 2 }; /* the list shows the videos in use, or while changing folder: the drives, or what's in a folder */
+enum { TUBE_AT_VIDEOS = 0, TUBE_AT_DRIVES = 1, TUBE_AT_FOLDER = 2, TUBE_AT_GET = 3 }; /* the list shows the videos in use, or while changing folder: the drives, or what's in a folder.
+                                   GET, only for the page: the videos, while Download from YouTube is open */
 struct tube_row { uint32_t kind, id; char name[64], length[16]; }; /* id: tube_id() of the video, 0 for anything else */
 static inline uint32_t tube_id(const char *path) { /* tells one video from another without sending its whole path. Never 0 for a path */
     uint32_t h = 2166136261u;
@@ -90,6 +92,14 @@ struct tube_view {             /* what the VIDEOS page shows */
     struct tube_row row[TUBE_ROWS];
     char folder[TUBE_PATH];    /* the folder in use: the plugin saves it */
     char pick[TUBE_PATH];      /* the video waiting for pads, or nothing */
+};
+
+enum { TUBE_FETCH_NONE = 0, TUBE_FETCH_LOOKING = 1, TUBE_FETCH_GETTING = 2, TUBE_FETCH_DONE = 3, TUBE_FETCH_FAILED = 4 }; /* the same numbers as in get.c */
+struct tube_fetch {            /* Download from YouTube: the phone page, and the download that runs or just ended */
+    uint32_t open;             /* 1 while a phone can send links */
+    uint32_t state, percent, waiting; /* state: TUBE_FETCH_... waiting: how many more */
+    char address[64];          /* without the http:// */
+    char say[64];              /* the video's title, or what went wrong in at most 31 characters */
 };
 
 struct tube_link {
@@ -111,6 +121,8 @@ struct tube_link {
     uint32_t length_ms[TUBE_NOTES], frame_us[TUBE_NOTES]; /* stage: the whole video, and one picture of it. 0: not known yet. Close enough while the copy is being made, exact after */
     uint32_t trying;           /* stage: the note TUBE_TRY is playing, plus 1. 0: none */
     uint32_t busy;             /* stage: 1 while pads play videos */
+    uint32_t fetch_seq;        /* stage */
+    struct tube_fetch fetch;
     struct tube_event ring[TUBE_RING];
     struct tube_shared_pad pads[TUBE_NOTES];
 };

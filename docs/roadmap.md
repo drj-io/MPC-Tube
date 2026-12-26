@@ -56,6 +56,7 @@ Before each test: save the open project. These tests shouldn't restart the MPC a
 - Play buttons for previewing: one on each filled pad, and the preview window on every page for the selected pad (0.6.6). Works on the Live III (2026-12-24)
 - Hue on LOOK, and a loop count and direction (forward, backwards or bounce) on PLAY (0.6.7). Works on the XL (2026-12-24)
 - Hitting a looping pad again starts it over, and its loop count too. Until 0.6.7 that stopped it (0.6.8). Works on the XL (2026-12-24)
+- Download from YouTube: paste a link on a phone, and the MPC downloads it into the folder in use (0.7.0). Downloads work on a Mac, and the page and code work on the Live III. To do: a download on an MPC, and one while videos play
 - A LOADING picture, with the percentage, when you hit a pad whose copy isn't ready (0.5.3). Works on the Live III in Preview and Full (2026-12-24)
 - ~~Picking by where you hit the pad (X/Y).~~ Dropped 2026-12-23: not worth the setup. The MPC doesn't pass it on by itself, see [architecture](architecture.md)
 - Sets saved with the project

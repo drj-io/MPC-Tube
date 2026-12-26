@@ -5,6 +5,7 @@
  * One lock (mu) guards the shelf. Nobody holds it while touching a file. */
 #define _GNU_SOURCE
 #include "library.h"
+#include "fetch.h"
 #include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
@@ -524,6 +525,7 @@ static double length_of(const char *path) { /* only the start of the file is rea
 }
 static int failed; /* the folder can't be read */
 static void show_list(void) {
+    fetch_folder(failed ? "" : folder); /* where downloads go */
     static struct tube_view v; /* only this thread */
     memset(&v, 0, sizeof v);
     if (first > count - TUBE_ROWS) first = count - TUBE_ROWS;
@@ -698,6 +700,13 @@ static int choose_copies(void) {
     if (!copies[0] || strlen(copies) > PATHS - 40) return -1;
     strcat(copies, "/MPC Tube/Ready");
     return make_folder(copies);
+}
+const char *library_home(void) {
+    static char h[PATHS];
+    snprintf(h, sizeof h, "%s", copies);
+    char *s = strrchr(h, '/');
+    if (s) *s = 0;
+    return h;
 }
 int library_open(const struct library_setup *s) {
     S = *s; L = s->link;

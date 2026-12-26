@@ -1,5 +1,5 @@
 // Plays the real plugin like the MPC would, with the real stage program on a pretend screen. Run it with test.sh.
-//   pads_test PLUGIN.dylib scenes|screen|folders|looks|styles|layers|wheel|tries|loops|loading|old
+//   pads_test PLUGIN.dylib scenes|screen|folders|looks|styles|layers|wheel|tries|loops|loading|get|old
 #include "mpc_plugin.h"
 #include "tube_link.h"
 #include <chrono>
@@ -613,7 +613,7 @@ static void click(Mpc& m, int n) { for (int i = 0; i < std::abs(n); ++i) { m.set
 static void push(Mpc& m) { m.tap(Press); m.run(100); }   // and its push, which flips List Press
 static int pointer(Mpc& m) { return (int)std::lround(m.get(Pointer) * 10); }   // 0 nothing, 1 to 8 a row, then the buttons
 static std::string pointed(Mpc& m) { const int p = pointer(m); return p == 0 ? "nothing" : p == 9 ? "upper" : p == 10 ? "lower" : m.text(RowName + p - 1); }
-static int listAt(Mpc& m) { return (int)std::lround(m.get(ListAt) * 2); }   // 0 videos, 1 drives, 2 a folder
+static int listAt(Mpc& m) { return (int)std::lround(m.get(ListAt) * 3); }   // 0 videos, 1 drives, 2 a folder, 3 videos while Download from YouTube is open
 static void wheel(void* lib)   // the whole way from no folder to a video on a pad, with only the wheel
 {
     std::vector<uint8_t> saved;
@@ -623,6 +623,7 @@ static void wheel(void* lib)   // the whole way from no folder to a video on a p
         check(pointer(m) == 0 && listAt(m) == 0, "no pointer until the wheel turns");
         click(m, 1); check(pointed(m) == "upper", "with no folder yet, it starts on Change folder");
         click(m, -3); check(pointed(m) == "upper", "and stops there");
+        click(m, 1); check(pointed(m) == "lower", "Download from YouTube is below it"); push(m); check(listAt(m) == 0 && m.text(Status) == "Pick a folder first", "which needs a folder"); click(m, -1); m.run(2600);
         push(m); check(listAt(m) == 1 && pointed(m) == "CARD", "a push opens the drives, pointing at the first");
         click(m, 1); check(pointed(m) == "STICK", "one click, one down");
         click(m, 5); check(pointed(m) == "STICK", "the last one is the end");
@@ -648,7 +649,7 @@ static void wheel(void* lib)   // the whole way from no folder to a video on a p
         const std::string last = pointed(m); click(m, -8); check(m.text(Page) == "2 to 9 of 10" && pointer(m) == 1 && pointed(m) != last, "and back up");
         click(m, -30); check(pointed(m) == "upper" && m.text(Page) == "1 to 8 of 10", "all the way to Change folder");
         for (int i = 0; i < 3; ++i) m.set(Turn, m.get(Turn) + .01f);   // three clicks before the plugin gets to look
-        m.run(60); check(pointer(m) == 3, "a fast turn counts every click");
+        m.run(60); check(pointer(m) == 2, "a fast turn counts every click");   // Download from YouTube, then two rows
         for (int i = 0; i < 200; ++i) { m.set(Turn, m.get(Turn) + (i / 25 % 2 ? -.02f : .02f)); m.block(); }
         m.run(400); check(m.get(Turn) == .5f, "and the wheel never runs out of room");
 
@@ -797,6 +798,56 @@ static void old(void* lib)   // a project saved by version 0.1: parameters only
     if (!bad) kill(getpid(), SIGKILL);
 }
 
+static void get(void* lib)   // Download from YouTube, with a pretend yt-dlp (test.sh makes it) and curl for a phone
+{
+    const char *whole = "0 0 800 1280", *corner = "78 32 240 384";
+    enum { Get = 237, Address = 238 };
+    const std::string here = std::getenv("MPCTUBE_DRY");
+    auto phone = [&](const std::string& what, const std::string& body) { return system(("curl -s -m 5 -o /dev/null -f -d '" + body + "' 'http://" + what + "'").c_str()) == 0; };
+    auto helpers = [] { return system("pgrep -f 'get/pretend-mark' >/dev/null") == 0; };
+    std::vector<uint8_t> saved;
+    {
+        Mpc m(lib);
+        m.until("Ready. Hit a pad", 30000);
+        m.tap(Get); m.run(60); check(m.get(Get) == 0 && m.text(Status) == "Pick a folder first" && listAt(m) == 0, "Download from YouTube needs a folder");
+        m.tap(Change); m.run(60); tapRow(m, "SCRATCH"); m.tap(Use); m.run(100); wait(m, 3000, [&] { return m.kind(row(m, "clip 1")) == Film; });
+        tapRow(m, "clip 1"); m.block(37); m.run(60); check(ready(m, "C#1"), "ready"); m.run(2600);
+        m.tap(Get); check(wait(m, 5000, [&] { return m.text(Address) != " "; }), "it opens"); m.run(200);
+        const std::string at = m.text(Address);
+        check(listAt(m) == 3 && at.size() <= 31 && where() == corner, "with a code in the preview's place, and the address on the page");
+        check(row(m, "clip 1") >= 0 && pointer(m) == 0, "the list stays");
+        check(!phone(at + "x/get", "youtu.be/good_______") && !phone(at + "/get", "nothing") && phone(at + "/get", "https://youtu.be/slow_______?si=x"), "a phone sends a link");
+        check(wait(m, 3000, [&] { return m.text(Status).rfind("Downloading ", 0) == 0; }), "the page says how far it is"); std::string first = m.text(Status);
+        check(phone(at + "/get", "youtu.be/fail_______") && phone(at + "/get", "youtu.be/good_______") && wait(m, 3000, [&] { return m.text(Status).find(". 2 more") != std::string::npos; }), "and how many wait"); check(m.text(Status) != first, "it counts");
+
+        // a pad goes first
+        m.block(37); m.run(200); check(where() == whole, "a hit takes the code's place");
+        check(wait(m, 4000, [&] { return where() == corner; }), "and it comes back afterwards");
+        m.tap(Try); m.run(250); check(where() == corner && m.get(Try) == 1, "a preview takes its place too"); m.tap(Try); m.run(200); check(where() == corner, "for a moment");
+        check(wait(m, 8000, [&] { return m.text(Status) == "Saved Slow one"; }), "it says when a video is there");
+        check(wait(m, 8000, [&] { return m.text(Status) == "That video isn't available"; }), "or what went wrong");
+        check(wait(m, 8000, [&] { return m.text(Status).rfind("Saved A very", 0) == 0; }) && m.text(Status).size() <= 31, "a long title is cut to fit"); std::printf("      %s\n", m.text(Status).c_str()); check(wait(m, 4000, [&] { return row(m, "A very long titl...s on the MPC") >= 0 && row(m, "Slow one") >= 0; }), "and they're in the list, without being asked");
+        m.block(40); m.run(60); tapRow(m, "Slow one"); m.set(Style, 1.f / 3); m.run(400); check(cardName(m, "E1").rfind("Slow one", 0) == 0 && ready(m, "E1"), "a tap puts it on the selected pad"); m.allOff(); m.run(200); m.block(40); m.run(1500); check(where() == whole, "and it plays"); m.allOff(); m.run(200);
+
+        // the wheel, and closing
+        click(m, 1); click(m, -20); check(pointed(m) == "upper", "the wheel reaches Done"); push(m); check(wait(m, 3000, [&] { return listAt(m) == 0; }) && m.text(Address) == " ", "which closes it"); m.run(300);
+        check(!covered() && !phone(at + "/get", "youtu.be/good_______"), "the code and the phone page are gone"); check(pointer(m) > 0, "the pointer is still there");
+        // one more: links that are on their way get finished, and closing the project stops everything
+        m.tap(Get); wait(m, 5000, [&] { return m.text(Address) != " "; }); m.run(100); const std::string two = m.text(Address); check(two != at, "opening it again makes a new address");
+        phone(two + "/get", "youtu.be/forever____"); wait(m, 3000, [&] { return m.text(Status).rfind("Downloading ", 0) == 0; }); m.tap(Get); m.run(400); check(listAt(m) == 0 && !covered() && helpers(), "Done lets a download go on");
+        m.tap(Get); m.run(400); check(listAt(m) == 3 && where() == corner, "and it can be opened again meanwhile"); saved = save(m);
+        std::printf("      slowest audio block %.0f us, of which %.0f its own work\n", m.worst, m.work);
+    }
+    for (int i = 0; i < 100 && helpers(); ++i) usleep(20000);
+    check(!helpers() && system(("ls -A '" + here + "/SCRATCH' | grep -q part").c_str()) != 0, "nothing is left running or half done");
+    unlink((here + "/covered").c_str());   // the pretend screen outlives its program, a real one doesn't
+    Mpc m(lib); load(m, saved); m.until("Ready. Hit a pad", 8000); m.run(200);
+    check(listAt(m) == 0 && !covered() && m.text(Address) == " " && m.get(Get) == 0, "a project never opens with it on");
+    m.tap(Get); if (!wait(m, 3000, [&] { return m.text(Address) != " "; })) std::printf("      %s, folder %s\n", m.text(Status).c_str(), m.text(Where).c_str()); m.run(100); check(system("pkill -9 -f '^mpctube-get .*/test/Content/'") == 0 && wait(m, 3000, [&] { return m.text(Status) == "The downloader stopped"; }) && listAt(m) == 0, "if the downloader fails, the page says so");
+    m.block(40); m.run(200); check(where() == whole, "and the pads play on"); m.allOff(); m.run(100);
+    m.tap(Get); check(wait(m, 5000, [&] { return m.text(Address) != " "; }), "and it can start again"); m.run(200); std::printf("address: %s\n", m.text(Address).c_str());   // test.sh reads the code
+}
+
 int main(int argc, char** argv)
 {
     if (argc != 3) return 2;
@@ -804,7 +855,7 @@ int main(int argc, char** argv)
     void* lib = dlopen(argv[1], RTLD_NOW);
     if (!lib) { std::printf("%s\n", dlerror()); return 2; }
     const std::string part = argv[2];
-    if (part == "scenes") scenes(lib); else if (part == "screen") screen(lib); else if (part == "styles") styles(lib); else if (part == "folders") folders(lib); else if (part == "looks") looks(lib); else if (part == "layers") layers(lib); else if (part == "wheel") wheel(lib); else if (part == "tries") tries(lib); else if (part == "loops") loops(lib); else if (part == "loading") loading(lib); else if (part == "old") old(lib); else return 2;
+    if (part == "scenes") scenes(lib); else if (part == "screen") screen(lib); else if (part == "styles") styles(lib); else if (part == "folders") folders(lib); else if (part == "looks") looks(lib); else if (part == "layers") layers(lib); else if (part == "wheel") wheel(lib); else if (part == "tries") tries(lib); else if (part == "loops") loops(lib); else if (part == "loading") loading(lib); else if (part == "get") get(lib); else if (part == "old") old(lib); else return 2;
     std::printf(bad ? "%d FAILED\n" : "all good\n", bad);
     return bad != 0;
 }

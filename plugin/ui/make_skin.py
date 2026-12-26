@@ -81,7 +81,7 @@ def window():   # the preview's window is a button. The video covers it while it
 
 
 def only(b):   # when a button or some words are there at all
-    return 'IndexedEnabling/%d/3/%s' % (b['list'], P('List Shows')) if 'list' in b else None
+    return 'IndexedEnabling/%d/4/%s' % (b['list'], P('List Shows')) if 'list' in b else None
 
 
 def buttons(page):
@@ -119,7 +119,8 @@ pointer = P('List Pointer')   # what the wheel points at: 0 nothing, 1 to 8 a ro
 videos = top() + [picture('folder', v['folderIcon'][:2] + [ICON, 32], None), value('Folder', v['folder'][:4], v['folder'][4], 'orchid')] + \
     [picture('ring', (w['x'] - w['glow'], w[at] - w['glow'], w['w'] + 2 * w['glow'], w['h'] + 2 * w['glow']), 'IndexedEnabling/%d/11/%s' % (n, pointer)) for n, at in ((9, 'upper'), (10, 'lower'))]
 for name, k, tint in (('Video Name 2', 'name', 'champagne'), ('Video Name 3', 'more', 'champagne'), ('Video Name 4', 'info', 'orchid')):
-    videos.append(value(name, v['card'][k][:4], v['card'][k][4], tint, 'IndexedEnabling/0/3/' + P('List Shows')))
+    videos.append(value(name, v['card'][k][:4], v['card'][k][4], tint, 'IndexedEnabling/0/4/' + P('List Shows')))
+videos.append(value('Get Address', v['address'][:4], v['address'][4], 'champagne', 'IndexedEnabling/3/4/' + P('List Shows')))
 for i in range(r['count']):
     y, kind = r['y'] + i * r['dy'], P('Row Kind %d' % (i + 1))
     # kinds: 0 empty, 1 dim, 2 folder, 3 video, 4 up
@@ -193,7 +194,7 @@ onoff = [{'key': P(n), 'value': ['Off', 'On']} for n in ['Video', 'Browsing', 'S
 kinds = [{'key': P('Row Kind %d' % (i + 1)), 'value': ['Empty', 'Dim', 'Folder', 'Video', 'Up']} for i in range(r['count'])]
 page = {'version': 1, 'componentDefinitions': {'version': 2, 'importFiles': [], 'localComponentDefinitions': [{'key': 'browser', 'value': browser}]},
         'replacementStrings': onoff + [{'key': P('Scene Ends'), 'value': ['MPC screen', 'Loop', 'Hold']}, {'key': P('Play Style'), 'value': ['One shot', 'Loop', 'Freeze', 'While held']}, {'key': P('Direction'), 'value': ['Forward', 'Backwards', 'Bounce']},
-                                         {'key': pointer, 'value': ['None'] + [str(n) for n in range(1, 9)] + ['Upper', 'Lower']}, {'key': P('Pad Place'), 'value': ['None'] + [str(n) for n in range(1, 17)]}, {'key': P('List Shows'), 'value': ['Videos', 'Drives', 'Folder']},
+                                         {'key': pointer, 'value': ['None'] + [str(n) for n in range(1, 9)] + ['Upper', 'Lower']}, {'key': P('Pad Place'), 'value': ['None'] + [str(n) for n in range(1, 17)]}, {'key': P('List Shows'), 'value': ['Videos', 'Drives', 'Folder', 'Get']},
                                          {'key': P('Key'), 'value': ['Off', 'Green', 'Blue', 'Black', 'White', 'Luma']}, {'key': P('Behind'), 'value': ['Black', 'White', 'Pink', 'MPC']}] + kinds,
         'info': {'version': 1, 'type': 'CompleteDescription'}, 'tabs': [tab('PADS', 0, pads, 'pads.png'), tab('VIDEOS', 1, [page_of_videos], 'videos.png'),
                                                                          tab('PLAY', 2, play, 'play.png'), tab('LOOK', 3, look, 'look.png'), tab('LAYER', 4, layer, 'layer.png')]}

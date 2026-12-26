@@ -116,12 +116,29 @@ Playing real clips of that size, keyed and layered (**Seen, Live III**, 2026-12-
 | Hits without the fast cut, average and worst | 41.7 and 90.5 ms | 23.1 and 44.9 ms |
 | Drawing two videos, average and worst | 18.6 and 30.0 ms | 7.5 and 12.2 ms |
 
+## Download from YouTube
+
+A phone on the same network sends a YouTube link, and the MPC downloads the video into the folder in use. The MPCs have no Python, curl or FFmpeg (**Seen, XL and Live III**, 2026-12-24), so the plugin brings the released yt-dlp program for 64-bit ARM, which has Python inside, and QuickJS-ng, which yt-dlp needs for YouTube.
+
+Plugins have every right on an MPC. This part listens to the network and handles data from the internet, so it's kept apart:
+
+- **A program of its own.** `mpctube-get` serves the phone page and runs yt-dlp. If it fails, the pads play on. It shares the stage's cores, 0 to 2, at the lowest priority.
+- **Only while it's needed.** The page is there while Download from YouTube is open, and the socket closes the moment it isn't: a download already on its way goes on without it. It answers private network addresses only, and only with the random code in its address. The connection isn't encrypted, so someone already listening in on the same Wi-Fi could send links too.
+- **Nothing typed reaches a command.** Of the pasted text, only the 11 characters of the video's id are used.
+- **No rights for yt-dlp.** It runs as the user `nobody` and passes the video through a pipe. Only `mpctube-get` writes files, under a hidden name until the video is complete.
+- **Fixed versions.** `player/build.sh` checks both programs against fixed checksums. **Update yt-dlp** uses yt-dlp's own updater, which checks each release's published checksum. The plugin's own copy stays as it is.
+
+It asks for H.264 without sound, as one plain file, so nothing has to be put together. It writes 1 MB at a time and slows to about 1 MB a second while videos play, because the same drive may be playing a song's samples.
+
+The Live III reaches YouTube with a verified connection (**Seen**, 2026-12-24). Internal drives (`/nvme`) can run programs, and USB drives and cards can't (**Seen, XL and Live III**, 2026-12-24). There, copies in memory are used. On the Live III, the stage starts `mpctube-get`, a Mac on the same network opens its page, and the code reads correctly from a picture of the real screen (**Seen, Live III**, 2026-12-24). A download has only run on a Mac.
+
 ## When things go wrong
 
 | Problem | What should happen |
 |---|---|
 | Video can't keep up | Drop frames, show it in the plugin, leave audio alone |
 | Stage crashes | Give the screen back, restart it, keep the music going |
+| A download fails, or YouTube changed | Say why, leave no half file, and offer to update yt-dlp |
 | Clip is missing | The pad says "File not found", and other pads still work |
 | You need the MPC's screen mid-show | STOP hides the video, also when no sequence is playing |
 | The MPC restarts | The plugin loads with the project and starts the stage itself (**Bet**) |

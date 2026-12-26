@@ -19,10 +19,13 @@
  * a video is already up, the first picture of a new one is painted straight into the buffer on screen. That can tear
  * for one refresh. A second thread does the switching, so a hit is never stuck behind it.
  *
+ * Download from YouTube (fetch.c) shows a code for a phone in the preview's place, whenever no video plays.
+ *
  * MPCTUBE_DRY=folder uses a pretend screen and saves what's on it after every hit, for tests. MPCTUBE_DRIVES and
  * MPCTUBE_COPIES then say which folders to use as drives and for ready copies. */
 #define _GNU_SOURCE
 #include "display.h"
+#include "fetch.h"
 #include "voice.h"
 #include <errno.h>
 #include <fcntl.h>
@@ -234,7 +237,7 @@ static void paint(int b, int also, struct side **in, AVFrame **pic, int n, int c
 static void save(int b, int hit, int note) { /* tests only: what's on the pretend screen. Brightness only, or everything if it's see-through */
     char name[64];
     const char *kind = CLEAR(b) ? "argb" : "gray";
-    if (hit < 0) snprintf(name, sizeof name, "peek.%s", kind);
+    if (hit < 0) snprintf(name, sizeof name, "%s.%s", note < 0 ? "code" : "peek", kind);
     else snprintf(name, sizeof name, "hit-%03d-note-%d.%s", hit, note, kind);
     FILE *f = fopen(name, "wb");
     if (!f) return;
@@ -287,7 +290,7 @@ int main(int argc, char **argv) {
     if (!see) fprintf(stderr, "no see-through pictures here\n");
     struct library_setup setup = {l, content, drives[0] ? drives : 0, copies[0] ? copies : 0, display_turn(), (int)d.w, (int)d.h};
     pthread_t t;
-    int bad = library_open(&setup) || voices_open() || pthread_create(&t, 0, switcher, 0);
+    int bad = library_open(&setup) || fetch_open(l, content, library_home()) || voices_open() || pthread_create(&t, 0, switcher, 0);
     for (int i = 0; i < HELPERS; i++) bad |= pthread_create(&t, 0, helper, 0);
     if (bad) { fprintf(stderr, "can't start a thread\n"); return TUBE_EXIT_MEMORY; }
     fprintf(stderr, "ready. %ld MB free, screen turned %d\n", mb, setup.turn);
@@ -301,6 +304,7 @@ int main(int argc, char **argv) {
     int waiting = NONE, hits = 0, overtaken = 0, given = 0, rc = TUBE_EXIT_OK, notready = 0, beat = 0, cards = 0, tries = 0;
     struct side *fresh = 0;                   /* the last hit, until it's on screen */
     uint32_t drawn[2] = {0, 0};               /* which videos the last picture was made of, bottom first */
+    unsigned scan = 0;                        /* the phone's code that's on screen, or on its way there. 0: something else is */
     int redo = 0;                             /* draw again, even if no video moved on */
     long dropped = 0;
     int slow = 0, stops = 0, told = 0;
@@ -354,6 +358,7 @@ int main(int argc, char **argv) {
                 if (e.kind == TUBE_TRY) { tries++; trying = hit = (int)e.n; struck = e.at_ns / 1e6; }
                 continue;
             }
+            if (e.kind == TUBE_GET) { fetch_tap(); continue; }
             if (e.kind >= TUBE_BROWSE && e.kind != TUBE_HIT_LOADING) { library_event(&e); continue; }
             if (e.kind == TUBE_HIT || e.kind == TUBE_HIT_OR_STOP) /* a hit on the pad being edited plays it: it looks stopped */
                 for (int i = 0; i < naway; i++) if (away[i].t0 < 0 && away[i].note == (int)e.n) { away[i] = away[--naway]; break; }
@@ -453,7 +458,9 @@ int main(int argc, char **argv) {
         int busy = naway > 0;
         for (int i = 0; i < n; i++) busy |= !in[i]->v.still && !in[i]->v.cue.card;
         tube_set(&l->trying, (uint32_t)(trying + 1)); tube_set(&l->busy, trying == NONE && busy);
-        library_playing((n > 0 && !in[0]->v.cue.card) || (n > 1 && !in[1]->v.cue.card)); /* copying goes on behind a loading picture */
+        int plays = (n > 0 && !in[0]->v.cue.card) || (n > 1 && !in[1]->v.cue.card);
+        library_playing(plays); /* copying goes on behind a loading picture */
+        fetch_playing(plays);
         int still = n && in[0]->v.still;
         if (n == 2 && (level(in[0]) > level(in[1]) || (level(in[0]) == level(in[1]) && (int32_t)(in[0]->born - in[1]->born) > 0))) { struct side *x = in[0]; in[0] = in[1]; in[1] = x; }
         if (n == 2 && lens_solid(&in[1]->v.lens, (int)d.w, (int)d.h)) { /* the top one hides the other, which only needs its pictures again just before it reappears */
@@ -464,8 +471,16 @@ int main(int argc, char **argv) {
         if (fresh && !(n && fresh == in[0]) && !(n == 2 && fresh == in[1])) fresh = 0; /* it's over already, or hidden */
         if (!n) {
             lacking = 0; drawn[0] = drawn[1] = 0;
-            if (coming == NONE && front != NONE) ask(coming = HIDE, whole);
+            unsigned want = fetch_code();
+            if (coming == NONE && want && want != scan) {
+                int b = front == 0;
+                fetch_paint(&buf[b], (int)d.w, (int)d.h, setup.turn);
+                if (dry) save(b, -1, -1);
+                scan = want;
+                ask(coming = b, small); placed = TUBE_VIDEO_PREVIEW;
+            } else if (coming == NONE && !want && front != NONE) { ask(coming = HIDE, whole); scan = 0; }
         } else {
+            scan = 0; /* a video takes its place. It comes back afterwards */
             if (still) video = TUBE_VIDEO_PREVIEW; /* the page being edited stays usable */
             struct place to = video == TUBE_VIDEO_PREVIEW ? small : whole;
             int clear = see && in[0]->v.cue.look.behind == BEHIND_MPC && !lens_solid(&in[0]->v.lens, (int)d.w, (int)d.h);

@@ -5,10 +5,24 @@ cd "$(dirname "$0")/.." || exit 1
 SDK=${MPC_SDK:-$PWD/../../mpc-chess}; FF=${FFMPEG:-/opt/homebrew/opt/ffmpeg}
 B=$PWD/build/test; P=../player/src
 rm -rf "$B"; mkdir -p "$B/Content" "$B/drives/CARD/Videos/More" "$B/drives/CARD/Empty" "$B/drives/STICK"
-cc -O2 -Wall -Wextra -Wno-deprecated-declarations -I"$FF/include" -Isrc -o "$B/Content/mpctube-stage" $P/stage.c $P/display.c $P/library.c $P/voice.c $P/ready.c $P/mixer.c \
+cc -O2 -Wall -Wextra -Wno-deprecated-declarations -I"$FF/include" -Isrc -o "$B/Content/mpctube-stage" $P/stage.c $P/display.c $P/library.c $P/voice.c $P/ready.c $P/mixer.c $P/fetch.c $P/qrcodegen.c \
   -L"$FF/lib" -lavformat -lavcodec -lswscale -lavutil & A1=$!
 c++ -std=c++17 -O2 -I"$SDK/framework" -Isrc -o "$B/pads_test" tests/pads_test.cpp & A2=$!
 cc -O2 -Wall -Wextra -Isrc -o "$B/colors" $P/../tests/colors.c $P/mixer.c -lm & A3=$!
+sh ../player/page.sh "$B/page" && cc -O1 -g -fsanitize=address,undefined -Wall -Wextra -I"$B/page" -o "$B/Content/mpctube-get" $P/get.c || exit 1
+# a pretend yt-dlp for the part "get". The real tests of the downloader are in player/tests/get_test.py
+cat > "$B/Content/yt-dlp" <<'EOF'
+#!/bin/sh
+for a; do u=$a; done; v=${u#*v=}; f=$(cat "$(dirname "$0")/pretend"); n=$(wc -c < "$f")
+say() { echo "TUBE 1 $1 not_live $2" >&2; }
+case $v in
+  good*) say $n "A very long title, longer than anything fits on the MPC"; cat "$f";;
+  slow*) say $n "Slow one"; i=0; while [ $i -lt 40 ]; do dd if="$f" bs=$((n / 40 + 1)) skip=$i count=1 2>/dev/null; i=$((i + 1)); sleep .1; done;;
+  forever*) say 100000000 "Forever"; exec /bin/sh -c 'while :; do echo xxxxxxxx; sleep .05; done' get/pretend-mark;;
+  *) echo "ERROR: Video unavailable" >&2; exit 1;;
+esac
+EOF
+chmod +x "$B/Content/yt-dlp"; cp /usr/bin/true "$B/Content/qjs"; echo 2026.12.12 > "$B/Content/yt-dlp.version"; echo "$B/Content/pretend.mp4" > "$B/Content/pretend"
 cp Content/neon-night.mp4 Content/loading.mp4 "$B/Content/"
 # test videos: a different picture each, so a wrong one can't pass
 V=$B/drives/CARD/Videos
@@ -22,18 +36,30 @@ ffmpeg -v error -y -f lavfi -i "color=c=0x10d030:s=1280x800:r=30:d=1" -vf "drawb
 wait $A1 && wait $A2 && wait $A3 || exit 1
 wait
 for i in 3 4 5 6 7; do cp "$V/clip 1.mp4" "$V/clip $i.mp4"; done
+cp "$V/clip 1.mp4" "$B/Content/pretend.mp4"   # its own: the part "folders" pulls the drive out
 cp "$V/clip 1.mp4" "$V/More/inside.mp4"; echo "not a video" > "$V/broken.mp4"; echo x > "$V/._clip 1.mp4"; echo x > "$V/notes.txt"
 export MPC_PLUGIN_FOLDER=$B MPCTUBE_CARD=$B/drives/CARD MPCTUBE_DRIVES=$B/drives/CARD:$B/drives/STICK
-for t in scenes screen folders looks styles layers wheel tries loops loading old; do
+for t in scenes screen folders looks styles layers wheel tries loops loading get old; do
   mkdir -p "$B/$t"; [ $t = folders ] && touch "$B/$t/listen"; [ $t = loading ] && echo 100 > "$B/$t/slow"
+  if [ $t = folders ]; then # it pulls its drive out, so it gets one of its own
+    mkdir "$B/own" && cp -R "$B/drives/CARD" "$B/drives/STICK" "$B/own/" && export MPCTUBE_CARD="$B/own/CARD" MPCTUBE_DRIVES="$B/own/CARD:$B/own/STICK"
+  fi
+  [ $t = get ] && mkdir -p "$B/get/SCRATCH" && cp "$V/clip 1.mp4" "$B/get/SCRATCH/" && export MPCTUBE_DRIVES="$B/get/SCRATCH"
   (MPCTUBE_DRY=$B/$t MPCTUBE_COPIES=$B/$t/copies "$B/pads_test" "$PWD/build/native/mpc-tube.dylib" $t > "$B/$t.txt" 2>&1; echo $? > "$B/$t.code") 2>/dev/null &
+  export MPCTUBE_CARD=$B/drives/CARD MPCTUBE_DRIVES=$B/drives/CARD:$B/drives/STICK
 done
+python3 ../player/tests/get_test.py "$B/Content/mpctube-get" "$B/getter" "$B/Content/pretend.mp4" > "$B/getter.txt" 2>&1; GET=$?
 wait
 BAD=0
+echo "--- the downloader by itself"; cat "$B/getter.txt"; [ $GET = 0 ] || BAD=1
+if grep -lE "AddressSanitizer|runtime error" "$B"/getter/*/log "$B"/get/stage-*.log; then BAD=1; fi
+# can a phone read the code on the MPC's screen? Shrunk to the size it has there, and the right way up
+"$SDK/.venv/bin/python" ../player/tests/code.py "$B/get/code.gray" "$B/get/code.png" && SAW=$(swift ../player/tests/code.swift "$B/get/code.png"); WANT="http://$(sed -n 's/^address: //p' "$B/get.txt") upright"
+if [ "$SAW" = "$WANT" ]; then echo "ok    a phone can read the code: $SAW"; else echo "FAIL  the code says '$SAW', not '$WANT'"; BAD=1; fi
 "$B/colors" || BAD=1
 grep -qE '^midi [0-9.]+: 9' "$B"/folders/stage-*.log || { echo "FAIL  listening heard no notes"; BAD=1; }
 grep -q '^midi' "$B"/scenes/stage-*.log && { echo "FAIL  it listened without being asked"; BAD=1; }
-for t in scenes screen folders looks styles layers wheel tries loops loading old; do
+for t in scenes screen folders looks styles layers wheel tries loops loading get old; do
   echo "--- $t"; cat "$B/$t.txt"
   c=$(cat "$B/$t.code"); [ "$c" = 0 ] || { [ $t = old ] && [ "$c" = 137 ]; } || { echo "FAIL  $t stopped with $c"; BAD=1; }
 done
@@ -81,6 +107,6 @@ if [ -n "$f" ]; then judge "$f" Content/loading.mp4 $at; judge "$(ls -tr "$B"/lo
 grep -q "7 hits, .* 1 shown as loading" "$B"/loading/stage-*.log || { echo "FAIL  the loading picture was shown when it shouldn't be, or not at all: $(grep -h 'hits,' "$B"/loading/stage-*.log)"; BAD=1; }
 [ $N -ge 50 ] || { echo "FAIL  only $N pictures"; BAD=1; }
 echo "      $N pictures compared, least alike $LOW dB (28 or more is the same picture)"
-for t in scenes screen folders looks styles layers wheel tries loops loading old; do sed "s/^/      $t: /" "$B/$t/mpc-tube.log" 2>/dev/null; cat "$B/$t"/stage-*.log | grep -E "hits,|cut while|first picture" | sed "s/^/      $t: /"; done
+for t in scenes screen folders looks styles layers wheel tries loops loading get old; do sed "s/^/      $t: /" "$B/$t/mpc-tube.log" 2>/dev/null; cat "$B/$t"/stage-*.log | grep -E "hits,|cut while|first picture" | sed "s/^/      $t: /"; done
 if grep -hE "failed|bad|can.t|differ" "$B"/*/stage-*.log; then BAD=1; fi
 [ $BAD = 0 ] && echo "ALL GOOD" || { echo "SOMETHING FAILED"; exit 1; }
