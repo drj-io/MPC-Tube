@@ -53,7 +53,7 @@ elif k == "format": die("Requested format is not available")
 elif k == "change": die("Some new trouble on this page")
 elif k == "mute": time.sleep(60)
 elif k == "noise": sys.stderr.write("x" * 100000 + "\n"); tell(title="Noisy"); send(data)
-elif k == "crash": os.kill(os.getpid(), 11)
+elif k == "crash": os.kill(os.getpid(), 9)   # 9, not a crash signal: SIGSEGV makes macOS pop a "Python quit unexpectedly" dialog every run, and get.c cannot tell the two apart
 else: die("Video unavailable")
 '''
 
