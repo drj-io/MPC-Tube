@@ -35,4 +35,6 @@ You need Node. Installing the theme also needs the `code` command, and downloads
 
 - Target devices are the MPC XL first, then the MPC Live III.
 - The bundled fonts (Mr Dafoe, Outfit, JetBrains Mono) are under the SIL Open Font License. The licenses are in `brand/fonts`.
+- The plugin carries FFmpeg (LGPL 2.1 or later), yt-dlp and QuickJS-ng. Their notices are in [player/licenses.txt](player/licenses.txt), which ships inside the plugin.
+- MPC Tube's own code is under the MIT license, in [LICENSE](LICENSE). The programs it carries keep their own, see above.
 - This is an independent project, not made or endorsed by Akai Professional or inMusic.

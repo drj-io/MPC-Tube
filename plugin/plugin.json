@@ -13,6 +13,6 @@
   "file64": "VST/mpc-tube-arm64.so",
   "description": "Plays videos on the MPC's own screen from notes. Hit a pad, get a picture.",
   "author": "Slow Ops",
-  "url": "",
-  "license": ""
+  "url": "https://github.com/drj-io/mpc-tube",
+  "license": "MIT"
 }

@@ -1,4 +1,39 @@
-Get video uses these programs and this code by others.
+MPC Tube uses these programs and this code by others.
+
+
+FFmpeg (built into Content/mpctube-stage), https://ffmpeg.org
+
+Version 9.0.1, under the GNU Lesser General Public License, version 2.1 or later.
+The whole license is in ffmpeg-license.txt, beside this file. This build has no
+GPL and no non-free parts: it is configured with CONFIG_GPL 0, CONFIG_NONFREE 0
+and CONFIG_VERSION3 0.
+
+Source: https://ffmpeg.org/releases/ffmpeg-9.0.1.tar.xz
+SHA-256 cf38e0e28c7e5605942c4a77755349b0145804a397af37eb1fb4c77cb237f635
+
+FFmpeg is built into mpctube-stage as a static library. The license asks that you
+be able to change FFmpeg and put mpctube-stage back together with your own
+version, so here is everything that takes. player/build.sh fetches the tarball
+above, checks it against that checksum, and configures it with:
+
+  --enable-cross-compile --arch=aarch64 --target-os=linux --pkg-config=false
+  --disable-stripping --disable-everything --disable-autodetect
+  --disable-programs --disable-doc --disable-avdevice --disable-avfilter
+  --disable-swresample --disable-network --disable-debug --enable-pic
+  --enable-decoder=h264,hevc,mjpeg,prores,mpeg4
+  --enable-parser=h264,hevc,mjpeg,mpeg4video --enable-encoder=mjpeg
+  --enable-demuxer=mov --enable-protocol=file
+
+It is cross-compiled for 64-bit ARM (cortex-a55) with zig cc, and mpctube-stage
+is then linked with -lavformat -lavcodec -lswscale -lavutil.
+
+The rest of mpctube-stage, which is the part that uses FFmpeg, is MPC Tube's own
+source: player/src and player/build.sh. Get it from
+https://github.com/drj-io/mpc-tube
+
+
+Download from YouTube uses these.
+
 
 yt-dlp (Content/yt-dlp), https://github.com/yt-dlp/yt-dlp
 The ready-made program as released there. Its licenses, GPLv3 or later for the whole, are in yt-dlp-licenses.txt.

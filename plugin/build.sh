@@ -14,7 +14,7 @@ CLIP=../clips/neon-night/neon-night.mp4; WAIT=../clips/loading/loading.mp4
 [ -f "$WAIT" ] || { echo "$WAIT is missing. See clips/loading/render.mjs" >&2; exit 1; }
 ZIG="$ZIG" ../player/build.sh >/dev/null
 mkdir -p Content
-cp ../player/.build/mpctube-stage ../player/.build/mpctube-get ../player/.build/yt-dlp ../player/.build/yt-dlp.version ../player/.build/yt-dlp-licenses.txt ../player/.build/qjs ../player/licenses.txt Content/
+cp ../player/.build/mpctube-stage ../player/.build/mpctube-get ../player/.build/yt-dlp ../player/.build/yt-dlp.version ../player/.build/yt-dlp-licenses.txt ../player/.build/ffmpeg-license.txt ../player/.build/qjs ../player/licenses.txt Content/
 cp "$CLIP" Content/neon-night.mp4
 cp "$WAIT" Content/loading.mp4
 LOG=$("$PY" "$SDK/tools/build.py" . --target native 2>&1) || { echo "$LOG"; exit 1; }

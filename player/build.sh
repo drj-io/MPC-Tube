@@ -25,6 +25,7 @@ if [ ! -f "$B/ff/lib/libswscale.a" ]; then
     --enable-demuxer=mov --enable-protocol=file \
     && make -j8 && make install)
 fi
+cp "$B/src/COPYING.LGPLv2.1" "$B/ffmpeg-license.txt"   # the LGPL ships beside the programs it covers
 for p in player pads; do
   "$ZIG" cc $T -static -O3 -s -Wall -Wextra -Wno-deprecated-declarations -I"$B/ff/include" -o "$B/mpctube-$p" \
     src/$p.c src/display.c src/film.c src/midi.c -L"$B/ff/lib" -lavformat -lavcodec -lavutil -lm -lpthread

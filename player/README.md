@@ -85,4 +85,6 @@ All five drops came in the first 15 seconds, and we don't know why. After that, 
 
 **Not tested yet:** pad timing, heavy projects, real camera footage, which is harder to decode than flat artwork, long runs, and the Live III.
 
-FFmpeg is under the LGPL 2.1 or later. Sharing the built player with others means following its terms. `build.sh` checks the download against a fixed checksum, but that checksum came from our own first download, not from a signature check.
+FFmpeg is under the LGPL 2.1 or later, and is built into these programs as a static library. The build has no GPL or non-free parts. `build.sh` keeps the license text beside the programs as `ffmpeg-license.txt`, and the plugin ships it in `Content/` next to `licenses.txt`, which names the version, the source and the exact configure flags, so FFmpeg can be changed and the stage relinked against it.
+
+`build.sh` checks the FFmpeg download against a fixed checksum, but that checksum came from our own first download, not from a signature check.
