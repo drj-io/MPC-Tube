@@ -58,7 +58,7 @@ Before each test: save the open project. These tests shouldn't restart the MPC a
 - Hitting a looping pad again starts it over, and its loop count too. Until 0.6.7 that stopped it (0.6.8). Works on the XL (2026-12-24)
 - Download from YouTube: paste a link on a phone, and the MPC downloads it into the folder in use (0.7.0). Downloads work on a Mac, and the page and code work on the Live III. To do: a download on an MPC, and one while videos play
 - A LOADING picture, with the percentage, when you hit a pad whose copy isn't ready (0.5.3). Works on the Live III in Preview and Full (2026-12-24)
-- ~~Picking by where you hit the pad (X/Y).~~ Dropped 2026-12-23: not worth the setup. The MPC doesn't pass it on by itself, see [architecture](architecture.md)
+- ~~Picking by where you hit the pad (X/Y).~~ Not possible on these machines, settled 2026-12-26. The MPC's own programs do read pad position, as Mod Matrix sources, but nothing passes it to a plugin: MPE is not offered on a plugin track, and the port that does carry it is held by the MPC app. See [architecture](architecture.md). Four zones on a pad were built on top of this and dropped, because without the corners the zone has to be picked on the screen: branch `pad-zones`. The version worth having is 0.5.0's, which chose between a pad's videos on every hit by cycle, velocity or random
 - Sets saved with the project
 
 **Pass:** build a 16-video set from scratch in under 10 minutes, reboot, and it all comes back.
