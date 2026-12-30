@@ -57,6 +57,7 @@ Before each test: save the open project. These tests shouldn't restart the MPC a
 - Hue on LOOK, and a loop count and direction (forward, backwards or bounce) on PLAY (0.6.7). Works on the XL (2026-12-24)
 - Hitting a looping pad again starts it over, and its loop count too. Until 0.6.7 that stopped it (0.6.8). Works on the XL (2026-12-24)
 - Download from YouTube: paste a link on a phone, and the MPC downloads it into the folder in use (0.7.0). Downloads work on a Mac, and the page and code work on the Live III. To do: a download on an MPC, and one while videos play
+- Sound: a video's own sound plays through the plugin's track, with a level per pad and one over all of them, on a SOUND page of its own (0.8.0). Downloads fetch the sound in a second pass and keep it beside the video, because YouTube has no combined stream above 360 lines. Seen working on the XL. To do: it has not been played against a sequence on the Live III
 - A LOADING picture, with the percentage, when you hit a pad whose copy isn't ready (0.5.3). Works on the Live III in Preview and Full (2026-12-24)
 - ~~Picking by where you hit the pad (X/Y).~~ Not possible on these machines, settled 2026-12-26. The MPC's own programs do read pad position, as Mod Matrix sources, but nothing passes it to a plugin: MPE is not offered on a plugin track, and the port that does carry it is held by the MPC app. See [architecture](architecture.md). Four zones on a pad were built on top of this and dropped, because without the corners the zone has to be picked on the screen: branch `pad-zones`. The version worth having is 0.5.0's, which chose between a pad's videos on every hit by cycle, velocity or random
 - Sets saved with the project
@@ -85,5 +86,5 @@ Before each test: save the open project. These tests shouldn't restart the MPC a
 | Can software decoding run two clips at once? If not, can the hardware decoder? | Step 4 |
 | How much memory is free with a big project open? | Step 1 |
 | Can the player use the graphics chip? | Before step 5 |
-| Should a video's own sound ever play, perhaps as a sample on the same note? | After step 3 |
+| ~~Should a video's own sound ever play, perhaps as a sample on the same note?~~ | Yes, in 0.8.0. Not as a sample: the stage mixes it and the plugin copies it out of a ring, so the MPC's own mixer has it. Backwards and Bounce stay silent, because audio cannot be run backwards cheaply |
 | Do the older 32-bit MPCs matter? They're much slower and would need their own build | After step 4 |

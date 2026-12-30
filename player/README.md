@@ -42,6 +42,8 @@ Every frame is unpacked into memory first, at 1.5 MB each, so the 8-second test 
 ## How it works
 
 - One thread decodes ahead into a pool of eight pictures, and another shows each one when it's due. A slow screen update uses up the pool instead of costing a frame.
+- `src/speaker.c` is a thread of its own that keeps a short ring of sound in the shared block topped up, twelve milliseconds ahead. The plugin's `process()` only copies out of it. A thread of its own, because painting a picture can hold the main loop up for twenty milliseconds. A clip's sound is decoded and resampled to 48 kHz once, when its ready copy is made, so nothing decodes while it plays: the thread only reads and mixes.
+- Where a voice has got to in its clip comes from the ring's own frame count, not the clock, so its pictures cannot drift away from its sound.
 - It runs on processor cores 0 to 2. On the XL, the MPC app keeps MIDI on core 3 and audio on cores 4 to 7.
 - `src/display.c` borrows the MPC app's display connection for one thing only: switching our layer. Our pictures belong to our own process.
 
@@ -84,6 +86,8 @@ The MPC redrew its own screen zero times during that run, so we repeated it with
 All five drops came in the first 15 seconds, and we don't know why. After that, 899 frames in a row were shown. Pictures reached the screen 15 to 20 ms after they were due on average, and 50 ms at worst. The audio stream never restarted, and the MPC's screen redrew normally afterwards.
 
 **Not tested yet:** pad timing, heavy projects, real camera footage, which is harder to decode than flat artwork, long runs, and the Live III.
+
+FFmpeg is built with video decoders (H.264, HEVC, ProRes, MPEG-4), audio decoders (AAC, MP3, ALAC, PCM), `swscale` and `swresample`, and nothing else. `player/licenses.txt` quotes the configure flags verbatim and has to be changed in the same commit as `build.sh`.
 
 FFmpeg is under the LGPL 2.1 or later, and is built into these programs as a static library. The build has no GPL or non-free parts. `build.sh` keeps the license text beside the programs as `ffmpeg-license.txt`, and the plugin ships it in `Content/` next to `licenses.txt`, which names the version, the source and the exact configure flags, so FFmpeg can be changed and the stage relinked against it.
 

@@ -1,7 +1,7 @@
 {
   "name": "MPC Tube",
   "manufacturer": "Slow Ops",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "sdk-version": "1.2",
   "format": "vst2",
   "kind": "instrument",
@@ -11,7 +11,7 @@
   "category": "Synth",
   "file32": "VST/mpc-tube-arm32.so",
   "file64": "VST/mpc-tube-arm64.so",
-  "description": "Plays videos on the MPC's own screen from notes. Hit a pad, get a picture.",
+  "description": "Plays videos on the MPC's own screen from notes. Hit a pad, get a picture and its sound.",
   "author": "Slow Ops",
   "url": "https://github.com/drj-io/mpc-tube",
   "license": "MIT"

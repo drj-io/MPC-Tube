@@ -1,6 +1,6 @@
 <p align="center"><img src="brand/logo.svg" width="380" alt="MPC Tube"></p>
 
-**Play videos on your MPC's screen like you play samples.** Every note is a different MP4, with its own settings and effects. Hit a pad, get a picture.
+**Play videos on your MPC's screen like you play samples.** Every note is a different MP4, with its own settings and effects. Hit a pad, get a picture, and its sound out of the MPC's own mixer.
 
 Notes can come from the pads, external MIDI gear, recorded clips, or another track.
 
