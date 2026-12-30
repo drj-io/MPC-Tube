@@ -191,15 +191,30 @@ page_of_videos = entry('browser', 'browser', {'version': 1, 'handleName': 'Data'
 page_of_videos['handle remapping']['map'] = [{'key': 'Data', 'value': P('List Turn')}]
 page_of_videos['bounds']['acceptsHWFocus'] = 'Yes'
 
+# The selected pad at the top right takes the wheel too, on every page, so one pad's settings lead to the next without
+# going back to PADS. It holds nothing of its own: top() draws the name and the little grid underneath it, and this is
+# only somewhere to touch and somewhere for the wheel to arrive. It goes last in each tab, over anything it overlaps.
+picker = component([], '')
+
+
+def pad_picker():
+    w = L['where']
+    left, right = w['name'][0], w['x'] + w['size']
+    e = entry('padpicker', 'padpicker', {'version': 1, 'handleName': 'Data'}, (left, 0, right - left, w['y'] + w['size'] + 8))
+    e['handle remapping']['map'] = [{'key': 'Data', 'value': P('Pad Turn')}]
+    e['bounds']['acceptsHWFocus'] = 'Yes'
+    return e
+
+
 onoff = [{'key': P(n), 'value': ['Off', 'On']} for n in ['Video', 'Browsing', 'Scrolls', 'Preview'] + ['Card Filled %d' % (i + 1) for i in range(c['cols'] * c['rows'])] + ['Row %d' % (i + 1) for i in range(r['count'])]]
 kinds = [{'key': P('Row Kind %d' % (i + 1)), 'value': ['Empty', 'Dim', 'Folder', 'Video', 'Up']} for i in range(r['count'])]
-page = {'version': 1, 'componentDefinitions': {'version': 2, 'importFiles': [], 'localComponentDefinitions': [{'key': 'browser', 'value': browser}]},
+page = {'version': 1, 'componentDefinitions': {'version': 2, 'importFiles': [], 'localComponentDefinitions': [{'key': 'browser', 'value': browser}, {'key': 'padpicker', 'value': picker}]},
         'replacementStrings': onoff + [{'key': P('Scene Ends'), 'value': ['MPC screen', 'Loop', 'Hold']}, {'key': P('Play Style'), 'value': ['One shot', 'Loop', 'Freeze', 'While held']}, {'key': P('Direction'), 'value': ['Forward', 'Backwards', 'Bounce']},
                                          {'key': pointer, 'value': ['None'] + [str(n) for n in range(1, 9)] + ['Upper', 'Lower']}, {'key': P('Pad Place'), 'value': ['None'] + [str(n) for n in range(1, 17)]}, {'key': P('List Shows'), 'value': ['Videos', 'Drives', 'Folder', 'Get']},
                                          {'key': P('Key'), 'value': ['Off', 'Green', 'Blue', 'Black', 'White', 'Luma']}, {'key': P('Behind'), 'value': ['Black', 'White', 'Pink', 'MPC']}] + kinds,
-        'info': {'version': 1, 'type': 'CompleteDescription'}, 'tabs': [tab('PADS', 0, pads, 'pads.png'), tab('VIDEOS', 1, [page_of_videos], 'videos.png'),
-                                                                         tab('PLAY', 2, play, 'play.png'), tab('LOOK', 3, look, 'look.png'), tab('LAYER', 4, layer, 'layer.png'),
-                                                                         tab('SOUND', 5, sound, 'sound.png')]}
+        'info': {'version': 1, 'type': 'CompleteDescription'}, 'tabs': [tab('PADS', 0, pads + [pad_picker()], 'pads.png'), tab('VIDEOS', 1, [page_of_videos, pad_picker()], 'videos.png'),
+                                                                         tab('PLAY', 2, play + [pad_picker()], 'play.png'), tab('LOOK', 3, look + [pad_picker()], 'look.png'),
+                                                                         tab('LAYER', 4, layer + [pad_picker()], 'layer.png'), tab('SOUND', 5, sound + [pad_picker()], 'sound.png')]}
 json.dump({'pageData': page}, open(os.path.join(OUT, 'TUI.json'), 'w'), indent=1)
 
 # Physical knobs 1 and 2 are "Q-Link 13" and "Q-Link 9" in this file (checked on the XL, 2026-11-24).

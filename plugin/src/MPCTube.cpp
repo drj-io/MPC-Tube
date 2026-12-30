@@ -77,7 +77,9 @@ enum
     kSemiStep0,                            // a step down and a step up for it
     kFine = kSemiStep0 + 2,                // cents, -50 to 50
     kFineStep0,                            // and for that
-    kCount = kFineStep0 + 2
+    // new in 0.8.2
+    kPadTurn = kFineStep0 + 2,             // the wheel, when the selected pad at the top right has the focus
+    kCount
 };
 constexpr int kEdits1 = kFit - kStart + 1, kEdits2 = kEdits1 + kBehind - kLayer + 1, kEdits3 = kEdits2 + 2, kEdits4 = kEdits3 + 3, kEdits5 = kEdits4 + 1, kEdits = kEdits5 + 2;
 constexpr int kSliders1 = 6, kSliders2 = kSliders1 + 4, kSliders3 = kSliders2 + 2, kSliders4 = kSliders3 + 2, kSliders5 = kSliders4 + 1, kSliders = kSliders5 + 2;
@@ -197,6 +199,7 @@ public:
         for (int i = 21; i <= 22; ++i) hidden(button(("nudge" + std::to_string(i)).c_str(), ("Nudge " + std::to_string(i)).c_str()));
         hidden(mpc::intParam("fine", "Fine", -50, 50, 0));
         for (int i = 23; i <= 24; ++i) hidden(button(("nudge" + std::to_string(i)).c_str(), ("Nudge " + std::to_string(i)).c_str()));
+        hidden(mpc::floatParam("padturn", "Pad Turn", 0, 1, .5f));
         for (tube_pad& p : pads_) p = {};
         for (uint32_t& i : infoSeen_) i = 0;
         for (auto& c : cards_) c.store(-1, std::memory_order_relaxed);
@@ -262,6 +265,7 @@ public:
         if (probe) renderClick(ctx);
         readTouch(ctx.numFrames);
         readWheel(ctx.numFrames);
+        readPadWheel(ctx.numFrames);
         readEdits(ctx.numFrames);
         putDown(ctx.numFrames);
         followTry(ctx.numFrames);
@@ -638,6 +642,7 @@ private:
         put(kTry, 0);
         for (int i = kHueStep0; i <= kHueStepEnd; ++i) put(i, 0);
         put(kPress, 0); turnSeen_ = get(kTurn); turned_ = 0;
+        padSeen_ = get(kPadTurn); padTurned_ = 0;
         showPointer();
         touchSeen_ = touches_.load(std::memory_order_relaxed); touching_ = false;
         for (int i = 0; i < kEdits; ++i) editSeen_[i] = get(editAt(i));
@@ -735,6 +740,39 @@ private:
         else stage_.tap(shownAt() == TUBE_AT_FOLDER && pointAt_ == -2 ? TUBE_USE : TUBE_BROWSE);
     }
     void turn(int by) { slideTo(std::max(0, first_ + by)); stage_.tap(TUBE_SCROLL, first_); }
+
+    /* The wheel again, when the selected pad at the top right has the focus instead of the list. It is on every page, so
+     * this is how you get from one pad's settings to another's without going back to PADS. It moves between pads that
+     * have something on them, in the order the pads are laid out: an empty pad has no settings to go and look at, and
+     * stepping over the empty ones keeps a wheel's worth of turning useful when only a few pads are filled. */
+    void readPadWheel(int frames)
+    {
+        const float at = get(kPadTurn);
+        if (at != padSeen_)
+        {
+            padTurned_ += (at - padSeen_) * 100;
+            padSeen_ = at;
+            padIdle_ = 0;
+            const int by = (int)std::lround(padTurned_);
+            padTurned_ -= (float)by;
+            if (by) wheelPad(by > 0 ? 1 : -1, by > 0 ? by : -by);
+        }
+        else if (at != .5f) padIdle_ += frames;
+        if (at != .5f && (padIdle_ > rate_ / 4 || at < .1f || at > .9f)) { set(kPadTurn, .5f); notifyHostParameterChanged(kPadTurn); padSeen_ = .5f; padTurned_ = 0; }
+    }
+    void wheelPad(int way, int clicks)   // `clicks` pads along, or as far as there are
+    {
+        int at = selected_ < 0 ? (way > 0 ? -1 : TUBE_NOTES) : padOf(selected_);
+        for (int done = 0; done < clicks; )
+        {
+            int p = at + way;
+            while (p >= 0 && p < TUBE_NOTES && !has(noteAt(0, p))) p += way;
+            if (p < 0 || p >= TUBE_NOTES) break;   // no more that way: stay on the last one
+            at = p;
+            ++done;
+        }
+        if (at >= 0 && at < TUBE_NOTES && has(noteAt(0, at))) select(noteAt(0, at));
+    }
 
     void followStage()   // the list changed, or a video was picked
     {
@@ -1471,6 +1509,8 @@ private:
     int at_ = TUBE_AT_VIDEOS, pointAt_ = -1, turnIdle_ = 0;
     bool pointing_ = false;
     float turnSeen_ = .5f, turned_ = 0;
+    float padSeen_ = .5f, padTurned_ = 0;   // the same for the wheel on the selected pad
+    int padIdle_ = 0;
     int trying_ = -1, tryFrames_ = 0;   // the pad whose play button is lit, and how long to wait for the stage to agree
     int want_ = -1;   // the built-in scene tapped on the PADS page: the next pad gets it
     int modeShown_ = -1, first_ = 0, total_ = 0, slider_ = kScrollTop;   // first_: the video we asked to see on the top row

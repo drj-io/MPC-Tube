@@ -25,7 +25,7 @@ enum { Video = 1, After = 2, Note = 3, Forget = 11, Status = 12, Info = 13, Row 
        Browsing = 48, Change = 49, Up = 50, Use = 51, Prev = 52, Next = 53, Card = 54, CardNote = 70, CardName = 86, CardsPage = 102, CardsPrev = 103, CardsNext = 104, Clear = 105,
        Preview = 106, ShowFull = 107, ShowPreview = 108, ShowOff = 109, Scroll = 110, Scrolls = 111, CardMore = 112,
        TouchY = 129, Title = 130, Start = 131, Stop = 132, Speed = 133, Color = 134, Dark = 135, Zoom = 136, PosX = 137, PosY = 138, Style = 139, Reverse = 140,
-       FlipX = 141, FlipY = 142, Invert = 143, Fit = 144, Nudge = 145, Copy = 157, Paste = 158, Reset = 159, Center = 160, SetA1 = 161, Layer = 162, Group = 163, Amount = 164, Soft = 165, Key = 166, Behind = 167, Step = 168, PadPlace = 181, PadName = 182, PadMore = 183, PadInfo = 184, Turn = 185, Press = 186, Pointer = 187, ListAt = 188, Spot = 189, Undo = 190, Low = 191, High = 192, StepMore = 193, CardPlay = 197, CardFilled = 213, Try = 229, Hue = 230, Loops = 231, HueStep = 232, Way = 236, Sound = 239, SoundStep = 240, SoundAll = 242, SoundAllStep = 243, Semi = 245, SemiStep = 246, Fine = 248, FineStep = 249 };
+       FlipX = 141, FlipY = 142, Invert = 143, Fit = 144, Nudge = 145, Copy = 157, Paste = 158, Reset = 159, Center = 160, SetA1 = 161, Layer = 162, Group = 163, Amount = 164, Soft = 165, Key = 166, Behind = 167, Step = 168, PadPlace = 181, PadName = 182, PadMore = 183, PadInfo = 184, Turn = 185, Press = 186, Pointer = 187, ListAt = 188, Spot = 189, Undo = 190, Low = 191, High = 192, StepMore = 193, CardPlay = 197, CardFilled = 213, Try = 229, Hue = 230, Loops = 231, HueStep = 232, Way = 236, Sound = 239, SoundStep = 240, SoundAll = 242, SoundAllStep = 243, Semi = 245, SemiStep = 246, Fine = 248, FineStep = 249, PadTurn = 251 };
 enum { Dim = 1, Folder = 2, Film = 3, UpRow = 4 };
 
 struct Mpc
@@ -608,12 +608,12 @@ static void layers(void* lib)   // two videos at once. test.sh compares the pict
 
         m.tap(ShowPreview); m.run(60); m.block(36); m.run(100); m.block(41); m.run(150); check(where() == "78 32 240 384", "two videos in the corner"); stop(); m.tap(ShowFull); m.run(60);
         /* Two pads struck in the same block, the way a sequence fires two at one tick. Both play: the stage used to
-         * take only the newest hit out of a pass of its loop, which is right for a fast cut and wrong for a chord.
-         * BOX is the keyed box over the base picture, so this only holds if the pad struck first is still there. The
-         * slower video has to be the one struck last: the picture is saved the moment the last hit first paints, and
-         * a keyed video takes about ten milliseconds to get its first frame out. */
+         * take only the newest hit out of a pass of its loop, which is right for a fast cut and wrong for a chord. */
         stop(); m.run(300);
         m.block(36, false, false, 41); m.run(400);
+        /* BOX is the keyed box over the base picture, so this only holds if the pad struck first is still there. The
+         * slower video has to be the one struck last: the picture is saved the moment the last hit first paints, and
+         * a keyed video takes about ten milliseconds to get its first frame out. */
         check(covered(), "two pads struck in the same block both play"); expect(BOX);
         stop(); m.run(200);
         pad(38); saved = save(m);
@@ -626,6 +626,9 @@ static void layers(void* lib)   // two videos at once. test.sh compares the pict
 
 static void click(Mpc& m, int n) { for (int i = 0; i < std::abs(n); ++i) { m.set(Turn, m.get(Turn) + (n < 0 ? -.01f : .01f)); m.run(12); } m.run(60); }   // the wheel, a click at a time: a hundredth on top of what the MPC last read
 static void push(Mpc& m) { m.tap(Press); m.run(100); }   // and its push, which flips List Press
+// The same wheel, once the selected pad at the top right has the focus. Which component the MPC gives the wheel to is
+// the MPC's business and there is none of that here, so this sets the parameter the way a focused pad would.
+static void padClick(Mpc& m, int n) { for (int i = 0; i < std::abs(n); ++i) { m.set(PadTurn, m.get(PadTurn) + (n < 0 ? -.01f : .01f)); m.run(12); } m.run(60); }
 static int pointer(Mpc& m) { return (int)std::lround(m.get(Pointer) * 10); }   // 0 nothing, 1 to 8 a row, then the buttons
 static std::string pointed(Mpc& m) { const int p = pointer(m); return p == 0 ? "nothing" : p == 9 ? "upper" : p == 10 ? "lower" : m.text(RowName + p - 1); }
 static int listAt(Mpc& m) { return (int)std::lround(m.get(ListAt) * 3); }   // 0 videos, 1 drives, 2 a folder, 3 videos while Download from YouTube is open
@@ -683,6 +686,23 @@ static void wheel(void* lib)   // the whole way from no folder to a video on a p
         m.tap(Clear); m.run(60); check(m.text(PadPlace) == "A01 C1" && spot(m) == 1 && m.text(PadName) == "Nothing on it yet." && m.text(PadInfo) == " ", "or that it's empty");
         freeRow(m, "clip 1"); m.block(36); m.block(37); m.run(60); tapRow(m, "clip 1");
         click(m, 1); check(pointer(m) > 0, "saved with the pointer showing"); saved = save(m);
+
+        /* The wheel on the selected pad at the top right. A01 and A02 have a video; this gives B05 one too, two banks
+         * along and eighteen pads past A02, so the empty ones in between have to be stepped over. */
+        freeRow(m, "clip 2"); m.block(56); m.run(60); check(cardName(m, "G#2") == "clip 2", "a third pad, in bank B");
+        m.block(36); m.run(60); check(m.text(PadPlace) == "A01 C1", "the first pad is selected");
+        padClick(m, 1); check(m.text(PadPlace) == "A02 C#1" && spot(m) == 2, "a click moves to the next pad with something on it");
+        padClick(m, 1); check(m.text(PadPlace) == "B05 G#2" && m.text(CardsPage) == "Bank B" && spot(m) == 5, "the next steps over the empty ones, and the page turns to its bank");
+        padClick(m, 1); check(m.text(PadPlace) == "B05 G#2", "the last one is the end");
+        padClick(m, -2); check(m.text(PadPlace) == "A01 C1" && m.text(CardsPage) == "Bank A", "and back the other way, two pads to a turn");
+        padClick(m, -1); check(m.text(PadPlace) == "A01 C1", "the first one is the end too");
+        m.tap(Clear); m.run(60); check(m.text(PadPlace) == "A01 C1" && card(m, "C1") < 0, "with A01 cleared it is empty and still selected");
+        padClick(m, 1); check(m.text(PadPlace) == "A02 C#1", "and the wheel goes on to the next one that is not");
+        for (int i = 0; i < 3; ++i) m.set(PadTurn, m.get(PadTurn) + .01f);   // three clicks before the plugin gets to look
+        m.run(60); check(m.text(PadPlace) == "B05 G#2", "a fast turn counts every click, and stops at the last");
+        for (int i = 0; i < 200; ++i) { m.set(PadTurn, m.get(PadTurn) + (i / 25 % 2 ? -.02f : .02f)); m.block(); }
+        m.run(400); check(m.get(PadTurn) == .5f, "and this wheel never runs out of room either");
+        m.tap(Undo); m.run(60);   // A01 back, so the saved project above is still what the rest of this expects
         std::printf("      slowest audio block %.0f us, of which %.0f its own work\n", m.worst, m.work);
     }
     // a project from 0.5, with a second video on pad A1 after everything else
