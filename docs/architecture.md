@@ -149,6 +149,22 @@ A video's own sound comes out of the plugin's track, so the MPC's mixer gives us
 - **Speed and tuning are one setting in two units.** 25% to 400% is exactly -24 to +24 semitones, so Speed on PLAY and Semi and Fine on SOUND cover the same ground. What is stored and what plays is **cents**, in `tube_how.tune`; `how.speed` is kept in step as a rounded percent, because its sign still carries Backwards and because projects saved before 0.8.1 only have the percent. Cents are the ones kept because a percent cannot say ten cents: at 25%, one percent is more than half a semitone. Loading an older project turns its percent into cents. The two were seen moving together on the device: Semi at +12 read Speed 200%, and dragging Speed down to 25% read Semi -24 (**Seen, XL**, 2026-12-29).
 - **Tuning mid-play does not restart the sound.** A speed change bumps the voice's serial, so the speaker would otherwise treat it as a new voice, jump to the clip's start, and -- because sound keeps the time -- drag the picture back with it. `describe()` in `speaker.c` therefore works out where the voice will be when the MPC reaches the ring frame being written (`(at - t0 + ahead_ms) * speed`) instead of starting from the trim point. That alone is not enough: `speaker_elapsed()` is what the main loop hangs the picture off, and it used to count from the ring frame the voice was handed over on, which is zero again after a change. The speaker therefore publishes the frame the voice *would* have begun on had it played from its trim all the way at the speed it has now, so the count carries across the change and neither sound nor picture goes back. Measured on a 1 s clip tuned right down 700 ms in: it ends 2.1 s after the hit, where starting over would be 4.2 s. On the device, a 30 s clip whose sound ramps up was stepped by one semitone 16 s in: the mixer meter went on climbing from where it was, 12.6% of the bar to 30%, instead of dropping back to the 9% it started at (**Seen, XL**, 2026-12-29).
 
+## Hits that land together
+
+- **Within one pass of the stage's loop, the newest hit wins.** The loop drains the whole shelf each time round, and a
+  hit that arrives on top of one still waiting takes its place: by the time we can act, the finger has moved on, and
+  showing the pad it has left would be showing a video nobody asked for. That is what makes a fast cut clean.
+- **Except when they are the same tick.** A sequence firing two pads at once puts both note-ons in the shelf within
+  microseconds, and the rule above played only one of them, whatever their layers or mute groups said -- the dropped one
+  never reached `side_for()` at all. Since 0.8.2 a hit that lands on one already waiting is left in the ring
+  (`tube_peek`) and starts on the next pass, one or two milliseconds later, underneath the hit that overtook it. Two
+  videos at once is what the two sides are for. A second strike on the same pad still overtakes, so a retrigger is
+  unchanged. Three at one tick give the last two.
+- **Hits milliseconds apart were never at risk**: the loop runs every one to two milliseconds, so they land in different
+  passes and both start. Only simultaneous ones collided, which is why this showed up in a sequence and not under
+  fingers. The `layers` test strikes two ready pads in one block and compares the screen against the two composited:
+  without the fix the first video is missing and the picture is 7 dB out.
+
 ## When things go wrong
 
 | Problem | What should happen |
