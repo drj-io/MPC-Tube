@@ -9,6 +9,8 @@ cc -O2 -Wall -Wextra -Wno-deprecated-declarations -I"$FF/include" -Isrc -o "$B/C
   -L"$FF/lib" -lavformat -lavcodec -lswscale -lswresample -lavutil & A1=$!
 c++ -std=c++17 -O2 -I"$SDK/framework" -Isrc -o "$B/pads_test" tests/pads_test.cpp & A2=$!
 cc -O2 -Wall -Wextra -Isrc -o "$B/colors" $P/../tests/colors.c $P/mixer.c -lm & A3=$!
+cc -O2 -Wall -Wextra -Wno-deprecated-declarations -I"$FF/include" -Isrc -I$P -o "$B/sound_test" $P/../tests/sound_test.c $P/ready.c \
+  -L"$FF/lib" -lavformat -lavcodec -lswscale -lswresample -lavutil -lm & A4=$!
 sh ../player/page.sh "$B/page" && cc -O1 -g -fsanitize=address,undefined -Wall -Wextra -I"$B/page" -o "$B/Content/mpctube-get" $P/get.c || exit 1
 # a pretend yt-dlp for the part "get". The real tests of the downloader are in player/tests/get_test.py
 cat > "$B/Content/yt-dlp" <<'EOF'
@@ -30,11 +32,17 @@ V=$B/drives/CARD/Videos
 mk() { ffmpeg -v error -y -f lavfi -i "testsrc2=s=$2:r=$3:d=$4" -vf "$5,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:v libx264 -preset ultrafast -crf 12 "$V/$1"; }
 mk "clip 1.mp4" 1280x800 30 1 "hue=h=0" & mk "clip 2.mp4" 1280x800 30 1.5 "hflip" & mk "clip 10.mov" 640x400 25 1 "vflip" &
 mk "Ünïversal vidéo with a really long file name.mp4" 1280x800 60 1 "transpose=1,scale=1280:800" &
+# for sound_test: one video with sound in it, one with none, and one with its sound beside it the way a download leaves it
+SND=$B/sound; mkdir -p "$SND"
+ffmpeg -v error -y -f lavfi -i "testsrc2=s=640x400:r=25:d=2" -f lavfi -i "sine=frequency=440:sample_rate=44100:duration=2" -af "volume=4" -c:v libx264 -preset ultrafast -crf 20 -c:a aac -shortest "$SND/with sound.mp4" &
+ffmpeg -v error -y -f lavfi -i "testsrc2=s=640x400:r=25:d=2" -an -c:v libx264 -preset ultrafast -crf 20 "$SND/silent.mp4" &
+ffmpeg -v error -y -f lavfi -i "testsrc2=s=640x400:r=25:d=2" -an -c:v libx264 -preset ultrafast -crf 20 "$SND/downloaded.mp4" &
+ffmpeg -v error -y -f lavfi -i "sine=frequency=880:sample_rate=44100:duration=2" -af "volume=4" -c:a aac "$SND/.downloaded.mp4.m4a" &
 S=$B/drives/STICK
 mk "../../STICK/base.mp4" 1280x800 30 1 "null" &
 ffmpeg -v error -y -f lavfi -i "color=c=0x10d030:s=1280x800:r=30:d=1" -vf "drawbox=x=400:y=200:w=480:h=400:color=white:t=fill,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
   -c:v libx264 -preset ultrafast -crf 12 "$S/key.mp4" &
-wait $A1 && wait $A2 && wait $A3 || exit 1
+wait $A1 && wait $A2 && wait $A3 && wait $A4 || exit 1
 wait
 for i in 3 4 5 6 7; do cp "$V/clip 1.mp4" "$V/clip $i.mp4"; done
 cp "$V/clip 1.mp4" "$B/Content/pretend.mp4"   # its own: the part "folders" pulls the drive out
@@ -58,6 +66,7 @@ if grep -lE "AddressSanitizer|runtime error" "$B"/getter/*/log "$B"/get/stage-*.
 "$SDK/.venv/bin/python" ../player/tests/code.py "$B/get/code.gray" "$B/get/code.png" && SAW=$(swift ../player/tests/code.swift "$B/get/code.png"); WANT="http://$(sed -n 's/^address: //p' "$B/get.txt") upright"
 if [ "$SAW" = "$WANT" ]; then echo "ok    a phone can read the code: $SAW"; else echo "FAIL  the code says '$SAW', not '$WANT'"; BAD=1; fi
 "$B/colors" || BAD=1
+"$B/sound_test" "$SND/with sound.mp4" "$SND/silent.mp4" "$SND/downloaded.mp4" "$SND" 2>&1 | grep -vE "Could not update timestamps" || BAD=1
 grep -qE '^midi [0-9.]+: 9' "$B"/folders/stage-*.log || { echo "FAIL  listening heard no notes"; BAD=1; }
 grep -q '^midi' "$B"/scenes/stage-*.log && { echo "FAIL  it listened without being asked"; BAD=1; }
 for t in scenes screen folders looks styles layers wheel tries loops loading get old; do

@@ -5,6 +5,7 @@
  * One lock (mu) guards the shelf. Nobody holds it while touching a file. */
 #define _GNU_SOURCE
 #include "library.h"
+#include "sound.h"
 #include "fetch.h"
 #include <ctype.h>
 #include <dirent.h>
@@ -28,7 +29,7 @@
 #define HEADS_MB 1200             /* and never use more than this for first pictures */
 #define COPIES_MAX (20ll << 30)   /* all ready copies together */
 #define DRIVE_SPARE (2ll << 30)   /* never fill a drive */
-#define COPY_VERSION 1            /* change this when ready copies change, and old ones are made again */
+#define COPY_VERSION 2            /* change this when ready copies change, and old ones are made again */
 #define PATHS 1200
 
 static struct library_setup S;
@@ -172,7 +173,10 @@ static void settle(struct reel *r) { /* LOOKING or MISSING: work out where it st
     if (!find(r->path, from, sizeof from, &st)) {
         int ours = r->always; /* the built-in videos get a new date with every update of the plugin, but they're the same videos */
         uint64_t h = fnv(14695981039346656037ull, ours ? r->path : from, strlen(ours ? r->path : from));
-        int64_t what[4] = {st.st_size, ours ? 0 : st.st_mtime, S.turn, COPY_VERSION};
+        char beside[PATHS];
+        struct stat snd;   /* the sound a download keeps beside the video (sound.h) counts too, so adding or losing it makes the copy again */
+        int has_sound = !sound_beside(from, beside, sizeof beside) && !stat(beside, &snd) && S_ISREG(snd.st_mode);
+        int64_t what[6] = {st.st_size, ours ? 0 : st.st_mtime, S.turn, COPY_VERSION, has_sound ? snd.st_size : 0, has_sound ? snd.st_mtime : 0};
         h = fnv(h, what, sizeof what);
         snprintf(copy, sizeof copy, "%s/%016llx.tube", copies, (unsigned long long)h);
         if (!ready_open(&ready, copy)) { state = TUBE_PAD_READY; utimensat(AT_FDCWD, copy, 0, 0); } /* used today: the oldest go first */

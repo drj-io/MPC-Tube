@@ -5,22 +5,25 @@
  * Colors are BT.601, 16 to 235: what the MPC's screen layer expects. */
 #define _GNU_SOURCE
 #include "ready.h"
+#include "sound.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <libavformat/avformat.h>
 #include <libavutil/display.h>
 #include <libavutil/opt.h>
 #include <libavutil/pixdesc.h>
+#include <libswresample/swresample.h>
 #include <libswscale/swscale.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
 
 #define SCREEN_W 1280.0
 #define SCREEN_H 800.0
-static const char MAGIC[8] = {'T', 'U', 'B', 'E', 'V', 'I', 'D', '1'};
+static const char MAGIC[8] = {'T', 'U', 'B', 'E', 'V', 'I', 'D', '2'};   /* 1 had no sound in it */
 static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1e3 + t.tv_nsec / 1e6; }
 
 /* ---- turning ---- */
@@ -76,6 +79,7 @@ static void tint_rows(const struct tint *t, uint8_t *restrict y, uint8_t *restri
 
 /* ---- making one ---- */
 struct maker {
+    const char *from;                           /* the video, and where its sound is looked for */
     AVFormatContext *fmt;
     AVCodecContext *dec, *enc;
     struct SwsContext *sws;
@@ -204,6 +208,7 @@ static int picture(struct maker *m, AVFrame *in, const char *tmp, int threads) {
     if (!m->enc) { av_frame_move_ref(m->pic, in); return setup_output(m, tmp, threads) ? -1 : (m->have = 1, m->have_at = 0, 0); }
     return 0;
 }
+static int64_t write_sound(struct maker *m);   /* below: the sound goes in after the pictures */
 static int run(struct maker *m, const char *tmp, int threads, ready_progress tell, void *ctx) {
     AVFrame *in = av_frame_alloc();
     double start = NAN, length = m->fmt->duration > 0 ? m->fmt->duration / 1e3 : 0, gap = m->step;
@@ -248,15 +253,83 @@ static int run(struct maker *m, const char *tmp, int threads, ready_progress tel
     memcpy(h.magic, MAGIC, 8);
     int bad = 0;
     for (uint32_t k = 0; k < m->ngrid; k++) bad |= fwrite(&m->packets[m->grid[k]], sizeof *m->packets, 1, m->f) != 1;
+    if (!bad) {   /* the sound goes last, so a silent copy is exactly the file it always was, with the header saying so */
+        long at = ftell(m->f);
+        int64_t n = at < 0 ? 0 : write_sound(m);
+        if (n > 0) { h.sound = (uint64_t)at; h.sound_frames = (uint32_t)n; }
+        else if (fseek(m->f, at < 0 ? 0 : at, SEEK_SET)) bad = 1;   /* nothing, or it gave up halfway: leave no half sound behind */
+        m->c->sound_ms = n > 0 ? (double)n * 1e3 / READY_RATE : 0;
+    }
     bad |= fseek(m->f, 0, SEEK_SET) || fwrite(&h, sizeof h, 1, m->f) != 1 || fflush(m->f) || fsync(fileno(m->f));
     if (bad) { fprintf(stderr, "can't write: %s\n", strerror(errno)); return -1; }
     m->c->out = m->ngrid; m->c->bytes = m->pos;
     return 0;
 }
 
+/* ---- the sound ----
+ * Decoded once here, where there is time, and kept as plain interleaved stereo int16 at READY_RATE, so playing it is a
+ * read and nothing else. The sound is either inside the video (someone's own file) or in a file beside it (a download:
+ * see sound.h). Anything that goes wrong leaves the copy silent, which is what copies were until now. */
+static int sound_from(const char *path, AVFormatContext **fmt, AVCodecContext **dec, int *stream) {
+    const AVCodec *codec = 0;
+    if (avformat_open_input(fmt, path, 0, 0) < 0) return -1;
+    if (avformat_find_stream_info(*fmt, 0) < 0) return -1;
+    *stream = av_find_best_stream(*fmt, AVMEDIA_TYPE_AUDIO, -1, -1, &codec, 0);
+    if (*stream < 0 || !codec || !(*dec = avcodec_alloc_context3(codec))) return -1;
+    if (avcodec_parameters_to_context(*dec, (*fmt)->streams[*stream]->codecpar) < 0) return -1;
+    (*dec)->thread_count = 1;
+    return avcodec_open2(*dec, codec, 0) < 0 ? -1 : 0;
+}
+static int64_t write_sound(struct maker *m) {
+    char beside[1100];
+    AVFormatContext *fmt = 0;
+    AVCodecContext *dec = 0;
+    SwrContext *swr = 0;
+    AVFrame *in = av_frame_alloc();
+    AVPacket *pkt = av_packet_alloc();
+    uint8_t *out = 0;
+    int stream = -1, out_cap = 0;
+    int64_t frames = 0;
+    if (!in || !pkt) goto done;
+    if (sound_from(m->from, &fmt, &dec, &stream)) {   /* nothing inside the video: a download keeps it beside */
+        avcodec_free_context(&dec); avformat_close_input(&fmt);
+        if (sound_beside(m->from, beside, sizeof beside) || sound_from(beside, &fmt, &dec, &stream)) goto done;
+    }
+    AVChannelLayout stereo = AV_CHANNEL_LAYOUT_STEREO;
+    if (swr_alloc_set_opts2(&swr, &stereo, AV_SAMPLE_FMT_S16, READY_RATE, &dec->ch_layout, dec->sample_fmt, dec->sample_rate, 0, 0) < 0 || swr_init(swr) < 0) goto done;
+    for (unsigned i = 0; i < fmt->nb_streams; i++) if ((int)i != stream) fmt->streams[i]->discard = AVDISCARD_ALL;
+    for (int eof = 0; !eof;) {
+        int e = av_read_frame(fmt, pkt);
+        if (e < 0) { eof = 1; avcodec_send_packet(dec, 0); }
+        else { if (pkt->stream_index == stream) avcodec_send_packet(dec, pkt); av_packet_unref(pkt); }
+        while (avcodec_receive_frame(dec, in) >= 0) {
+            int want = (int)swr_get_out_samples(swr, in->nb_samples) + 64, need = want * 4;
+            if (need > out_cap) { uint8_t *bigger = realloc(out, (size_t)need); if (!bigger) { frames = 0; goto done; } out = bigger; out_cap = need; }
+            int got = swr_convert(swr, &out, want, (const uint8_t **)in->extended_data, in->nb_samples);
+            av_frame_unref(in);
+            if (got < 0) { frames = 0; goto done; }
+            if (got && fwrite(out, 4, (size_t)got, m->f) != (size_t)got) { frames = 0; goto done; }
+            frames += got;
+            if (frames > (int64_t)READY_RATE * READY_LONGEST_S) { frames = 0; goto done; }
+        }
+    }
+    for (;;) {   /* whatever the resampler still holds */
+        int got = swr_convert(swr, &out, out_cap / 4, 0, 0);
+        if (got <= 0) break;
+        if (fwrite(out, 4, (size_t)got, m->f) != (size_t)got) { frames = 0; goto done; }
+        frames += got;
+    }
+done:
+    free(out);
+    swr_free(&swr);
+    av_frame_free(&in); av_packet_free(&pkt);
+    avcodec_free_context(&dec); avformat_close_input(&fmt);
+    return frames;
+}
+
 int ready_make(const char *from, const char *to, int screen, int threads, ready_progress tell, void *ctx, struct ready_cost *cost) {
     struct ready_cost none;
-    struct maker m = {.c = cost ? cost : &none, .screen = screen};
+    struct maker m = {.from = from, .c = cost ? cost : &none, .screen = screen};
     memset(m.c, 0, sizeof *m.c);
     double t = now();
     char tmp[1100];
@@ -310,9 +383,23 @@ int ready_open(struct ready *r, const char *path) {
         !h->biggest || h->biggest > 32 << 20 || !(h->frame_ms > 1 && h->frame_ms <= 1000) || !(r->at = malloc(h->frames * sizeof *r->at)) ||
         all_of(r->fd, r->at, h->frames * sizeof *r->at, h->index)) { ready_close(r); return -1; }
     for (uint32_t k = 0; k < h->frames; k++) if (!r->at[k].size || r->at[k].size > h->biggest) { ready_close(r); return -1; }
+    if (h->sound_frames) {   /* it says it has sound: it must really be in the file, after the index */
+        struct stat st;
+        const uint64_t end = h->sound + (uint64_t)h->sound_frames * 4;
+        if (h->sound_frames > (uint32_t)READY_RATE * READY_LONGEST_S || h->sound < h->index + (uint64_t)h->frames * sizeof *r->at ||
+            fstat(r->fd, &st) || (uint64_t)st.st_size < end) { ready_close(r); return -1; }
+    } else if (h->sound) { ready_close(r); return -1; }
     return 0;
 }
 void ready_close(struct ready *r) { if (r->fd >= 0) close(r->fd); free(r->at); *r = (struct ready){.fd = -1}; }
+
+uint32_t ready_sound(const struct ready *r, uint32_t from, int16_t *to, uint32_t frames) {
+    const uint32_t have = r->head.sound_frames;
+    uint32_t n = from >= have ? 0 : have - from < frames ? have - from : frames;
+    if (n && all_of(r->fd, to, (size_t)n * 4, r->head.sound + (uint64_t)from * 4)) n = 0;
+    if (n < frames) memset(to + (size_t)n * 2, 0, (size_t)(frames - n) * 4);
+    return n;
+}
 
 int unpacker_open(struct unpacker *u) {
     const AVCodec *j = avcodec_find_decoder(AV_CODEC_ID_MJPEG);

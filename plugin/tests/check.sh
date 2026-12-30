@@ -16,5 +16,5 @@ fi
 grep -E "^(FAIL|WARN|Result)" "$O/sim.txt"
 wait $V || BAD=1; grep -vE "^OK" "$O/validate.txt"
 wait $P || BAD=1; tail -1 "$O/preview.txt"
-wait $T || BAD=1; if [ "$1" = -v ]; then cat "$O/test.txt"; else grep -E "FAIL|slowest|cut while|first picture|alike|GOOD|FAILED" "$O/test.txt"; fi
+wait $T || BAD=1; if [ "$1" = -v ]; then cat "$O/test.txt"; else grep -E "FAIL|slowest|cut while|first picture|alike|GOOD|FAILED|^sound:" "$O/test.txt"; fi
 exit $BAD
