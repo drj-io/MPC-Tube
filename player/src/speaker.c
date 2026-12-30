@@ -63,8 +63,9 @@ static int quiet = 1;             /* the plugin is not emptying the ring, so the
  * has just started the two are the same. */
 static void telling(int i) {
     const struct sounding *s = &have[i];
+    if (s->fd < 0 || !s->frames || s->step <= 0) { __atomic_store_n(&sounding[i], 0, __ATOMIC_RELAXED); return; }   /* step is 0 for a silent slot: no clock, and nothing to divide by */
     const uint32_t began = s->from - (uint32_t)(int32_t)llround((s->first - s->begin) / s->step);
-    __atomic_store_n(&sounding[i], s->fd >= 0 && s->frames ? ((uint64_t)s->serial << 32) | began : 0, __ATOMIC_RELAXED);
+    __atomic_store_n(&sounding[i], ((uint64_t)s->serial << 32) | began, __ATOMIC_RELAXED);
 }
 
 static void forget(struct sounding *s) { if (s->fd >= 0) close(s->fd); s->fd = -1; s->frames = 0; }

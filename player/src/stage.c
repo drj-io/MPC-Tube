@@ -342,12 +342,19 @@ int main(int argc, char **argv) {
                 }
             }
         }
-        /* 2. notes: the newest wins */
+        /* 2. notes: within one pass of this loop the newest hit wins, which is what a fast cut wants */
         uint32_t after = tube_get(&l->after);
         struct tube_event e;
         int hit = NONE, card = NONE; /* card: a pad that isn't ready was hit. The screen shows how far it is, unless a video is playing */
         double card_at = 0;
-        while (tube_pop(l, &e)) {
+        while (tube_peek(l, &e)) {
+            /* Two pads struck at the same tick reach us in one pass, and only the newest hit would survive it. That is
+             * right for a fast cut, where a finger has moved on, but wrong for a sequence firing two pads at once: the
+             * other one would never play at all, whatever its layer or mute group says. So a hit that lands on top of
+             * one already waiting stays in the ring, and starts on the next pass a millisecond or two later. Two
+             * videos at once is what the two sides are for. A second strike on the same pad still overtakes. */
+            if ((e.kind == TUBE_HIT || e.kind == TUBE_HIT_OR_STOP) && hit != NONE && (int)e.n != hit) break;
+            tube_pop(l, &e);
             if (e.kind == TUBE_HEARD) { if (++told <= 3000) fprintf(stderr, "midi %.1f: %02x %d %d\n", e.at_ns / 1e6, e.n >> 16, e.n >> 8 & 255, e.n & 255); continue; }
             if (e.kind == TUBE_PEEK) {
                 int what = (int)(e.n >> 16 & 255), on = 0; /* on: this pad is playing, so a new look shows by itself */

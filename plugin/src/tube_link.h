@@ -177,6 +177,13 @@ static inline int tube_push(struct tube_link *l, uint32_t kind, uint32_t n, uint
     tube_set(&l->head, h + 1);
     return 1;
 }
+/* one reader, looking without taking: the next tube_pop gets the same event. 0 if there's nothing new */
+static inline int tube_peek(struct tube_link *l, struct tube_event *e) {
+    uint32_t t = __atomic_load_n(&l->tail, __ATOMIC_RELAXED);
+    if (t == tube_get(&l->head)) return 0;
+    *e = l->ring[t % TUBE_RING];
+    return 1;
+}
 /* one reader. 0 if there's nothing new */
 static inline int tube_pop(struct tube_link *l, struct tube_event *e) {
     uint32_t t = __atomic_load_n(&l->tail, __ATOMIC_RELAXED);

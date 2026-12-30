@@ -607,6 +607,15 @@ static void layers(void* lib)   // two videos at once. test.sh compares the pict
         m.set(Key, green); m.run(400); settled();
 
         m.tap(ShowPreview); m.run(60); m.block(36); m.run(100); m.block(41); m.run(150); check(where() == "78 32 240 384", "two videos in the corner"); stop(); m.tap(ShowFull); m.run(60);
+        /* Two pads struck in the same block, the way a sequence fires two at one tick. Both play: the stage used to
+         * take only the newest hit out of a pass of its loop, which is right for a fast cut and wrong for a chord.
+         * BOX is the keyed box over the base picture, so this only holds if the pad struck first is still there. The
+         * slower video has to be the one struck last: the picture is saved the moment the last hit first paints, and
+         * a keyed video takes about ten milliseconds to get its first frame out. */
+        stop(); m.run(300);
+        m.block(36, false, false, 41); m.run(400);
+        check(covered(), "two pads struck in the same block both play"); expect(BOX);
+        stop(); m.run(200);
         pad(38); saved = save(m);
         std::printf("      slowest audio block %.0f us, of which %.0f its own work\n", m.worst, m.work);
     }
@@ -926,6 +935,20 @@ static void sounding(void* lib)   // a clip's own sound comes out, and what is o
     check(covered() && m.loud > .02f && m.text(Semi) == "-24", "tuned right down while it plays, it is still there and still heard");
     m.run(1800); check(!covered(), "and it ends where it had got to, not where it started");
     m.allOff(); m.run(100); m.set(Semi, .5f); m.run(300); check(m.text(Semi) == "0", "in tune again");
+
+    /* Backwards and Bounce play silent on purpose: sound cannot be run backwards cheaply, and a reversed ready copy
+     * would cost as much again (docs/architecture.md). The clip itself still plays, and the sound comes back with
+     * Forward: being silent must not be the clip failing to play. */
+    m.block(36); m.run(40); m.allOff(); m.run(300);
+    m.set(Way, .5f); m.run(400); check(m.text(Way) == "Backwards", "set to Backwards");
+    m.loud = 0; m.block(36); m.run(400); check(covered() && m.loud == 0, "a sounding clip set Backwards plays, and is silent");
+    m.allOff(); m.run(300);
+    m.set(Way, 1.f); m.run(400); check(m.text(Way) == "Bounce", "set to Bounce");
+    m.loud = 0; m.block(36); m.run(400); check(covered() && m.loud == 0, "and Bounce plays, and is silent too");
+    m.allOff(); m.run(300);
+    m.set(Way, 0.f); m.run(400); m.loud = 0; m.block(36); m.run(400);
+    check(covered() && m.loud > .02f, "back to Forward, and its sound comes back");
+    m.allOff(); m.run(300);
 
     // a project from before 0.8 has no Sound in it, and every pad comes up all the way
     m.set(Sound, .4f); m.run(200); check(m.text(Sound) == "40%", "turned down to 40");
