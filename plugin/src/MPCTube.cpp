@@ -436,6 +436,7 @@ public:
         if (i == kHue) { const long v = std::lround(plain); out = (v > 0 ? "+" : "") + std::to_string(v) + "\u00b0"; return true; }
         if (i == kLoops) { const long v = std::lround(plain); out = v ? std::to_string(v) : std::string("Endless"); return true; }
         if (i == kAmount || i == kSoft || i == kLow || i == kHigh) { out = std::to_string(std::lround(plain)) + "%"; return true; }
+        if (i == kSound || i == kSoundAll) { const long v = std::lround(plain); out = v ? std::to_string(v) + "%" : "Off"; return true; }
         if (i == kCardsPage) { out = std::string("Bank ") + (char)('A' + std::max(0, (int)std::lround(plain)) % kBanks); return true; }
         return false;
     }
@@ -1000,6 +1001,8 @@ private:
             }
             changed = buttons = true;
         }
+        for (int i = 0; i < 2; ++i)   // All Sound belongs to no pad, so its two buttons move it on their own
+            if (tapped(kSoundAllStep0 + i)) put(kSoundAll, std::min(100, std::max(0, getInt(kSoundAll) + (i ? 5 : -5))));
         if (tapped(kCenter) && some) { how.look.pos_x = how.look.pos_y = 0; still = TUBE_STILL_MIDDLE; changed = buttons = true; }
         if (tapped(kCopy))
         {

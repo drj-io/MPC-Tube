@@ -25,7 +25,7 @@ enum { Video = 1, After = 2, Note = 3, Forget = 11, Status = 12, Info = 13, Row 
        Browsing = 48, Change = 49, Up = 50, Use = 51, Prev = 52, Next = 53, Card = 54, CardNote = 70, CardName = 86, CardsPage = 102, CardsPrev = 103, CardsNext = 104, Clear = 105,
        Preview = 106, ShowFull = 107, ShowPreview = 108, ShowOff = 109, Scroll = 110, Scrolls = 111, CardMore = 112,
        TouchY = 129, Title = 130, Start = 131, Stop = 132, Speed = 133, Color = 134, Dark = 135, Zoom = 136, PosX = 137, PosY = 138, Style = 139, Reverse = 140,
-       FlipX = 141, FlipY = 142, Invert = 143, Fit = 144, Nudge = 145, Copy = 157, Paste = 158, Reset = 159, Center = 160, SetA1 = 161, Layer = 162, Group = 163, Amount = 164, Soft = 165, Key = 166, Behind = 167, Step = 168, PadPlace = 181, PadName = 182, PadMore = 183, PadInfo = 184, Turn = 185, Press = 186, Pointer = 187, ListAt = 188, Spot = 189, Undo = 190, Low = 191, High = 192, StepMore = 193, CardPlay = 197, CardFilled = 213, Try = 229, Hue = 230, Loops = 231, HueStep = 232, Way = 236 };
+       FlipX = 141, FlipY = 142, Invert = 143, Fit = 144, Nudge = 145, Copy = 157, Paste = 158, Reset = 159, Center = 160, SetA1 = 161, Layer = 162, Group = 163, Amount = 164, Soft = 165, Key = 166, Behind = 167, Step = 168, PadPlace = 181, PadName = 182, PadMore = 183, PadInfo = 184, Turn = 185, Press = 186, Pointer = 187, ListAt = 188, Spot = 189, Undo = 190, Low = 191, High = 192, StepMore = 193, CardPlay = 197, CardFilled = 213, Try = 229, Hue = 230, Loops = 231, HueStep = 232, Way = 236, Sound = 239, SoundStep = 240, SoundAll = 242, SoundAllStep = 243 };
 enum { Dim = 1, Folder = 2, Film = 3, UpRow = 4 };
 
 struct Mpc
@@ -877,6 +877,28 @@ static void sounding(void* lib)   // a clip's own sound comes out, and what is o
     m.allOff(); m.run(100);
     m.block(37); m.run(600); check(!covered(), "a silent one keeps to the clock");
     m.pace = 1; m.allOff(); m.run(200);
+
+    // the two levels: the pad's own, and the one over all of them
+    check(m.text(Sound) == "100%" && m.text(SoundAll) == "100%", "both start all the way up");
+    m.block(36); m.run(40); m.allOff(); m.run(100);
+    m.set(Style, 1.f / 3); m.run(200);   // Loop, so it is still going while the levels are moved about
+    m.block(36); m.run(300); m.loud = 0; m.run(200); check(m.loud > .02f, "the tone is playing");
+    m.set(Sound, 0); m.run(200); m.loud = 0; m.run(200);
+    check(m.loud == 0 && covered() && m.text(Sound) == "Off", "this pad turned off is silent, and still on screen");
+    m.set(Sound, 1); m.run(200); m.loud = 0; m.run(200); check(m.loud > .02f, "and comes back where it would have been");
+    m.set(SoundAll, 0); m.run(200); m.loud = 0; m.run(200); check(m.loud == 0 && covered(), "all pads off is silent too");
+    m.set(SoundAll, 1); m.run(200); m.loud = 0; m.run(200); check(m.loud > .02f, "and back");
+    m.tap(SoundStep); m.run(60); check(m.text(Sound) == "95%", "a step down moves this pad by five");
+    m.tap(SoundAllStep + 1); m.run(60); check(m.text(SoundAll) == "100%", "and the one over all of them stops at the top");
+    m.allOff(); m.run(200); m.set(Style, 0); m.run(200);
+
+    // a project from before 0.8 has no Sound in it, and every pad comes up all the way
+    m.set(Sound, .4f); m.run(200); check(m.text(Sound) == "40%", "turned down to 40");
+    std::vector<uint8_t> saved = save(m);
+    const size_t at = std::string(saved.begin(), saved.end()).rfind("TUBE");
+    check(at != std::string::npos && saved[at + 4] == 3, "the project says version 3");
+    saved[at + 4] = 2;   // what 0.7 wrote: that byte of `how` was padding then, always 0
+    { Mpc back(lib); load(back, saved); back.run(300); check(back.text(Sound) == "100%", "an older project comes up with its sound all the way up"); }
 }
 
 int main(int argc, char** argv)

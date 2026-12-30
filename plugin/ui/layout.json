@@ -96,5 +96,11 @@
       {"id": "behind2", "param": "Behind", "of": 4, "at": 2, "text": "Pink", "box": [909, 538, 165, 72]},
       {"id": "behind3", "param": "Behind", "of": 4, "at": 3, "text": "MPC", "box": [1084, 538, 164, 72]}
     ]
+  },
+  "sound": {
+    "captions": [],
+    "sliders": [["Sound", "This<br>pad", 17, 202], ["All Sound", "All<br>pads", 19, 286]],
+    "notes": [{"box": [448, 420, 800, 160], "text": "Sound comes from the video's own file and goes out through this plugin's track, so the MPC's own mixer has it. Backwards and Bounce play silent."}],
+    "buttons": []
   }
 }

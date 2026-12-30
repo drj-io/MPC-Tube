@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const puppeteer = createRequire(process.env.PUPPETEER_FROM || import.meta.url)('puppeteer-core');
 const at = (p) => fileURLToPath(new URL(p, import.meta.url));
 const L = JSON.parse(readFileSync(at('layout.json')));
-const pages = ['pads', 'videos', 'play', 'look', 'layer'];
+const pages = ['pads', 'videos', 'play', 'look', 'layer', 'sound'];
 const skins = at('../skins/'), tiles = at('../browser_images/');
 mkdirSync(skins, { recursive: true }); mkdirSync(tiles, { recursive: true });
 const b = await puppeteer.launch({ headless: true, executablePath: process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
@@ -29,7 +29,7 @@ await p.evaluate((L, pages) => {
   put('videos', '', [r.x, r.y, r.w, r.h], '<div class="mark"></div>', 'row');
   put('videos', '', [r.x, r.y, r.w, r.h], '<div class="point"></div>', 'point');   // the wheel's pointer: a row, or a ring round a button
   put('videos', '', [ring.x, ring.upper, ring.w, ring.h], '<div class="round"></div>', 'ring');
-  for (const page of ['play', 'look', 'layer']) put(page, 'slot', L.card.box);
+  for (const page of ['play', 'look', 'layer', 'sound']) put(page, 'slot', L.card.box);
   const w = L.where, cell = (n) => [w.x + (n % 4) * w.step, w.y + (3 - Math.floor(n / 4)) * w.step, w.cell, w.cell];   // A01 at the bottom left
   for (let n = 0; n < 16; n++) { for (const page of pages) put(page, 'cell', cell(n)); put('pads', 'cell lit', cell(n), '', 'place' + (n + 1)); }
   const [px, py, pw, ph] = L.preview;
@@ -37,6 +37,7 @@ await p.evaluate((L, pages) => {
     put(page, 'tv', [px - 4, py - 4, pw + 8, ph + 8], '');
     for (const [text, ...box] of L[page].captions) put(page, 'cap', box, text);
     for (const w of L[page].words || []) put(page, 'cap word', w.box, `<span>${w.text}</span>`, page + '-' + w.id);   // words that come and go: a picture of their own
+    for (const n of L[page].notes || []) put(page, 'note', n.box, n.text);
     for (const k of L[page].buttons) {
       const kind = k.id.replace(/\d/, '');
       put(page, '', k.box, `<div class="btn ${kind} ${/back|next/.test(kind) ? 'arrow' : ''}"><span>${k.text}</span></div>`, page + '-' + k.id);
@@ -44,7 +45,7 @@ await p.evaluate((L, pages) => {
   }
   put('pads', '', L.preview, '<div class="window"><i></i><b class="go">Tap to preview</b><b class="end">Tap to stop</b></div>', 'preview');
   const s = L.sliders;
-  for (const page of ['play', 'look', 'layer']) for (const [param, text, , y, when] of L[page].sliders) {
+  for (const page of ['play', 'look', 'layer', 'sound']) for (const [param, text, , y, when] of L[page].sliders) {
     if (when) { put(page, 'cap', [s.caption[0], y, s.caption[1], s.h], text, `cap-${param}`.replace(/ /g, '').toLowerCase() + '-' + when); continue; }   // comes and goes: a picture of its own
     put(page, 'cap', [s.caption[0], y, s.caption[1], s.h], text);
     put(page, param === L[page].rainbow ? 'bar rainbow' : 'bar', [s.bar[0], y, s.bar[1], s.h]);

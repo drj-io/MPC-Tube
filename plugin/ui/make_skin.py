@@ -171,6 +171,7 @@ def settings(page):
 play = settings('play')
 look = settings('look') + [pad('position', 'Position X', 'Position Y', L['look']['position'], 'puck')]
 layer = settings('layer')
+sound = settings('sound')
 
 
 def component(parts, art, actions=()):
@@ -197,19 +198,23 @@ page = {'version': 1, 'componentDefinitions': {'version': 2, 'importFiles': [], 
                                          {'key': pointer, 'value': ['None'] + [str(n) for n in range(1, 9)] + ['Upper', 'Lower']}, {'key': P('Pad Place'), 'value': ['None'] + [str(n) for n in range(1, 17)]}, {'key': P('List Shows'), 'value': ['Videos', 'Drives', 'Folder', 'Get']},
                                          {'key': P('Key'), 'value': ['Off', 'Green', 'Blue', 'Black', 'White', 'Luma']}, {'key': P('Behind'), 'value': ['Black', 'White', 'Pink', 'MPC']}] + kinds,
         'info': {'version': 1, 'type': 'CompleteDescription'}, 'tabs': [tab('PADS', 0, pads, 'pads.png'), tab('VIDEOS', 1, [page_of_videos], 'videos.png'),
-                                                                         tab('PLAY', 2, play, 'play.png'), tab('LOOK', 3, look, 'look.png'), tab('LAYER', 4, layer, 'layer.png')]}
+                                                                         tab('PLAY', 2, play, 'play.png'), tab('LOOK', 3, look, 'look.png'), tab('LAYER', 4, layer, 'layer.png'),
+                                                                         tab('SOUND', 5, sound, 'sound.png')]}
 json.dump({'pageData': page}, open(os.path.join(OUT, 'TUI.json'), 'w'), indent=1)
 
 # Physical knobs 1 and 2 are "Q-Link 13" and "Q-Link 9" in this file (checked on the XL, 2026-11-24).
 def knobs(*names):   # down the first column, then the second
     k = {'Q-Link %d' % n: -1 for n in range(1, 17)}
-    for n, name in zip((13, 9, 5, 1, 14, 10, 6, 2), names):
+    for n, name in zip((13, 9, 5, 1, 14, 10, 6, 2, 15, 11, 7, 3, 16, 12, 8, 4), names):
         k['Q-Link %d' % n] = INDEX[name]
     return k
 
 
-tabs = [knobs('Video', 'Preview'), knobs('Video', 'Preview'), knobs('Start', 'Stop', 'Speed', 'Play Style', 'Loops', 'Direction'), knobs('Color', 'Hue', 'After Dark', 'Zoom', 'Position X', 'Position Y'),
-        knobs('Layer', 'Mute Group', 'Key', 'Key Amount', 'Key Softness', 'Behind', 'Key Low', 'Key High')]
+tabs = [knobs('Video', 'Preview', 'Sound', 'All Sound'), knobs('Video', 'Preview', 'Sound', 'All Sound'),
+        knobs('Start', 'Stop', 'Speed', 'Play Style', 'Loops', 'Direction', 'Sound', 'All Sound'),
+        knobs('Color', 'Hue', 'After Dark', 'Zoom', 'Position X', 'Position Y', 'Sound', 'All Sound'),
+        knobs('Layer', 'Mute Group', 'Key', 'Key Amount', 'Key Softness', 'Behind', 'Key Low', 'Key High', 'Sound', 'All Sound'),
+        knobs('Sound', 'All Sound')]
 json.dump({'version': 4, 'info': {'version': 1, 'type': 'CompleteDescription'},
            'Screen Mode Q-Links': {'version': 4, 'map': [{'Tab': t, 'SubTab': 1, 'Bank Direction': 'RowTopDown', 'Q-Links': k} for t, k in enumerate(tabs, 1)]},
            'Program Mode Q-Links': tabs[0]}, open(os.path.join(OUT, 'Q-Links.json'), 'w'), indent=1)
