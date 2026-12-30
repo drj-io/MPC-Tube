@@ -3,6 +3,7 @@
  * Nobody ever waits for the other. C and C++. */
 #pragma once
 #include "look.h"
+#include <math.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -66,6 +67,8 @@ struct tube_how {
     int16_t hue;               /* since 0.6.7: turns every color, -180 to 180 degrees. Up goes from red to yellow to green */
     uint8_t loops;             /* since 0.6.7: how many times a loop goes round, then it ends like a one-shot. 0: until something stops it */
     uint8_t bounce;            /* since 0.6.7: 1 plays there and back. Speed is above 0 then */
+    int16_t tune;              /* since 0.8.1: how far it is tuned, in cents, -2400 to 2400. This is what plays; `speed`
+                                * is the same setting as a rounded percent, kept in step. 0 is as filmed */
 };
 struct tube_pad { struct tube_how how; char path[TUBE_PATH]; }; /* no path: nothing on this pad */
 struct tube_shared_pad { uint32_t seq; struct tube_pad pad; };
@@ -185,6 +188,24 @@ static inline int tube_pop(struct tube_link *l, struct tube_event *e) {
 static inline int tube_after(int style, int page) { /* TUBE_AFTER_... for a pad */
     return style == TUBE_STYLE_ONCE ? TUBE_AFTER_MPC : style == TUBE_STYLE_LOOP || style == TUBE_STYLE_HELD ? TUBE_AFTER_LOOP : style == TUBE_STYLE_FREEZE ? TUBE_AFTER_HOLD : page;
 }
+/* Speed and Tune are one setting in two units: 25% to 400% is exactly -24 to +24 semitones, so they cover the same
+ * ground. Cents are what we keep, because a percent cannot say 10 cents: at 25% one percent is more than half a
+ * semitone. The video speeds up and slows down with the tuning, the way a sampler does. */
+#define TUBE_TUNE_MAX 2400
+static inline double tube_rate(int cents) {   /* cents to a speed multiplier: 0 is 1.0, +1200 is 2.0 */
+    return pow(2.0, (double)cents / 1200.0);
+}
+static inline int tube_cents(double rate) {   /* and back, to the nearest cent */
+    const double c = rate > 0 ? 1200.0 * log2(rate) : 0;
+    return (int)(c < 0 ? c - .5 : c + .5);
+}
+static inline int tube_tune_clamp(int cents) { return cents > TUBE_TUNE_MAX ? TUBE_TUNE_MAX : cents < -TUBE_TUNE_MAX ? -TUBE_TUNE_MAX : cents; }
+/* The percent that goes with a tuning, for the Speed slider and for what a project saves */
+static inline int tube_percent(int cents) {
+    const double p = tube_rate(cents) * 100.0;
+    return (int)(p + .5);
+}
+
 static inline struct tube_how tube_how_plain(void) {
     struct tube_how h;
     memset(&h, 0, sizeof h);

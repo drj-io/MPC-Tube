@@ -32,7 +32,9 @@ struct sounding {
     uint64_t at;                  /* where its sound starts in the file */
     uint32_t frames;              /* how much sound it has */
     uint32_t from;                /* the ring frame this voice started on */
-    double first;                 /* its first sound frame: what Start trims to */
+    double first;                 /* the sound frame it is at when the ring reaches `from`: Start's trim, plus however
+                                   * far it had already got if its settings changed while it played */
+    double begin;                 /* where Start trims to, which is where a loop goes back to */
     double last;                  /* one past its last, for a loop and for the end */
     double step;                  /* clip sound frames per ring frame: speed, and 48 kHz against the MPC's rate */
     float gain;                   /* the pad's own Sound setting, 0 to 1 */
@@ -50,12 +52,20 @@ static struct sounding have[2];   /* what this thread is playing. Only this thre
 static int16_t *chunk[2];         /* CHUNK frames of each, interleaved stereo */
 static uint32_t chunk_at[2];      /* the first frame in chunk[i] */
 static uint32_t chunk_n[2];       /* how many frames are really there */
-/* What the main loop may ask about: the serial above the ring frame the voice began on, in one word so the pair is never
- * torn. 0 means that slot makes no sound. Written here, read anywhere. */
+/* What the main loop may ask about: the serial above a ring frame, in one word so the pair is never torn. 0 means that
+ * slot makes no sound. Written here, read anywhere. */
 static uint64_t sounding[2];
 static int quiet = 1;             /* the plugin is not emptying the ring, so there is no clock to offer */
 
-static void telling(int i) { __atomic_store_n(&sounding[i], have[i].fd >= 0 && have[i].frames ? ((uint64_t)have[i].serial << 32) | have[i].from : 0, __ATOMIC_RELAXED); }
+/* The ring frame published is not where the voice was handed to us but where it would have begun had it played from its
+ * trim all the way at the speed it has now. The main loop reads the gap from `taken` as how long the clip has been
+ * running, so a voice whose settings changed while it played keeps its place instead of starting over. For a voice that
+ * has just started the two are the same. */
+static void telling(int i) {
+    const struct sounding *s = &have[i];
+    const uint32_t began = s->from - (uint32_t)(int32_t)llround((s->first - s->begin) / s->step);
+    __atomic_store_n(&sounding[i], s->fd >= 0 && s->frames ? ((uint64_t)s->serial << 32) | began : 0, __ATOMIC_RELAXED);
+}
 
 static void forget(struct sounding *s) { if (s->fd >= 0) close(s->fd); s->fd = -1; s->frames = 0; }
 
@@ -71,10 +81,9 @@ static void adopt(void) {
     pthread_mutex_unlock(&mu);
     for (int i = 0; i < 2; i++) {
         const int same = have[i].fd >= 0 && fetched[i].fd >= 0 && fetched[i].serial == have[i].serial;
-        if (same) {                      /* the same voice with new settings: it carries on from where it is */
+        if (same) {                      /* the same copy: keep the handle we have rather than swapping two of the same */
             close(fetched[i].fd);
             fetched[i].fd = have[i].fd;
-            fetched[i].from = have[i].from;
         } else {
             if (have[i].fd >= 0) forget(&have[i]);
             chunk_n[i] = 0; chunk_at[i] = 0;
@@ -114,8 +123,8 @@ static void render(uint32_t from, uint32_t to) {
             if (s->fd < 0 || !s->frames) continue;
             double at = s->first + (double)(int32_t)(f - s->from) * s->step;
             if (at >= s->last) {
-                if (!s->loop || s->last <= s->first + 1) { forget(s); telling(i); continue; }
-                at = s->first + fmod(at - s->first, s->last - s->first);
+                if (!s->loop || s->last <= s->begin + 1) { forget(s); telling(i); continue; }
+                at = s->begin + fmod(at - s->begin, s->last - s->begin);
             }
             if (s->gain <= 0) continue;   /* turned down to nothing: it keeps its place but nothing is read, so a clip
                                            * turned back up carries on where it would have been */
@@ -171,6 +180,8 @@ void speaker_close(void) {
     for (int i = 0; i < 2; i++) { forget(&have[i]); telling(i); forget(&want[i]); free(chunk[i]); chunk[i] = 0; }
 }
 
+/* How long this voice's clip has been running, in wall milliseconds at the speed it has now, counted from the ring
+ * rather than the clock. Below zero for the first few milliseconds, while the sound is still only written, not heard. */
 int speaker_elapsed(uint32_t serial, double *ms) {
     if (!L || !serial || __atomic_load_n(&quiet, __ATOMIC_RELAXED)) return 0;
     const uint32_t rate = tube_get(&L->rate);
@@ -187,17 +198,26 @@ int speaker_elapsed(uint32_t serial, double *ms) {
 unsigned speaker_starved(void) { return L ? tube_get(&L->starved) : 0u; }
 
 /* Works out what a voice sounds like, for the thread to pick up. Everything expensive (the dup) happens before the lock. */
-static void describe(struct sounding *to, const struct voice *v, uint32_t rate, uint32_t now) {
+static void describe(struct sounding *to, const struct voice *v, uint32_t rate, uint32_t now, double at, double ahead_ms) {
     memset(to, 0, sizeof *to);
     to->fd = -1;
     if (!v || !v->cue.reel || !v->cue.ready || !v->cue.ready->head.sound_frames || v->still) return;
     if (v->cue.backwards || v->cue.bounce) return;   /* sound only goes forwards: see the notes in docs/roadmap.md */
     const struct ready_head *h = &v->cue.ready->head;
     const double ms_per = h->frame_ms, per_ms = READY_RATE / 1000.0;
-    to->first = v->cue.in * ms_per * per_ms;
+    to->begin = v->cue.in * ms_per * per_ms;
     to->last = v->cue.out * ms_per * per_ms;
     if (to->last > h->sound_frames) to->last = h->sound_frames;
-    if (to->last <= to->first) return;
+    if (to->last <= to->begin) return;
+    /* Where it will be by the time the plugin reaches the ring frame we start writing at. A voice that has just started
+     * is at its trim; one whose settings changed while it played carries on instead of jumping back. */
+    double on = (at - v->t0 + ahead_ms) * v->cue.speed;
+    if (on < 0) on = 0;
+    to->first = to->begin + on * per_ms;
+    if (to->first >= to->last) {   /* past its end already: only a loop has anywhere to go */
+        if (v->style != TUBE_AFTER_LOOP) return;
+        to->first = to->begin + fmod(to->first - to->begin, to->last - to->begin);
+    }
     to->step = (double)READY_RATE / (double)rate * (v->cue.speed > 0 ? v->cue.speed : 1);
     to->gain = (float)(v->cue.sound > 100 ? 100 : v->cue.sound) / 100.f;
     to->loop = v->style == TUBE_AFTER_LOOP;   /* the settled one: it takes the page's default into account */
@@ -208,14 +228,18 @@ static void describe(struct sounding *to, const struct voice *v, uint32_t rate, 
     to->fd = dup(v->cue.ready->fd);
 }
 
-void speaker_voices(const struct voice *a, const struct voice *b) {
+void speaker_voices(const struct voice *a, const struct voice *b, double at) {
     if (!L) return;
     const uint32_t rate = tube_get(&L->rate);
     if (rate < 8000 || rate > 384000) return;
+    const uint32_t taken = tube_get(&L->taken);
     const uint32_t now = tube_get(&L->filled);   /* a voice starts from the next sound the plugin has not heard yet */
+    uint32_t waiting = now - taken;
+    if (waiting > TUBE_SOUND) waiting = 0;
+    const double ahead_ms = (double)waiting * 1000.0 / rate;   /* what is already in the ring plays before any of this */
     struct sounding made[2];
-    describe(&made[0], a, rate, now);
-    describe(&made[1], b, rate, now);
+    describe(&made[0], a, rate, now, at, ahead_ms);
+    describe(&made[1], b, rate, now, at, ahead_ms);
     pthread_mutex_lock(&mu);
     for (int i = 0; i < 2; i++) if (fresh && want[i].fd >= 0) close(want[i].fd);   /* never picked up: ours to close */
     memcpy(want, made, sizeof want);

@@ -25,7 +25,7 @@ enum { Video = 1, After = 2, Note = 3, Forget = 11, Status = 12, Info = 13, Row 
        Browsing = 48, Change = 49, Up = 50, Use = 51, Prev = 52, Next = 53, Card = 54, CardNote = 70, CardName = 86, CardsPage = 102, CardsPrev = 103, CardsNext = 104, Clear = 105,
        Preview = 106, ShowFull = 107, ShowPreview = 108, ShowOff = 109, Scroll = 110, Scrolls = 111, CardMore = 112,
        TouchY = 129, Title = 130, Start = 131, Stop = 132, Speed = 133, Color = 134, Dark = 135, Zoom = 136, PosX = 137, PosY = 138, Style = 139, Reverse = 140,
-       FlipX = 141, FlipY = 142, Invert = 143, Fit = 144, Nudge = 145, Copy = 157, Paste = 158, Reset = 159, Center = 160, SetA1 = 161, Layer = 162, Group = 163, Amount = 164, Soft = 165, Key = 166, Behind = 167, Step = 168, PadPlace = 181, PadName = 182, PadMore = 183, PadInfo = 184, Turn = 185, Press = 186, Pointer = 187, ListAt = 188, Spot = 189, Undo = 190, Low = 191, High = 192, StepMore = 193, CardPlay = 197, CardFilled = 213, Try = 229, Hue = 230, Loops = 231, HueStep = 232, Way = 236, Sound = 239, SoundStep = 240, SoundAll = 242, SoundAllStep = 243 };
+       FlipX = 141, FlipY = 142, Invert = 143, Fit = 144, Nudge = 145, Copy = 157, Paste = 158, Reset = 159, Center = 160, SetA1 = 161, Layer = 162, Group = 163, Amount = 164, Soft = 165, Key = 166, Behind = 167, Step = 168, PadPlace = 181, PadName = 182, PadMore = 183, PadInfo = 184, Turn = 185, Press = 186, Pointer = 187, ListAt = 188, Spot = 189, Undo = 190, Low = 191, High = 192, StepMore = 193, CardPlay = 197, CardFilled = 213, Try = 229, Hue = 230, Loops = 231, HueStep = 232, Way = 236, Sound = 239, SoundStep = 240, SoundAll = 242, SoundAllStep = 243, Semi = 245, SemiStep = 246, Fine = 248, FineStep = 249 };
 enum { Dim = 1, Folder = 2, Film = 3, UpRow = 4 };
 
 struct Mpc
@@ -894,13 +894,66 @@ static void sounding(void* lib)   // a clip's own sound comes out, and what is o
     m.tap(SoundAllStep + 1); m.run(60); check(m.text(SoundAll) == "100%", "and the one over all of them stops at the top");
     m.allOff(); m.run(200); m.set(Style, 0); m.run(200);
 
+    /* Tuning. Semi and Fine are Speed in a sampler's units, so each follows the other. The plugin writes the settled
+     * values back three tenths of a second after the last move, so each change is given longer than that. */
+    check(m.text(Semi) == "0" && m.text(Fine) == "0" && m.text(Speed) == "100%", "a pad starts as filmed");
+    m.set(Semi, 1.f); m.run(500); check(m.text(Semi) == "+24" && m.text(Speed) == "400%", "the top of Semi is the top of Speed");
+    m.set(Semi, 0.f); m.run(500); check(m.text(Semi) == "-24" && m.text(Speed) == "25%", "and the bottom is the bottom");
+    m.set(Semi, 36.f / 48); m.run(500); check(m.text(Semi) == "+12" && m.text(Speed) == "200%", "an octave up is twice the speed");
+    m.set(Fine, 1.f); m.run(500); check(m.text(Fine) == "+50" && m.text(Semi) == "+12", "half a semitone stays with its semitone");
+    m.tap(FineStep); m.run(200); check(m.text(Fine) == "+45", "a step moves fine by five cents");
+    m.tap(SemiStep + 1); m.run(200); check(m.text(Semi) == "+13" && m.text(Fine) == "+45", "and a step of Semi moves one semitone, leaving Fine alone");
+    m.set(Speed, .5f); m.run(500);
+    check(m.text(Speed) == "100%" && m.text(Semi) == "0" && m.text(Fine) == "0", "and Speed back in the middle is back in tune");
+    m.set(Semi, 36.f / 48); m.run(500);
+
+    // a one-shot an octave up takes half as long, picture and sound together
+    m.loud = 0; m.block(36); m.run(300); check(m.loud > .02f && covered(), "an octave up still plays");
+    m.run(300); check(!covered(), "and a one second clip is over in half a second");
+    m.allOff(); m.run(100); m.set(Semi, .5f); m.run(200); check(m.text(Semi) == "0", "back in tune");
+
+    /* Tuning while it plays does not start it over. A speed change gives the voice a new serial, and without care the
+     * sound jumps back to the clip's start and drags the picture with it, because a sounding picture follows the sound.
+     * The clip here is most of the way through when it is tuned right down: a moment left if it kept its place, and
+     * four times the whole clip if it did not. */
+    m.allOff(); m.run(200);
+    /* Tuning while it plays does not start it over. A change of speed gives the voice a new serial, and the sound would
+     * go back to the clip's start -- taking the picture with it, because a sounding picture follows the sound. This clip
+     * is most of the way through when it is tuned right down, so it has a moment left if it kept its place and four
+     * times the whole clip if it did not: it ends about 2.1 s after the hit either way, or about 4.2 s. */
+    m.loud = 0; m.block(36); m.run(700); check(covered() && m.loud > .02f, "a clip is playing and sounding");
+    m.set(Semi, 0.f); m.loud = 0; m.run(400);
+    check(covered() && m.loud > .02f && m.text(Semi) == "-24", "tuned right down while it plays, it is still there and still heard");
+    m.run(1800); check(!covered(), "and it ends where it had got to, not where it started");
+    m.allOff(); m.run(100); m.set(Semi, .5f); m.run(300); check(m.text(Semi) == "0", "in tune again");
+
     // a project from before 0.8 has no Sound in it, and every pad comes up all the way
     m.set(Sound, .4f); m.run(200); check(m.text(Sound) == "40%", "turned down to 40");
     std::vector<uint8_t> saved = save(m);
     const size_t at = std::string(saved.begin(), saved.end()).rfind("TUBE");
-    check(at != std::string::npos && saved[at + 4] == 3, "the project says version 3");
-    saved[at + 4] = 2;   // what 0.7 wrote: that byte of `how` was padding then, always 0
+    check(at != std::string::npos && saved[at + 4] == 4, "the project says version 4");
+    saved[at + 4] = 2;   // what 0.7 wrote: those bytes of `how` were padding then, always 0
     { Mpc back(lib); load(back, saved); back.run(300); check(back.text(Sound) == "100%", "an older project comes up with its sound all the way up"); }
+
+    // 0.8.0 saved Sound but no Tune, so the tuning has to be worked out from the percent again
+    m.set(Speed, 1.f); m.run(500); check(m.text(Speed) == "400%" && m.text(Semi) == "+24", "Speed at the top");
+    std::vector<uint8_t> old3 = save(m);
+    {   // "TUBE", version, folder, then for each pad: note, the size of `how`, `how` itself, path. Tune is the last of `how`
+        const size_t base = std::string(old3.begin(), old3.end()).rfind("TUBE");
+        size_t at = base + 4;
+        auto u16 = [&] { const size_t v = (size_t)old3[at] | (size_t)old3[at + 1] << 8; at += 2; return v; };
+        u16(); old3[base + 4] = 3;
+        at += u16();
+        for (size_t pads = u16(), i = 0; i < pads; ++i)
+        {
+            ++at;
+            const size_t size = u16();
+            old3[at + size - 2] = old3[at + size - 1] = 0;   // what a project without Tune in it looks like
+            at += size;
+            at += u16();
+        }
+    }
+    { Mpc back(lib); load(back, old3); back.run(300); check(back.text(Semi) == "+24" && back.text(Speed) == "400%", "an older project finds its tuning in its speed"); }
 }
 
 int main(int argc, char** argv)

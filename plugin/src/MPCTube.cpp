@@ -72,14 +72,19 @@ enum
     kSoundStep0,                           // a step down and a step up for it
     kSoundAll = kSoundStep0 + 2,           // how loud every video is, on the PADS page. The one sound setting that isn't the pad's
     kSoundAllStep0,                        // a step down and a step up for that
-    kCount = kSoundAllStep0 + 2
+    // new in 0.8.1. Tuning: the same setting as Speed, in the units a sampler uses. The video speeds up and slows down with it
+    kSemi = kSoundAllStep0 + 2,            // semitones, -24 to 24, which is the whole of Speed's 25% to 400%
+    kSemiStep0,                            // a step down and a step up for it
+    kFine = kSemiStep0 + 2,                // cents, -50 to 50
+    kFineStep0,                            // and for that
+    kCount = kFineStep0 + 2
 };
-constexpr int kEdits1 = kFit - kStart + 1, kEdits2 = kEdits1 + kBehind - kLayer + 1, kEdits3 = kEdits2 + 2, kEdits4 = kEdits3 + 3, kEdits = kEdits4 + 1;
-constexpr int kSliders1 = 6, kSliders2 = kSliders1 + 4, kSliders3 = kSliders2 + 2, kSliders4 = kSliders3 + 2, kSliders = kSliders4 + 1;
-constexpr int editAt(int e) { return e < kEdits1 ? kStart + e : e < kEdits2 ? kLayer + e - kEdits1 : e < kEdits3 ? kLow + e - kEdits2 : e < kEdits3 + 2 ? kHue + e - kEdits3 : e < kEdits4 ? kWay : kSound; }      // the settings are in five stretches
-constexpr int editOf(int i) { return i < kLayer ? i - kStart : i < kLow ? kEdits1 + i - kLayer : i < kHue ? kEdits2 + i - kLow : i < kWay ? kEdits3 + i - kHue : i == kWay ? kEdits3 + 2 : kEdits4; }
-constexpr int sliderAt(int s) { return s < kSliders1 ? kStart + s : s < kSliders2 ? kLayer + s - kSliders1 : s < kSliders3 ? kLow + s - kSliders2 : s < kSliders4 ? kHue + s - kSliders3 : kSound; }   // and so are the sliders with a step down and up
-constexpr int stepAt(int b) { return b < 2 * kSliders1 ? kNudge0 + b : b < 2 * kSliders2 ? kStep0 + b - 2 * kSliders1 : b < 2 * kSliders3 ? kStepMore0 + b - 2 * kSliders2 : b < 2 * kSliders4 ? kHueStep0 + b - 2 * kSliders3 : kSoundStep0 + b - 2 * kSliders4; }
+constexpr int kEdits1 = kFit - kStart + 1, kEdits2 = kEdits1 + kBehind - kLayer + 1, kEdits3 = kEdits2 + 2, kEdits4 = kEdits3 + 3, kEdits5 = kEdits4 + 1, kEdits = kEdits5 + 2;
+constexpr int kSliders1 = 6, kSliders2 = kSliders1 + 4, kSliders3 = kSliders2 + 2, kSliders4 = kSliders3 + 2, kSliders5 = kSliders4 + 1, kSliders = kSliders5 + 2;
+constexpr int editAt(int e) { return e < kEdits1 ? kStart + e : e < kEdits2 ? kLayer + e - kEdits1 : e < kEdits3 ? kLow + e - kEdits2 : e < kEdits3 + 2 ? kHue + e - kEdits3 : e < kEdits4 ? kWay : e < kEdits5 ? kSound : e == kEdits5 ? kSemi : kFine; }      // the settings are in six stretches
+constexpr int editOf(int i) { return i < kLayer ? i - kStart : i < kLow ? kEdits1 + i - kLayer : i < kHue ? kEdits2 + i - kLow : i < kWay ? kEdits3 + i - kHue : i == kWay ? kEdits3 + 2 : i == kSound ? kEdits4 : i == kSemi ? kEdits5 : kEdits5 + 1; }
+constexpr int sliderAt(int s) { return s < kSliders1 ? kStart + s : s < kSliders2 ? kLayer + s - kSliders1 : s < kSliders3 ? kLow + s - kSliders2 : s < kSliders4 ? kHue + s - kSliders3 : s < kSliders5 ? kSound : s == kSliders5 ? kSemi : kFine; }   // and so are the sliders with a step down and up
+constexpr int stepAt(int b) { return b < 2 * kSliders1 ? kNudge0 + b : b < 2 * kSliders2 ? kStep0 + b - 2 * kSliders1 : b < 2 * kSliders3 ? kStepMore0 + b - 2 * kSliders2 : b < 2 * kSliders4 ? kHueStep0 + b - 2 * kSliders3 : b < 2 * kSliders5 ? kSoundStep0 + b - 2 * kSliders4 : b < 2 * kSliders5 + 2 ? kSemiStep0 + b - 2 * kSliders5 : kFineStep0 + b - 2 * kSliders5 - 2; }
 constexpr uint32_t kKeys[5] = { 0, 0x10d030, 0x0030d8, 0x000000, 0xffffff };                 // Off, then between a screen on paper and one on film
 constexpr uint32_t kBacks[3] = { 0x000000, 0xffffff, 0xff1f8f };                             // and then the MPC's own screen
 const char* const kSceneNames[kScenes] = { "Night Drive", "Mirror Ball", "Levels", "Tunnel" };
@@ -188,6 +193,10 @@ public:
         for (int i = 17; i <= 18; ++i) hidden(button(("nudge" + std::to_string(i)).c_str(), ("Nudge " + std::to_string(i)).c_str()));
         addParam(mpc::intParam("soundall", "All Sound", 0, 100, 100));
         for (int i = 19; i <= 20; ++i) hidden(button(("nudge" + std::to_string(i)).c_str(), ("Nudge " + std::to_string(i)).c_str()));
+        hidden(mpc::intParam("semi", "Semi", -24, 24, 0));
+        for (int i = 21; i <= 22; ++i) hidden(button(("nudge" + std::to_string(i)).c_str(), ("Nudge " + std::to_string(i)).c_str()));
+        hidden(mpc::intParam("fine", "Fine", -50, 50, 0));
+        for (int i = 23; i <= 24; ++i) hidden(button(("nudge" + std::to_string(i)).c_str(), ("Nudge " + std::to_string(i)).c_str()));
         for (tube_pad& p : pads_) p = {};
         for (uint32_t& i : infoSeen_) i = 0;
         for (auto& c : cards_) c.store(-1, std::memory_order_relaxed);
@@ -301,7 +310,7 @@ public:
         }
         const char magic[4] = { 'T', 'U', 'B', 'E' };
         out.insert(out.end(), magic, magic + 4);
-        put16(out, 3);   // 3: `how` carries Sound. Anything older wrote 0 there as padding
+        put16(out, 4);   // 3: `how` carries Sound. 4: and Tune, which anything older only had as Speed's percent
         putText(out, folder);
         put16(out, n);
         out.insert(out.end(), pads.begin(), pads.end());
@@ -334,6 +343,7 @@ public:
             at += howSize;
             if (!getText(pad.path)) return;
             if (version < 3) pad.how.sound = 100;   // before 0.8 that byte was padding, and every video was silent anyway
+            if (version < 4) pad.how.tune = (int16_t)tube_tune_clamp(tube_cents(std::abs(pad.how.speed) / 100.0));   // the percent it was saved with
             if (isDemo(pad) && pad.how.scene == 0) pad.how.scene = (uint8_t)(1 + (pad.how.in_ms / kSceneMs) % kScenes);   // before 0.3 the start said which scene it was
         }
         if (at < size && d[at] <= TUBE_NOTES) p->selected = (int)d[at] - 1;
@@ -437,6 +447,7 @@ public:
         if (i == kLoops) { const long v = std::lround(plain); out = v ? std::to_string(v) : std::string("Endless"); return true; }
         if (i == kAmount || i == kSoft || i == kLow || i == kHigh) { out = std::to_string(std::lround(plain)) + "%"; return true; }
         if (i == kSound || i == kSoundAll) { const long v = std::lround(plain); out = v ? std::to_string(v) + "%" : "Off"; return true; }
+        if (i == kSemi || i == kFine) { const long v = std::lround(plain); out = (v > 0 ? "+" : "") + std::to_string(v); return true; }
         if (i == kCardsPage) { out = std::string("Bank ") + (char)('A' + std::max(0, (int)std::lround(plain)) % kBanks); return true; }
         return false;
     }
@@ -878,6 +889,16 @@ private:
         stage_.pad(selected_, p);   // not setPad: the PADS page doesn't change, and redrawing it on every move would swamp the MPC
     }
     static float near(float v, float to, float by) { return std::fabs(v - to) <= by ? to : std::round(v); }
+    // Speed and the tuning are one setting. `tune` is the cents that play; `speed` is the same thing as a percent, kept
+    // in step so the Speed slider, old projects and the direction's sign all still work.
+    // The rest, -50 to 50, is the fine part. Exactly half a semitone stays with the semitone below it, so moving Fine to
+    // its top does not jump the reading to the next semitone and -50.
+    static int semiOf(int cents) { return (cents + (cents > 0 ? 49 : cents < 0 ? -49 : 0)) / 100; }
+    static void tuneTo(tube_how& h, int cents)
+    {
+        h.tune = (int16_t)tube_tune_clamp(cents);
+        h.speed = (int16_t)((h.speed < 0 ? -1 : 1) * tube_percent(h.tune));
+    }
     void putEdit(int i, float plain)
     {
         if (std::fabs(get(i) - plain) > (i <= kStop ? 2e-6f : 1e-4f)) { set(i, plain); notifyHostParameterChanged(i); }
@@ -901,6 +922,7 @@ private:
             putEdit(kStop, h.out_ms ? std::min(1.f, (float)h.out_ms / (float)length) : 1.f);
         }
         putEdit(kSpeed, (float)std::abs(h.speed));
+        { const int semi = semiOf(h.tune); putEdit(kSemi, (float)semi); putEdit(kFine, (float)(h.tune - semi * 100)); }
         putEdit(kColor, h.look.color); putEdit(kDark, h.look.dark); putEdit(kZoom, h.look.zoom);
         putEdit(kPosX, h.look.pos_x); putEdit(kPosY, (float)-h.look.pos_y);
         putEdit(kLayer, h.layer); putEdit(kGroup, h.group); putEdit(kAmount, h.look.key_amount); putEdit(kSoft, h.look.key_soft);
@@ -925,7 +947,9 @@ private:
             case kStop:
                 if (length > 0) { const double ms = std::max((double)v * length, h.in_ms + frame); h.out_ms = ms >= length - frame / 2 ? 0u : (uint32_t)std::lround(ms); }
                 return TUBE_STILL_STOP;
-            case kSpeed: h.speed = (int16_t)((h.speed < 0 ? -1 : 1) * (int)near(v, 100, 4)); return TUBE_STILL_NO;
+            case kSpeed: tuneTo(h, tube_cents((double)near(v, 100, 4) / 100.0)); return TUBE_STILL_NO;
+            case kSemi: tuneTo(h, (int)std::lround(v) * 100 + (h.tune - semiOf(h.tune) * 100)); return TUBE_STILL_NO;
+            case kFine: tuneTo(h, semiOf(h.tune) * 100 + (int)std::lround(v)); return TUBE_STILL_NO;
             case kReverse: h.speed = (int16_t)(v >= .5f ? -std::abs(h.speed) : std::abs(h.speed)); h.bounce = 0; return TUBE_STILL_NO;
             case kWay: { const int w = (int)std::lround(v); h.speed = (int16_t)(w == 1 ? -std::abs(h.speed) : std::abs(h.speed)); h.bounce = w == 2; return TUBE_STILL_NO; }
             case kStyle: h.style = (uint8_t)(TUBE_STYLE_ONCE + (int)std::lround(v)); return TUBE_STILL_NO;
@@ -988,15 +1012,16 @@ private:
                 const double at = slider == kStart ? how.in_ms : how.out_ms ? (double)how.out_ms : length;
                 still = applyEdit(how, slider, (float)(std::max(0.0, (std::round(at / frame) + by) * frame) / length));
             }
-            else if (slider == kLayer || slider == kGroup || slider == kLoops)
+            else if (slider == kLayer || slider == kGroup || slider == kLoops || slider == kSemi)
             {
-                const int was = slider == kLayer ? how.layer : slider == kGroup ? how.group : how.loops;
-                applyEdit(how, slider, (float)std::min(slider == kLayer ? 9 : slider == kGroup ? 32 : 99, std::max(0, was + by)));
+                const int was = slider == kLayer ? how.layer : slider == kGroup ? how.group : slider == kSemi ? semiOf(how.tune) : how.loops;
+                const int low = slider == kSemi ? -24 : 0, high = slider == kLayer ? 9 : slider == kGroup ? 32 : slider == kSemi ? 24 : 99;
+                applyEdit(how, slider, (float)std::min(high, std::max(low, was + by)));
             }
             else
             {
-                const int was = slider == kAmount ? how.look.key_amount : slider == kSoft ? how.look.key_soft : slider == kLow ? how.look.key_low : slider == kHigh ? how.look.key_high : slider == kHue ? how.hue : slider == kSound ? how.sound : slider == kSpeed ? std::abs(how.speed) : slider == kColor ? how.look.color : slider == kDark ? how.look.dark : how.look.zoom;
-                const int low = slider == kSpeed ? 25 : slider == kZoom ? 100 : slider == kHue ? -180 : 0, high = slider == kHue ? 180 : slider == kSpeed || slider == kZoom ? 400 : slider == kColor ? 200 : 100;
+                const int was = slider == kAmount ? how.look.key_amount : slider == kSoft ? how.look.key_soft : slider == kLow ? how.look.key_low : slider == kHigh ? how.look.key_high : slider == kHue ? how.hue : slider == kSound ? how.sound : slider == kFine ? how.tune - semiOf(how.tune) * 100 : slider == kSpeed ? std::abs(how.speed) : slider == kColor ? how.look.color : slider == kDark ? how.look.dark : how.look.zoom;
+                const int low = slider == kSpeed ? 25 : slider == kZoom ? 100 : slider == kHue ? -180 : slider == kFine ? -50 : 0, high = slider == kHue ? 180 : slider == kSpeed || slider == kZoom ? 400 : slider == kColor ? 200 : slider == kFine ? 50 : 100;
                 still = applyEdit(how, slider, (float)std::min(high, std::max(low, was + 5 * by)));
             }
             changed = buttons = true;

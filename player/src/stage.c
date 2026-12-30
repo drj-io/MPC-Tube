@@ -546,7 +546,7 @@ int main(int argc, char **argv) {
         {   /* what is sounding, when it changes. A dup each time would be a syscall a millisecond for nothing */
             static uint32_t was[4];
             uint32_t is[4] = {running(&up[0]) ? up[0].v.serial : 0, up[0].v.cue.seq, running(&up[1]) ? up[1].v.serial : 0, up[1].v.cue.seq};
-            if (memcmp(was, is, sizeof was)) { memcpy(was, is, sizeof was); speaker_voices(&up[0].v, &up[1].v); }
+            if (memcmp(was, is, sizeof was)) { memcpy(was, is, sizeof was); speaker_voices(&up[0].v, &up[1].v, now()); }
         }
         if (tube_get(&l->probe)) { uint32_t g = tube_get(&l->gap_seq);
             if (g != gap_seen) { gap_seen = g; if (nlat[2] < KEEP_LAT) lat[2][nlat[2]++] = tube_get(&l->gap_us) / 1e3; } }

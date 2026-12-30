@@ -99,8 +99,8 @@
   },
   "sound": {
     "captions": [],
-    "sliders": [["Sound", "This<br>pad", 17, 202], ["All Sound", "All<br>pads", 19, 286]],
-    "notes": [{"box": [448, 420, 800, 160], "text": "Sound comes from the video's own file and goes out through this plugin's track, so the MPC's own mixer has it. Backwards and Bounce play silent."}],
+    "sliders": [["Sound", "This<br>pad", 17, 202], ["All Sound", "All<br>pads", 19, 286], ["Semi", "Semi", 21, 370], ["Fine", "Fine", 23, 454]],
+    "notes": [{"box": [448, 532, 800, 88], "text": "Sound goes out through this plugin's track. Semi and Fine tune it, and the video speeds up and slows down with them, as Speed does on PLAY. Backwards and Bounce play silent."}],
     "buttons": []
   }
 }

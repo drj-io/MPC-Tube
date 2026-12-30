@@ -371,7 +371,7 @@ int library_cue(int note, struct cue *c) {
         c->reel = r; c->ready = &r->ready; c->frame_ms = r->ready.head.frame_ms;
         range(h, &r->ready, &c->in, &c->out);
         c->bounce = h->bounce != 0; c->backwards = h->speed < 0 && !c->bounce;
-        c->speed = fmin(8, fmax(.05, abs(h->speed) / 100.0));
+        c->speed = fmin(8, fmax(.05, tube_rate(tube_tune_clamp(h->tune))));   /* cents, not the percent: see tube_link.h */
         c->style = h->style; c->layer = h->layer; c->group = h->group; c->look = h->look; c->hue = h->hue;
         c->loops = h->style == TUBE_STYLE_HELD ? 0 : h->loops;
         c->sound = h->sound;
