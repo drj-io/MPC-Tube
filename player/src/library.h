@@ -16,6 +16,7 @@ struct cue {                      /* everything needed to play a pad. Give it ba
     int layer, group;             /* layer: 1 to 9, 0 is automatic. group: the mute group, 0 is none */
     struct look look;
     int hue, loops;               /* loops: how many times it goes round, 0 is endlessly */
+    int sound;                    /* how loud its own sound is, 0 to 100. 0 is silent */
     uint32_t seq;                 /* which version of the pad this is: tube_link.pads[].seq */
     const uint32_t *card;         /* set: these are the loading pictures, one for each percent, and this says how far the pad's copy is (tube_link.info) */
     AVFrame *head[HEAD];          /* the first pictures in playing order, or 0 */

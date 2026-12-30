@@ -61,7 +61,8 @@ struct tube_how {
     uint8_t scene;             /* 1 to 4: a built-in scene */
     uint8_t group;             /* mute group: a pad cuts off the others in its group. 0 is none */
     uint8_t was_mode;          /* only 0.5 used it, when a pad could have several videos */
-    uint8_t spare;
+    uint8_t sound;             /* since 0.8: how loud this clip's own sound is, 0 to 100. 0 is silent. Projects older than
+                                * that wrote 0 here as padding, so loading one turns every pad up to 100 */
     int16_t hue;               /* since 0.6.7: turns every color, -180 to 180 degrees. Up goes from red to yellow to green */
     uint8_t loops;             /* since 0.6.7: how many times a loop goes round, then it ends like a one-shot. 0: until something stops it */
     uint8_t bounce;            /* since 0.6.7: 1 plays there and back. Speed is above 0 then */
@@ -188,6 +189,7 @@ static inline struct tube_how tube_how_plain(void) {
     struct tube_how h;
     memset(&h, 0, sizeof h);
     h.speed = 100;
+    h.sound = 100;
     h.look.color = 100; h.look.zoom = 100; h.look.key_amount = 40; h.look.key_soft = 20; h.look.key_low = 20; h.look.key_high = 100; h.look.key_rgb = 0x00ff00;
     return h;
 }

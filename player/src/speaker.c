@@ -35,6 +35,7 @@ struct sounding {
     double first;                 /* its first sound frame: what Start trims to */
     double last;                  /* one past its last, for a loop and for the end */
     double step;                  /* clip sound frames per ring frame: speed, and 48 kHz against the MPC's rate */
+    float gain;                   /* the pad's own Sound setting, 0 to 1 */
     int loop;                     /* it goes round rather than stopping */
     uint32_t serial;              /* tells one use of a voice from the next */
 };
@@ -116,9 +117,11 @@ static void render(uint32_t from, uint32_t to) {
                 if (!s->loop || s->last <= s->first + 1) { forget(s); telling(i); continue; }
                 at = s->first + fmod(at - s->first, s->last - s->first);
             }
+            if (s->gain <= 0) continue;   /* turned down to nothing: it keeps its place but nothing is read, so a clip
+                                           * turned back up carries on where it would have been */
             float a = 0, b = 0;
             pick(i, at, &a, &b);
-            l += a; r += b;
+            l += a * s->gain; r += b * s->gain;
         }
         float *o = &L->sound[(f & (TUBE_SOUND - 1u)) * 2];
         o[0] = l > 1.f ? 1.f : l < -1.f ? -1.f : l;   /* two clips at once can go over, and a hard edge is better than a wrap */
@@ -196,6 +199,7 @@ static void describe(struct sounding *to, const struct voice *v, uint32_t rate, 
     if (to->last > h->sound_frames) to->last = h->sound_frames;
     if (to->last <= to->first) return;
     to->step = (double)READY_RATE / (double)rate * (v->cue.speed > 0 ? v->cue.speed : 1);
+    to->gain = (float)(v->cue.sound > 100 ? 100 : v->cue.sound) / 100.f;
     to->loop = v->style == TUBE_AFTER_LOOP;   /* the settled one: it takes the page's default into account */
     to->at = h->sound;
     to->frames = h->sound_frames;

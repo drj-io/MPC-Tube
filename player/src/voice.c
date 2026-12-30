@@ -84,7 +84,7 @@ int voice_follow(struct voice *v, struct cue *c, double t, int w, int h) {
     if (c->reel != o->reel) { voice_stop(v); library_done(c); return 0; } /* another video */
     if (c->in == o->in && c->out == o->out && c->speed == o->speed && c->backwards == o->backwards && c->bounce == o->bounce) {
         int other = c->hue != o->hue || memcmp(&c->look, &o->look, sizeof c->look) != 0;
-        o->look = c->look; o->hue = c->hue; o->loops = c->loops; o->style = c->style; o->layer = c->layer; o->group = c->group; o->seq = c->seq;
+        o->look = c->look; o->hue = c->hue; o->loops = c->loops; o->style = c->style; o->layer = c->layer; o->group = c->group; o->seq = c->seq; o->sound = c->sound;
         if (other) lens_make(&v->lens, &o->look, o->hue, (int)o->ready->head.w, (int)o->ready->head.h, w, h);
         library_done(c);
         return other;
