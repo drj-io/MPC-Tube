@@ -899,6 +899,17 @@ static void sounding(void* lib)   // a clip's own sound comes out, and what is o
     m.loud = 0; m.block(36); m.run(500); check(m.loud > .02f, "a clip with sound in it is heard");
     m.run(700); m.loud = 0; m.run(400); check(m.loud == 0 && !covered(), "and goes quiet as it ends");
 
+    /* How soon after the hit the first sample comes out. The ring is deep so a stall in the stage cannot empty it, and
+     * that depth would be latency if a hit had to queue behind it -- so the stage writes a hit over the part of the ring
+     * the plugin has not played yet instead. This is what holds it to that: the whole ring's depth is far past this bar,
+     * so a ring made deeper again without the splice would fail here. Each block is 2.9 ms. */
+    m.allOff(); m.run(400);
+    m.loud = 0; m.block(36);
+    int blocks = 0; while (m.loud == 0 && blocks < 60) { m.block(); ++blocks; }
+    std::printf("      the first sound of a hit came %d blocks after it, about %d ms\n", blocks, blocks * 29 / 10);
+    check(m.loud > 0 && blocks <= 12, "the sound of a hit starts straight away, not behind the whole ring");
+    m.allOff(); m.run(300);
+
     /* The picture takes its time from the sound, not from the clock. Here each block is played over twice as much real
      * time as it holds, so a clip with sound lasts twice as long on the wall while a silent one keeps to the clock.
      * Both are given the same number of blocks: 200 of them is 580 ms of sound but about 1.7 s of waiting. */

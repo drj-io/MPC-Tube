@@ -8,8 +8,10 @@
  * emptied at exactly the rate the MPC plays it, so sound worked out this way cannot drift away from what is heard, and
  * the picture can be hung off the same count later.
  *
- * The ring is kept only TUBE_SOUND_AHEAD ms ahead. It has to cover a stall, but everything already in it has to be
- * played before a new hit can be heard, so it is kept short on purpose.
+ * The ring is kept TUBE_SOUND_AHEAD ms ahead, which is the whole budget for a stall between two passes of this thread.
+ * Depth would normally cost latency, because everything already in the ring has to play before a new hit could be heard.
+ * It does not here: a hit is written *over* the part of the ring the plugin has not played yet, from the splice point
+ * (see tube_splice), so the ring can be as deep as a stall needs without a hit waiting behind it.
  *
  * Copies are read through handles of this thread's own (dup), so the main loop may drop a voice and close its files
  * whenever it likes. The mutex here is only ever held for a few instructions and never across a read. */
@@ -25,7 +27,9 @@
 #include <time.h>
 #include <unistd.h>
 
-#define CHUNK 8192u               /* sound frames held in memory per voice, so reading the drive is rare */
+#define CHUNK 32768u              /* sound frames held in memory per voice, so reading the drive is rare. 128 KB each */
+#define CHUNK_BACK (CHUNK / 4u)   /* how much of it sits behind what was asked for: a recut goes back over sound already
+                                   * written, and should find it in memory rather than ask the drive for it again */
 
 struct sounding {
     int fd;                       /* our own handle on the copy, or -1 */
@@ -70,11 +74,12 @@ static void telling(int i) {
 
 static void forget(struct sounding *s) { if (s->fd >= 0) close(s->fd); s->fd = -1; s->frames = 0; }
 
-/* Picks up anything the main loop left for us, and lets go of what it replaces. */
-static void adopt(void) {
+/* Picks up anything the main loop left for us, and lets go of what it replaces. 1 if there was something: what the ring
+ * already holds is then out of date, and the part of it still to be played has to be written again. */
+static int adopt(void) {
     struct sounding fetched[2];
     pthread_mutex_lock(&mu);
-    if (!fresh) { pthread_mutex_unlock(&mu); return; }
+    if (!fresh) { pthread_mutex_unlock(&mu); return 0; }
     memcpy(fetched, want, sizeof fetched);
     memset(want, 0, sizeof want);
     for (int i = 0; i < 2; i++) want[i].fd = -1;
@@ -92,6 +97,7 @@ static void adopt(void) {
         have[i] = fetched[i];
         telling(i);
     }
+    return 1;
 }
 
 /* One sound frame of a voice, left and right, with the two nearest frames mixed as a sampler would. */
@@ -102,7 +108,7 @@ static void pick(int i, double at, float *l, float *r) {
     uint32_t k = (uint32_t)at;
     if (k + 1 >= s->frames) return;
     if (!chunk_n[i] || k < chunk_at[i] || k + 1 >= chunk_at[i] + chunk_n[i]) {   /* fetch the part of the clip we are in */
-        uint32_t want_at = k > 2 ? k - 2 : 0, n = s->frames - want_at < CHUNK ? s->frames - want_at : CHUNK;
+        uint32_t want_at = k > CHUNK_BACK ? k - CHUNK_BACK : 0, n = s->frames - want_at < CHUNK ? s->frames - want_at : CHUNK;
         ssize_t got = pread(s->fd, chunk[i], (size_t)n * 4, (off_t)(s->at + (uint64_t)want_at * 4));
         if (got <= 0) { chunk_n[i] = 0; return; }
         chunk_at[i] = want_at;
@@ -147,7 +153,7 @@ static void *work(void *unused) {
     while (!__atomic_load_n(&stop, __ATOMIC_RELAXED)) {
         const uint32_t rate = tube_get(&L->rate);
         if (rate >= 8000 && rate <= 384000) {
-            adopt();
+            const int recut = adopt();
             const uint32_t ahead = rate / 1000u * TUBE_SOUND_AHEAD;
             const uint32_t taken = tube_get(&L->taken);
             /* Is the plugin really playing? If it stops calling us, a picture hung off the ring would stop with it. */
@@ -157,10 +163,19 @@ static void *work(void *unused) {
             __atomic_store_n(&quiet, still_for >= QUIET_AFTER, __ATOMIC_RELAXED);
             uint32_t filled = tube_get(&L->filled);
             if (filled - taken > TUBE_SOUND) filled = taken;             /* the plugin restarted: start again from where it is */
-            if (filled - taken < ahead) {
-                const uint32_t to = taken + ahead;
-                render(filled, to);
-                tube_set(&L->filled, to);
+            uint32_t from = filled, to = taken + ahead;
+            if (recut) {
+                /* A voice started, stopped or had its settings changed, so what is written past the splice point is the
+                 * old mix. Write it again from there rather than let the new one queue up behind all of it. */
+                const uint32_t at = tube_splice(L, rate);
+                if ((int32_t)(at - filled) < 0) from = at;
+                if ((int32_t)(to - filled) < 0) to = filled;             /* never leave a tail of the old mix past the new */
+            }
+            if ((int32_t)(to - from) > 0) {
+                render(from, to);
+                /* Only ever forwards: the plugin reads `filled` as how much there is to play, and a step back would
+                 * read as the stage having restarted and go quiet. Rewriting happens underneath it, not by moving it. */
+                if ((int32_t)(to - tube_get(&L->filled)) > 0) tube_set(&L->filled, to);
             }
         }
         nanosleep(&(struct timespec){.tv_nsec = 2000000}, 0);
@@ -233,11 +248,16 @@ void speaker_voices(const struct voice *a, const struct voice *b, double at) {
     if (!L) return;
     const uint32_t rate = tube_get(&L->rate);
     if (rate < 8000 || rate > 384000) return;
+    /* A voice starts at the splice point: as soon after the plugin's next block as the thread can safely write, whatever
+     * else the ring is holding past there. Unless the ring is not even that deep yet, in which case its end is as soon
+     * as anything can be heard. Read `taken` after, so the gap between the two cannot come out negative. */
+    uint32_t now = tube_splice(L, rate);
+    const uint32_t filled = tube_get(&L->filled);
+    if ((int32_t)(now - filled) > 0) now = filled;
     const uint32_t taken = tube_get(&L->taken);
-    const uint32_t now = tube_get(&L->filled);   /* a voice starts from the next sound the plugin has not heard yet */
     uint32_t waiting = now - taken;
-    if (waiting > TUBE_SOUND) waiting = 0;
-    const double ahead_ms = (double)waiting * 1000.0 / rate;   /* what is already in the ring plays before any of this */
+    if ((int32_t)waiting < 0 || waiting > TUBE_SOUND) waiting = 0;
+    const double ahead_ms = (double)waiting * 1000.0 / rate;   /* this much is still to be heard before any of it */
     struct sounding made[2];
     describe(&made[0], a, rate, now, at, ahead_ms);
     describe(&made[1], b, rate, now, at, ahead_ms);

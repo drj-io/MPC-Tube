@@ -99,10 +99,19 @@ public:
     // ----- the sound (audio thread) -----
     // Everything expensive happened in the stage. Here it is a copy out of the ring and nothing else: no allocating,
     // no waiting, no files. An empty ring is silence, not a stall.
-    void rate(int r) { if (link_ != nullptr) tube_set(&link_->rate, (uint32_t)(r > 0 ? r : 0)); }
+    // `block` goes first: the stage waits on `rate`, and wants to know how big a bite we take before it writes anything.
+    void rate(int r, int block)
+    {
+        if (link_ == nullptr) return;
+        tube_set(&link_->block, (uint32_t)(block > 0 ? block : 0));
+        tube_set(&link_->rate, (uint32_t)(r > 0 ? r : 0));
+    }
     void play(float* const* outs, int chans, int frames, float level)
     {
         if (link_ == nullptr || outs == nullptr || chans < 1 || frames <= 0) return;
+        // How far ahead of us the stage has to splice a new hit in depends on our block. prepare() says what the host
+        // expects; this is here in case a bigger one turns up anyway.
+        if ((uint32_t)frames > tube_get(&link_->block)) tube_set(&link_->block, (uint32_t)frames);
         const uint32_t taken = __atomic_load_n(&link_->taken, __ATOMIC_RELAXED);   // only we move it
         uint32_t have = tube_get(&link_->filled) - taken;
         if (have > TUBE_SOUND) { have = 0; flowing_ = false; }                     // the stage restarted mid-flight, or stopped

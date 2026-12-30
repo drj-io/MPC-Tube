@@ -205,11 +205,11 @@ public:
         for (auto& c : cards_) c.store(-1, std::memory_order_relaxed);
     }
 
-    void prepare(double sampleRate, int) override
+    void prepare(double sampleRate, int maxBlockSize) override
     {
         rate_ = (int)sampleRate;
         stage_.start();
-        stage_.rate(rate_);   // after start(): that is what makes the shared block, and the stage waits for this before any sound
+        stage_.rate(rate_, maxBlockSize);   // after start(): that is what makes the shared block, and the stage waits for this before any sound
         if (!told_ && stage_.linked()) { told_ = true; publish_ = true; }
     }
     void parameterChanged(int i, float) override { if (i == kTouchY) touches_.fetch_add(1, std::memory_order_relaxed); }   // any thread. Counted, so a tap on the same spot is a tap too

@@ -8,11 +8,12 @@
 #include <string.h>
 
 #define TUBE_MAGIC 0x45425554u /* "TUBE" */
-#define TUBE_VERSION 14u
+#define TUBE_VERSION 15u
 #define TUBE_NOTES 128
 #define TUBE_RING 64u          /* a power of two */
 #define TUBE_SOUND 32768u      /* sound frames the ring holds, a power of two. Two thirds of a second */
-#define TUBE_SOUND_AHEAD 12    /* ms the stage keeps ready in it. Short, because a hit can only be heard after what is already in there */
+#define TUBE_SOUND_AHEAD 120   /* ms the stage keeps ready in it: the whole budget for a stall between its passes */
+#define TUBE_SOUND_SPLICE 3    /* ms past the plugin's next block, on top of two of them, where a new hit is written in */
 #define TUBE_PATH 512
 #define TUBE_ROWS 8            /* videos or folders you see at once in the list */
 #define TUBE_DEMO "demo:"      /* a path that starts with this is a file in the plugin's own Content folder */
@@ -138,6 +139,7 @@ struct tube_link {
     /* The sound. The stage writes it ahead, the plugin plays it a block at a time and does nothing else: no decoding,
      * no files, no waiting. One writer, one reader, and the two counters only ever go up (they wrap together). */
     uint32_t rate;             /* plugin: frames a second the MPC runs at. 0: not known yet, so the stage waits */
+    uint32_t block;            /* plugin: sound frames it is given at a time, the largest seen. 0: not known yet */
     uint32_t filled;           /* stage: sound frames written, ever */
     uint32_t taken;            /* plugin: sound frames played, ever */
     uint32_t starved;          /* plugin: blocks that found less than they wanted */
@@ -148,6 +150,18 @@ struct tube_link {
 
 static inline uint32_t tube_get(const uint32_t *p) { return __atomic_load_n(p, __ATOMIC_ACQUIRE); }
 static inline void tube_set(uint32_t *p, uint32_t v) { __atomic_store_n(p, v, __ATOMIC_RELEASE); }
+
+/* The earliest ring frame the stage may write a new hit into and still expect it to be heard. The ring is kept deep, so
+ * a stall cannot empty it; but everything in it would otherwise have to play before a new hit could start, which would
+ * make that depth into latency. So a hit is not queued behind the ring: it is written over the part the plugin has not
+ * played yet, starting as close behind its next block as can be reached safely. Two blocks plus a few milliseconds is
+ * the margin -- the plugin takes a whole block at a time, and the stage needs a moment to write. Overtake it anyway and
+ * the worst that happens is a few milliseconds of the old mix playing on; nothing goes quiet. */
+static inline uint32_t tube_splice(const struct tube_link *l, uint32_t rate) {
+    uint32_t block = tube_get(&l->block);
+    if (block == 0 || block > rate / 4u) block = rate / 100u;   /* not told yet, or nonsense: assume a roomy 10 ms */
+    return tube_get(&l->taken) + 2u * block + rate / 1000u * TUBE_SOUND_SPLICE;
+}
 
 /* Bigger things carry a counter: odd while they're being written. One writer, who never waits. A reader copies, and
  * tries again if the counter moved. */
