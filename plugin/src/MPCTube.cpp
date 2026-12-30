@@ -5,6 +5,7 @@
 //
 // Who may touch what: the audio thread (process) owns the pads. The UI thread only copies them out to save a project, and
 // leaves a loaded project in `staged_` for the audio thread to pick up.
+#include <cmath>
 #include "StageLink.h"
 #include "FinalizeOnUnload.h"
 
@@ -194,6 +195,19 @@ public:
     void process(mpc::ProcessContext& ctx) override   // the framework has already filled the outputs with silence
     {
         stage_.playing();
+        const bool probe = stage_.probing();   // the sound probe: see renderClick
+        if (probe)
+        {
+            const uint32_t s = stage_.soundSeq();
+            if (s != soundSeen_)
+            {
+                soundSeen_ = s;
+                timespec t;
+                clock_gettime(CLOCK_MONOTONIC, &t);   // a clock page, no system call
+                const uint64_t at = (uint64_t)t.tv_sec * 1000000000u + (uint64_t)t.tv_nsec, hit = stage_.soundHitNs();
+                if (at > hit) stage_.gap((uint32_t)((at - hit) / 1000u));   // this block is the first that could play it
+            }
+        }
         stage_.settings((uint32_t)mode(), getInt(kAfter));
 
         // STOP always gives the MPC's screen back.
@@ -220,10 +234,11 @@ public:
         for (int i = 0; i < ctx.numMidiEvents; ++i)
         {
             if (listen && heard_ < 16) { ++heard_; stage_.heard(ctx.midi[i].data); }   // 16 in a tenth of a second at most, so hits always get through
-            if (ctx.midi[i].isNoteOn()) noteOn(ctx.midi[i].note());
+            if (ctx.midi[i].isNoteOn()) { if (probe) { clickFrom_ = ctx.midi[i].sampleOffset; clickLeft_ = clickLen_ = rate_ / 50; clickPhase_ = 0; } noteOn(ctx.midi[i].note()); }
             else if (ctx.midi[i].isAllNotesOff()) { if (!ctx.transport.playing) stage_.clear(1); }
             else if (ctx.midi[i].isNoteOff()) { if (has(ctx.midi[i].note())) stage_.off(ctx.midi[i].note()); }
         }
+        if (probe) renderClick(ctx);
         readTouch(ctx.numFrames);
         readWheel(ctx.numFrames);
         readEdits(ctx.numFrames);
@@ -231,6 +246,21 @@ public:
         followTry(ctx.numFrames);
         showCards();
         showStatus(ctx.numFrames);
+    }
+
+    // The sound probe only: a short click right at the note-on, to hear that writing the outputs works at all
+    // and how a sample-accurate start sits against the picture. Plain arithmetic, nothing taken and nothing made.
+    void renderClick(mpc::ProcessContext& ctx)
+    {
+        if (clickLeft_ <= 0 || ctx.numOutputs < 1 || ctx.outputs == nullptr) return;
+        for (int f = clickFrom_; f < ctx.numFrames && clickLeft_ > 0; ++f, --clickLeft_)
+        {
+            const float fade = (float)clickLeft_ / (float)clickLen_;
+            const float v = .25f * fade * fade * std::sin(clickPhase_);
+            clickPhase_ += 2.f * 3.14159265f * 880.f / (float)rate_;
+            for (int ch = 0; ch < ctx.numOutputs; ++ch) ctx.outputs[ch][f] += v;
+        }
+        clickFrom_ = 0;
     }
 
     // ----- the project ----------------------------------------------------------------------
@@ -399,6 +429,9 @@ public:
 
 private:
     int heard_ = 0, heardFrames_ = 0;   // MIDI messages passed to the log lately
+    uint32_t soundSeen_ = 0;            // the sound probe
+    int clickLeft_ = 0, clickLen_ = 1, clickFrom_ = 0;
+    float clickPhase_ = 0;
     struct Project { char folder[TUBE_PATH]; tube_pad pads[TUBE_NOTES]; int selected /* -1 none, -2 the project doesn't say */, first /* pad A1's note */; Project() { std::memset(static_cast<void*>(this), 0, sizeof *this); selected = -2; first = kFirst; } };
 
     static mpc::PluginInfo makeInfo()

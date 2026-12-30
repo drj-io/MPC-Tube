@@ -253,8 +253,8 @@ static int alike(int a, int b) { /* tests only */
 }
 
 static int by_size(const void *a, const void *b) { double x = *(const double *)a, y = *(const double *)b; return (x > y) - (x < y); }
-static double lat[2][KEEP_LAT];
-static int nlat[2];
+static double lat[3][KEEP_LAT];
+static int nlat[3];
 static void report(const char *what, double *l, int n) {
     if (!n) return;
     qsort(l, n, sizeof *l, by_size);
@@ -295,6 +295,7 @@ int main(int argc, char **argv) {
     if (bad) { fprintf(stderr, "can't start a thread\n"); return TUBE_EXIT_MEMORY; }
     fprintf(stderr, "ready. %ld MB free, screen turned %d\n", mb, setup.turn);
     if (!access(dry ? "listen" : "/tmp/mpc-tube-listen", F_OK)) { fprintf(stderr, "listening: every MIDI message goes in this log\n"); tube_set(&l->listen, 1); }
+    if (!access(dry ? "probe" : "/tmp/mpc-tube-probe", F_OK)) { fprintf(stderr, "sound probe: timing how soon after a hit sound could start\n"); tube_set(&l->probe, 1); }
     tube_set(&l->state, TUBE_READY);
 
     up[0].k = up[1].k = NONE;
@@ -309,6 +310,7 @@ int main(int argc, char **argv) {
     long dropped = 0;
     int slow = 0, stops = 0, told = 0;
     double struck = 0, opened = 0, slowest = 0, lacking = 0;
+    uint64_t struck_ns = 0; uint32_t sound_n = 0, gap_seen = 0;   /* the sound probe */
     int asked = TUBE_VIDEO_FULL;              /* what Video was set to last time */
     int peek = NONE, let_go = 0;              /* the pad being edited. let_go: it was released before it could start */
     double peek_until = 0;
@@ -355,7 +357,7 @@ int main(int argc, char **argv) {
                 trying = NONE; naway = 0; peek = NONE; let_go = 0;
                 drop(&up[0]); drop(&up[1]);
                 hit = waiting = card = NONE;
-                if (e.kind == TUBE_TRY) { tries++; trying = hit = (int)e.n; struck = e.at_ns / 1e6; }
+                if (e.kind == TUBE_TRY) { tries++; trying = hit = (int)e.n; struck = e.at_ns / 1e6; struck_ns = e.at_ns; }
                 continue;
             }
             if (e.kind == TUBE_GET) { fetch_tap(); continue; }
@@ -380,7 +382,7 @@ int main(int argc, char **argv) {
             struct side *same = 0;
             for (int i = 0; i < 2; i++) if (e.kind == TUBE_HIT_OR_STOP && freezes(&up[i]) && (int)e.n == up[i].v.note) same = &up[i];
             if (same) drop(same); /* the one below, if there is one, plays on */
-            else { hits++; hit = (int)e.n; struck = e.at_ns / 1e6; }
+            else { hits++; hit = (int)e.n; struck = e.at_ns / 1e6; struck_ns = e.at_ns; }
         }
         int video = (int)tube_get(&l->video);
         if (video != asked && video == TUBE_VIDEO_OFF) { if (trying != NONE) hit = waiting = NONE; end_try(); }
@@ -419,6 +421,7 @@ int main(int argc, char **argv) {
             fresh = to;
             voice_start(&fresh->v, &c, hit, opened = now(), tube_after(c.style, (int)after), (int)d.w, (int)d.h);
             fresh->born = (uint32_t)hits;
+            if (tube_get(&l->probe)) { l->sound_hit_ns = struck_ns; tube_set(&l->sound_seq, ++sound_n); }
             struct side *other = &up[fresh == up];
             if (running(other)) in_step(&fresh->v, &other->v);
             if (trying != NONE) fresh = 0; /* no fast cut: the picture on screen may be a big one. And it doesn't count as a hit */
@@ -534,6 +537,8 @@ int main(int argc, char **argv) {
                 av_frame_free(&pic[0]); av_frame_free(&pic[1]);
             }
         }
+        if (tube_get(&l->probe)) { uint32_t g = tube_get(&l->gap_seq);
+            if (g != gap_seen) { gap_seen = g; if (nlat[2] < KEEP_LAT) lat[2][nlat[2]++] = tube_get(&l->gap_us) / 1e3; } }
         nanosleep(&(struct timespec){.tv_nsec = n || coming != NONE ? 1000000 : 2000000}, 0);
     }
     alarm(2); /* whatever happens below, be gone by then: the MPC can't restart while we hold its display connection */
@@ -544,5 +549,6 @@ int main(int argc, char **argv) {
     for (int i = 0; i < 2; i++) if (painted[i]) fprintf(stderr, "drawing %s: %ld times, average %.1f, worst %.1f ms\n", i ? "two videos at once" : "one video", painted[i], paint_sum[i] / painted[i], paint_worst[i]);
     report("cut while a video was up (fast)", lat[0], nlat[0]);
     report("first picture over the MPC's screen", lat[1], nlat[1]);
+    report("sound could start after a hit", lat[2], nlat[2]);
     _exit(rc); /* the other threads may be busy with a file */
 }

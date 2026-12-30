@@ -90,6 +90,11 @@ public:
     }
     void folder(const char (&path)[TUBE_PATH]) { if (link_ != nullptr) tube_write(&link_->folder_seq, link_->folder, path, sizeof path); }
     bool listening() const { return link_ != nullptr && tube_get(&link_->listen) != 0; }
+    // the sound probe, on while /tmp/mpc-tube-probe is there
+    bool probing() const { return link_ != nullptr && tube_get(&link_->probe) != 0; }
+    uint32_t soundSeq() const { return link_ != nullptr ? tube_get(&link_->sound_seq) : 0u; }
+    uint64_t soundHitNs() const { return link_ != nullptr ? link_->sound_hit_ns : 0u; }
+    void gap(uint32_t us) { if (link_ == nullptr) return; tube_set(&link_->gap_us, us); tube_set(&link_->gap_seq, tube_get(&link_->gap_seq) + 1u); }
     void heard(const uint8_t* m) { send(TUBE_HEARD, m[0] << 16 | m[1] << 8 | m[2]); }
     bool linked() const { return link_ != nullptr; }
 

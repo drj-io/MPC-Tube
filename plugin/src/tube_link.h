@@ -7,7 +7,7 @@
 #include <string.h>
 
 #define TUBE_MAGIC 0x45425554u /* "TUBE" */
-#define TUBE_VERSION 12u
+#define TUBE_VERSION 13u
 #define TUBE_NOTES 128
 #define TUBE_RING 64u          /* a power of two */
 #define TUBE_PATH 512
@@ -123,6 +123,12 @@ struct tube_link {
     uint32_t busy;             /* stage: 1 while pads play videos */
     uint32_t fetch_seq;        /* stage */
     struct tube_fetch fetch;
+    /* The sound probe, while /tmp/mpc-tube-probe is there. Measures how long after a hit sound could first come out. */
+    uint32_t probe;            /* stage: 1 while the probe is on */
+    uint32_t sound_seq;        /* stage: goes up when a voice opens, which is when its sound could start */
+    uint64_t sound_hit_ns;     /* stage: at_ns of the hit that voice came from */
+    uint32_t gap_seq;          /* plugin: goes up with each gap it measures */
+    uint32_t gap_us;           /* plugin: from the hit to the block that could first play it */
     struct tube_event ring[TUBE_RING];
     struct tube_shared_pad pads[TUBE_NOTES];
 };
