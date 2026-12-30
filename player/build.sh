@@ -9,7 +9,7 @@ ZIG=${ZIG:-zig}
 command -v "$ZIG" >/dev/null || { echo "zig not found. Set ZIG=/path/to/zig" >&2; exit 1; }
 B=$PWD/.build; T="-target aarch64-linux-musl -mcpu=cortex_a55"
 mkdir -p "$B/bin"
-if [ ! -f "$B/ff/lib/libswscale.a" ]; then
+if [ ! -f "$B/ff/lib/libswresample.a" ]; then
   [ -f "$B/ffmpeg.tar.xz" ] || curl -fL -o "$B/ffmpeg.tar.xz" "https://ffmpeg.org/releases/ffmpeg-$V.tar.xz"
   echo "$SHA  $B/ffmpeg.tar.xz" | shasum -a 256 -c -
   rm -rf "$B/src" "$B/obj"; mkdir -p "$B/src" "$B/obj"
@@ -20,8 +20,9 @@ if [ ! -f "$B/ff/lib/libswscale.a" ]; then
   (cd "$B/obj" && "$B/src/configure" --prefix="$B/ff" --enable-cross-compile --arch=aarch64 --target-os=linux \
     --cc="$B/bin/cc" --ar="$B/bin/ar" --ranlib="$B/bin/ranlib" --pkg-config=false --disable-stripping \
     --disable-everything --disable-autodetect --disable-programs --disable-doc --disable-avdevice --disable-avfilter \
-    --disable-swresample --disable-network --disable-debug --enable-pic \
-    --enable-decoder=h264,hevc,mjpeg,prores,mpeg4 --enable-parser=h264,hevc,mjpeg,mpeg4video --enable-encoder=mjpeg \
+    --enable-swresample --disable-network --disable-debug --enable-pic \
+    --enable-decoder=h264,hevc,mjpeg,prores,mpeg4 --enable-decoder=aac,mp3,alac,pcm_s16le,pcm_s16be \
+    --enable-parser=h264,hevc,mjpeg,mpeg4video,aac --enable-encoder=mjpeg \
     --enable-demuxer=mov --enable-protocol=file \
     && make -j8 && make install)
 fi
@@ -31,7 +32,7 @@ for p in player pads; do
     src/$p.c src/display.c src/film.c src/midi.c -L"$B/ff/lib" -lavformat -lavcodec -lavutil -lm -lpthread
 done
 "$ZIG" cc $T -static -O3 -s -Wall -Wextra -Wno-deprecated-declarations -I"$B/ff/include" -I../plugin/src -o "$B/mpctube-stage" \
-  src/stage.c src/display.c src/library.c src/voice.c src/ready.c src/mixer.c src/fetch.c src/qrcodegen.c -L"$B/ff/lib" -lavformat -lavcodec -lswscale -lavutil -lm -lpthread
+  src/stage.c src/display.c src/library.c src/voice.c src/ready.c src/mixer.c src/fetch.c src/qrcodegen.c -L"$B/ff/lib" -lavformat -lavcodec -lswscale -lswresample -lavutil -lm -lpthread
 # Download from YouTube: our own small program, and the two it runs. yt-dlp has Python inside, and needs a JavaScript program for YouTube
 sh page.sh "$B/page"
 "$ZIG" cc $T -static -O2 -s -Wall -Wextra -I"$B/page" -o "$B/mpctube-get" src/get.c

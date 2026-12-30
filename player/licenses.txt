@@ -19,13 +19,14 @@ above, checks it against that checksum, and configures it with:
   --enable-cross-compile --arch=aarch64 --target-os=linux --pkg-config=false
   --disable-stripping --disable-everything --disable-autodetect
   --disable-programs --disable-doc --disable-avdevice --disable-avfilter
-  --disable-swresample --disable-network --disable-debug --enable-pic
+  --enable-swresample --disable-network --disable-debug --enable-pic
   --enable-decoder=h264,hevc,mjpeg,prores,mpeg4
-  --enable-parser=h264,hevc,mjpeg,mpeg4video --enable-encoder=mjpeg
+  --enable-decoder=aac,mp3,alac,pcm_s16le,pcm_s16be
+  --enable-parser=h264,hevc,mjpeg,mpeg4video,aac --enable-encoder=mjpeg
   --enable-demuxer=mov --enable-protocol=file
 
 It is cross-compiled for 64-bit ARM (cortex-a55) with zig cc, and mpctube-stage
-is then linked with -lavformat -lavcodec -lswscale -lavutil.
+is then linked with -lavformat -lavcodec -lswscale -lswresample -lavutil.
 
 The rest of mpctube-stage, which is the part that uses FFmpeg, is MPC Tube's own
 source: player/src and player/build.sh. Get it from
