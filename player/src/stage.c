@@ -26,6 +26,7 @@
 #define _GNU_SOURCE
 #include "display.h"
 #include "fetch.h"
+#include "speaker.h"
 #include "voice.h"
 #include <errno.h>
 #include <fcntl.h>
@@ -290,7 +291,7 @@ int main(int argc, char **argv) {
     if (!see) fprintf(stderr, "no see-through pictures here\n");
     struct library_setup setup = {l, content, drives[0] ? drives : 0, copies[0] ? copies : 0, display_turn(), (int)d.w, (int)d.h};
     pthread_t t;
-    int bad = library_open(&setup) || fetch_open(l, content, library_home()) || voices_open() || pthread_create(&t, 0, switcher, 0);
+    int bad = library_open(&setup) || fetch_open(l, content, library_home()) || voices_open() || speaker_open(l) || pthread_create(&t, 0, switcher, 0);
     for (int i = 0; i < HELPERS; i++) bad |= pthread_create(&t, 0, helper, 0);
     if (bad) { fprintf(stderr, "can't start a thread\n"); return TUBE_EXIT_MEMORY; }
     fprintf(stderr, "ready. %ld MB free, screen turned %d\n", mb, setup.turn);
@@ -537,6 +538,11 @@ int main(int argc, char **argv) {
                 av_frame_free(&pic[0]); av_frame_free(&pic[1]);
             }
         }
+        {   /* what is sounding, when it changes. A dup each time would be a syscall a millisecond for nothing */
+            static uint32_t was[4];
+            uint32_t is[4] = {running(&up[0]) ? up[0].v.serial : 0, up[0].v.cue.seq, running(&up[1]) ? up[1].v.serial : 0, up[1].v.cue.seq};
+            if (memcmp(was, is, sizeof was)) { memcpy(was, is, sizeof was); speaker_voices(&up[0].v, &up[1].v); }
+        }
         if (tube_get(&l->probe)) { uint32_t g = tube_get(&l->gap_seq);
             if (g != gap_seen) { gap_seen = g; if (nlat[2] < KEEP_LAT) lat[2][nlat[2]++] = tube_get(&l->gap_us) / 1e3; } }
         nanosleep(&(struct timespec){.tv_nsec = n || coming != NONE ? 1000000 : 2000000}, 0);
@@ -550,5 +556,7 @@ int main(int argc, char **argv) {
     report("cut while a video was up (fast)", lat[0], nlat[0]);
     report("first picture over the MPC's screen", lat[1], nlat[1]);
     report("sound could start after a hit", lat[2], nlat[2]);
+    if (speaker_starved()) fprintf(stderr, "the sound ring was short %u times\n", speaker_starved());
+    speaker_close();
     _exit(rc); /* the other threads may be busy with a file */
 }

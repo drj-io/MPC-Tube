@@ -7,9 +7,11 @@
 #include <string.h>
 
 #define TUBE_MAGIC 0x45425554u /* "TUBE" */
-#define TUBE_VERSION 13u
+#define TUBE_VERSION 14u
 #define TUBE_NOTES 128
 #define TUBE_RING 64u          /* a power of two */
+#define TUBE_SOUND 32768u      /* sound frames the ring holds, a power of two. Two thirds of a second */
+#define TUBE_SOUND_AHEAD 12    /* ms the stage keeps ready in it. Short, because a hit can only be heard after what is already in there */
 #define TUBE_PATH 512
 #define TUBE_ROWS 8            /* videos or folders you see at once in the list */
 #define TUBE_DEMO "demo:"      /* a path that starts with this is a file in the plugin's own Content folder */
@@ -129,6 +131,13 @@ struct tube_link {
     uint64_t sound_hit_ns;     /* stage: at_ns of the hit that voice came from */
     uint32_t gap_seq;          /* plugin: goes up with each gap it measures */
     uint32_t gap_us;           /* plugin: from the hit to the block that could first play it */
+    /* The sound. The stage writes it ahead, the plugin plays it a block at a time and does nothing else: no decoding,
+     * no files, no waiting. One writer, one reader, and the two counters only ever go up (they wrap together). */
+    uint32_t rate;             /* plugin: frames a second the MPC runs at. 0: not known yet, so the stage waits */
+    uint32_t filled;           /* stage: sound frames written, ever */
+    uint32_t taken;            /* plugin: sound frames played, ever */
+    uint32_t starved;          /* plugin: blocks that found less than they wanted */
+    float sound[TUBE_SOUND * 2];   /* interleaved stereo, left then right */
     struct tube_event ring[TUBE_RING];
     struct tube_shared_pad pads[TUBE_NOTES];
 };

@@ -32,7 +32,7 @@ for p in player pads; do
     src/$p.c src/display.c src/film.c src/midi.c -L"$B/ff/lib" -lavformat -lavcodec -lavutil -lm -lpthread
 done
 "$ZIG" cc $T -static -O3 -s -Wall -Wextra -Wno-deprecated-declarations -I"$B/ff/include" -I../plugin/src -o "$B/mpctube-stage" \
-  src/stage.c src/display.c src/library.c src/voice.c src/ready.c src/mixer.c src/fetch.c src/qrcodegen.c -L"$B/ff/lib" -lavformat -lavcodec -lswscale -lswresample -lavutil -lm -lpthread
+  src/stage.c src/display.c src/library.c src/voice.c src/ready.c src/speaker.c src/mixer.c src/fetch.c src/qrcodegen.c -L"$B/ff/lib" -lavformat -lavcodec -lswscale -lswresample -lavutil -lm -lpthread
 # Download from YouTube: our own small program, and the two it runs. yt-dlp has Python inside, and needs a JavaScript program for YouTube
 sh page.sh "$B/page"
 "$ZIG" cc $T -static -O2 -s -Wall -Wextra -I"$B/page" -o "$B/mpctube-get" src/get.c

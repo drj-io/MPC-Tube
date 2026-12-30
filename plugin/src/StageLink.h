@@ -95,6 +95,29 @@ public:
     uint32_t soundSeq() const { return link_ != nullptr ? tube_get(&link_->sound_seq) : 0u; }
     uint64_t soundHitNs() const { return link_ != nullptr ? link_->sound_hit_ns : 0u; }
     void gap(uint32_t us) { if (link_ == nullptr) return; tube_set(&link_->gap_us, us); tube_set(&link_->gap_seq, tube_get(&link_->gap_seq) + 1u); }
+
+    // ----- the sound (audio thread) -----
+    // Everything expensive happened in the stage. Here it is a copy out of the ring and nothing else: no allocating,
+    // no waiting, no files. An empty ring is silence, not a stall.
+    void rate(int r) { if (link_ != nullptr) tube_set(&link_->rate, (uint32_t)(r > 0 ? r : 0)); }
+    void play(float* const* outs, int chans, int frames, float level)
+    {
+        if (link_ == nullptr || outs == nullptr || chans < 1 || frames <= 0) return;
+        const uint32_t taken = __atomic_load_n(&link_->taken, __ATOMIC_RELAXED);   // only we move it
+        uint32_t have = tube_get(&link_->filled) - taken;
+        if (have > TUBE_SOUND) have = 0;                                           // the stage restarted mid-flight
+        const uint32_t n = have < (uint32_t)frames ? have : (uint32_t)frames;
+        if (level > 0)
+            for (uint32_t i = 0; i < n; ++i)
+            {
+                const float* s = &link_->sound[((taken + i) & (TUBE_SOUND - 1u)) * 2];
+                outs[0][i] += s[0] * level;
+                if (chans > 1) outs[1][i] += s[1] * level;
+            }
+        tube_set(&link_->taken, taken + n);
+        if (n < (uint32_t)frames) tube_set(&link_->starved, tube_get(&link_->starved) + 1u);
+    }
+    uint32_t starved() const { return link_ != nullptr ? tube_get(&link_->starved) : 0u; }
     void heard(const uint8_t* m) { send(TUBE_HEARD, m[0] << 16 | m[1] << 8 | m[2]); }
     bool linked() const { return link_ != nullptr; }
 

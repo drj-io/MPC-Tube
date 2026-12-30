@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.." || exit 1
 SDK=${MPC_SDK:-$PWD/../../mpc-chess}; FF=${FFMPEG:-/opt/homebrew/opt/ffmpeg}
 B=$PWD/build/test; P=../player/src
 rm -rf "$B"; mkdir -p "$B/Content" "$B/drives/CARD/Videos/More" "$B/drives/CARD/Empty" "$B/drives/STICK"
-cc -O2 -Wall -Wextra -Wno-deprecated-declarations -I"$FF/include" -Isrc -o "$B/Content/mpctube-stage" $P/stage.c $P/display.c $P/library.c $P/voice.c $P/ready.c $P/mixer.c $P/fetch.c $P/qrcodegen.c \
+cc -O2 -Wall -Wextra -Wno-deprecated-declarations -I"$FF/include" -Isrc -o "$B/Content/mpctube-stage" $P/stage.c $P/display.c $P/library.c $P/voice.c $P/ready.c $P/speaker.c $P/mixer.c $P/fetch.c $P/qrcodegen.c \
   -L"$FF/lib" -lavformat -lavcodec -lswscale -lswresample -lavutil & A1=$!
 c++ -std=c++17 -O2 -I"$SDK/framework" -Isrc -o "$B/pads_test" tests/pads_test.cpp & A2=$!
 cc -O2 -Wall -Wextra -Isrc -o "$B/colors" $P/../tests/colors.c $P/mixer.c -lm & A3=$!

@@ -187,6 +187,7 @@ public:
     {
         rate_ = (int)sampleRate;
         stage_.start();
+        stage_.rate(rate_);   // after start(): that is what makes the shared block, and the stage waits for this before any sound
         if (!told_ && stage_.linked()) { told_ = true; publish_ = true; }
     }
     void parameterChanged(int i, float) override { if (i == kTouchY) touches_.fetch_add(1, std::memory_order_relaxed); }   // any thread. Counted, so a tap on the same spot is a tap too
@@ -238,6 +239,7 @@ public:
             else if (ctx.midi[i].isAllNotesOff()) { if (!ctx.transport.playing) stage_.clear(1); }
             else if (ctx.midi[i].isNoteOff()) { if (has(ctx.midi[i].note())) stage_.off(ctx.midi[i].note()); }
         }
+        stage_.play(ctx.outputs, ctx.numOutputs, ctx.numFrames, 1.f);   // the pads' sound. A level of its own comes with the Sound controls
         if (probe) renderClick(ctx);
         readTouch(ctx.numFrames);
         readWheel(ctx.numFrames);
