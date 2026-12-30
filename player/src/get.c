@@ -16,10 +16,12 @@
  *   - The page only answers to its own network, and to addresses with the random code in them.
  *   - Of the text that comes in, only the 11 characters of a YouTube video's id are used. We make the address ourselves.
  *   - yt-dlp and its helper run as the user nobody. They hand us the video through a pipe, and we write the file.
+ *   - It runs twice for each video: once for the picture, once for the sound. See sound.h for why, and for where the sound goes.
  *   - What's being downloaded has a hidden name until it's complete.
  * Everything here is one thread and one poll(). At most one download runs, and the others wait. */
 #define _GNU_SOURCE
 #include "get_page.h"
+#include "sound.h"
 #include <arpa/inet.h>
 #include <ctype.h>
 #include <dirent.h>
@@ -81,10 +83,10 @@ static struct job jobs[JOBS];       /* in order. The finished ones stay to be se
 static int njobs, last_id;
 static double rest;                 /* the next one waits until then, so the MPC gets to see how this one ended */
 static struct {                     /* the one that's running */
-    int id, step;                   /* id: 0 is none. step: for an update: 0 fetching it, 1 asking its version */
+    int id, step;                   /* id: 0 is none. step: for a video: 0 the picture, 1 the sound. For an update: 0 fetching it, 1 asking its version */
     pid_t pid;
     int out, err, file;             /* its two pipes, and the file we write */
-    char tmp[64], part[PATHS], line[2048], version[32], why[200];
+    char tmp[64], part[PATHS], apart[PATHS], line[2048], version[32], why[200];   /* apart: the sound, while it comes */
     int nline;
     double heard, resume;           /* resume: read no more before then, to go easy on the drive */
     long long since_sync;
@@ -181,6 +183,7 @@ static void let_go(void) { /* the running program and everything it left */
     if (run.err >= 0) close(run.err);
     if (run.file >= 0) close(run.file);
     if (run.part[0]) unlink(run.part);
+    if (run.apart[0]) unlink(run.apart);
     if (run.tmp[0]) sweep_dir(AT_FDCWD, run.tmp);
     memset(&run, 0, sizeof run);
     run.out = run.err = run.file = -1;
@@ -230,8 +233,20 @@ static int start(char *const argv[]) { /* as nobody, in the temporary folder, wi
 }
 static int64_t room_in(const char *path) { struct statvfs v; return statvfs(path, &v) ? -1 : (int64_t)v.f_bavail * (int64_t)v.f_frsize; }
 
+static char tool[PATHS + 64], helper[128], url[64];   /* set up by begin(), used by both passes */
+
+/* One pass: the picture, then the sound. Two files, because YouTube no longer serves both in one above 360 lines (sound.h). */
+static int start_fetch(int sound) {
+    char *argv[] = {tool, "--ignore-config", "--no-playlist", "--no-cache-dir", "--no-js-runtimes", "--js-runtimes", helper, "--socket-timeout", "20", "--no-progress",
+                    "-f", sound ? "ba[ext=m4a][protocol=https]/ba[acodec^=mp4a][protocol=https]"
+                                : "bv[vcodec^=avc1][ext=mp4][protocol=https]/b[vcodec^=avc1][ext=mp4][protocol=https]",
+                    "-S", sound ? "abr" : "res:1080,fps:30",
+                    "--print", "before_dl:TUBE %(duration)s %(filesize,filesize_approx)s %(live_status)s %(title)s", "--no-simulate", "-o", "-", url, 0};
+    return start(argv);
+}
+
 static void begin(struct job *j) {
-    static char tool[PATHS + 64], mine[PATHS + 64], js[PATHS + 64], in[96], helper[128], url[64];
+    static char mine[PATHS + 64], js[PATHS + 64], in[96];
     memset(&run, 0, sizeof run);
     run.out = run.err = run.file = -1;
     run.id = j->id;
@@ -257,11 +272,8 @@ static void begin(struct job *j) {
     snprintf(helper, sizeof helper, "quickjs:%s", in);
     bad |= copy_file(js, in, 0755);
     snprintf(url, sizeof url, "https://www.youtube.com/watch?v=%s", j->vid);
-    /* Picture only, H.264, 1080 lines at most, and 30 pictures a second if there's a choice. As one plain file, so nothing has to be put together */
-    char *argv[] = {tool, "--ignore-config", "--no-playlist", "--no-cache-dir", "--no-js-runtimes", "--js-runtimes", helper, "--socket-timeout", "20", "--no-progress",
-                    "-f", "bv[vcodec^=avc1][ext=mp4][protocol=https]/b[vcodec^=avc1][ext=mp4][protocol=https]", "-S", "res:1080,fps:30",
-                    "--print", "before_dl:TUBE %(duration)s %(filesize,filesize_approx)s %(live_status)s %(title)s", "--no-simulate", "-o", "-", url, 0};
-    if (bad || start(argv)) end(FAILED, "Couldn't start yt-dlp", strerror(errno));
+    /* The picture first: H.264, 1080 lines at most, 30 a second if there's a choice. The sound follows in a second pass. */
+    if (bad || start_fetch(0)) end(FAILED, "Couldn't start yt-dlp", strerror(errno));
 }
 
 static int has(const char *in, const char *what) { return strcasestr(in, what) != 0; }
@@ -292,7 +304,10 @@ static void heard(char *s) { /* one line yt-dlp said */
     if (room < SPARE + size) { end(FAILED, "Not enough room on the drive", 0); return; }
     snprintf(run.part, sizeof run.part, "%s/.mpctube-%s.part", j->folder, j->vid);
     DIR *d = opendir(j->folder); /* half a video from a crash. Only one download runs at a time */
-    for (struct dirent *e; d && (e = readdir(d));) if (!strncmp(e->d_name, ".mpctube-", 9) && strlen(e->d_name) == 25 && !strcmp(e->d_name + 20, ".part")) unlinkat(dirfd(d), e->d_name, 0);
+    for (struct dirent *e; d && (e = readdir(d));) {
+        const size_t len = strlen(e->d_name);   /* ".mpctube-<id>.part" and ".mpctube-<id>.m4a.part" */
+        if (!strncmp(e->d_name, ".mpctube-", 9) && len > 5 && !strcmp(e->d_name + len - 5, ".part")) unlinkat(dirfd(d), e->d_name, 0);
+    }
     if (d) closedir(d);
     run.file = open(run.part, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0644);
     if (run.file < 0) { run.part[0] = 0; end(FAILED, "Can't write to that folder", strerror(errno)); return; }
@@ -318,20 +333,28 @@ static int whole_mp4(const char *path) { /* its boxes add up to the file, with a
     close(fd);
     return size && at == size && moov && mdat;
 }
+static int close_part(void) { /* 0 if what we wrote is safely on the drive */
+    int bad = run.file < 0 || fsync(run.file);
+    if (run.file >= 0 && close(run.file)) bad = 1;
+    run.file = -1;
+    return bad;
+}
 static void saved(struct job *j) {
     char name[160], path[PATHS];
-    int bad = fsync(run.file);
-    if (close(run.file)) bad = 1;
-    run.file = -1;
-    if (bad) { end(FAILED, "Can't write to that folder", strerror(errno)); return; }
-    if (!whole_mp4(run.part)) { end(FAILED, "Didn't work. Update yt-dlp?", "What came in isn't a complete video"); return; }
     clean_name(j->title, j->vid, name, sizeof name);
     snprintf(path, sizeof path, "%s/%s.mp4", j->folder, name);
     struct stat st;
     for (int i = 2; !lstat(path, &st) && i < 1000; i++) snprintf(path, sizeof path, "%s/%s %d.mp4", j->folder, name, i);
     if (!lstat(path, &st) || rename(run.part, path)) { end(FAILED, "Can't write to that folder", strerror(errno)); return; }
     run.part[0] = 0;
-    fprintf(stderr, "get %s: saved %lld MB as %s\n", j->vid, j->got >> 20, path);
+    int sound = 0;
+    if (run.apart[0]) {   /* beside it, hidden, where ready_make() looks. Nothing lists it: see sound.h */
+        char beside[PATHS];
+        sound = !sound_beside(path, beside, sizeof beside) && !rename(run.apart, beside);
+        if (!sound) unlink(run.apart);
+        run.apart[0] = 0;
+    }
+    fprintf(stderr, "get %s: saved %lld MB as %s%s\n", j->vid, j->got >> 20, path, sound ? " (with sound)" : " (no sound)");
     end(DONE, "", 0);
 }
 static void keep_update(struct job *j, const char *version) {
@@ -351,6 +374,18 @@ static void keep_update(struct job *j, const char *version) {
     snprintf(say, sizeof say, "yt-dlp is now %s", version);
     end(DONE, say, 0);
 }
+/* The picture is safe on the drive. Now the sound, into a file of its own. Anything that goes wrong here leaves the
+ * video exactly as it would have been before: saved, and silent. */
+static void get_sound(struct job *j) {
+    snprintf(run.apart, sizeof run.apart, "%s/.mpctube-%s.m4a.part", j->folder, j->vid);
+    unlink(run.apart);
+    run.file = open(run.apart, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0644);
+    if (run.file < 0) { run.apart[0] = 0; saved(j); return; }
+    close(run.out); close(run.err); run.out = run.err = -1;
+    run.step = 1; run.why[0] = 0; run.since_sync = 0;
+    if (start_fetch(1)) { close_part(); unlink(run.apart); run.apart[0] = 0; saved(j); }
+}
+
 static void finished(void) { /* both pipes are closed */
     struct job *j = job_of(run.id);
     int st = 0;
@@ -370,9 +405,16 @@ static void finished(void) { /* both pipes are closed */
         if (start(argv)) end(FAILED, "The update didn't work", strerror(errno));
         return;
     }
+    if (run.step) {   /* the sound. It is a bonus: without it the video is kept anyway and simply plays silent */
+        if (!ok || close_part()) { if (run.apart[0]) unlink(run.apart); run.apart[0] = 0; }
+        saved(j);
+        return;
+    }
     if (!ok || run.file < 0) { char why[200]; copy_text(why, sizeof why, run.why); end(FAILED, reason(why), why); return; }
     if (j->size > 0 && j->got < j->size / 2) { end(FAILED, "The download broke off", 0); return; }
-    saved(j);
+    if (close_part()) { end(FAILED, "Can't write to that folder", strerror(errno)); return; }
+    if (!whole_mp4(run.part)) { end(FAILED, "Didn't work. Update yt-dlp?", "What came in isn't a complete video"); return; }
+    get_sound(j);
 }
 
 static void take_video(void) { /* the pipe has some of it */
@@ -391,7 +433,7 @@ static void take_video(void) { /* the pipe has some of it */
         done += w;
     }
     j->got += n;
-    if (j->size > 0) j->percent = (int)(j->got * 99 / j->size > 99 ? 99 : j->got * 99 / j->size);
+    if (j->size > 0) j->percent = (int)(j->got * 95 / j->size > 99 ? 99 : j->got * 95 / j->size);   /* the sound comes after, and pushes it the rest of the way */
     /* The drive may be playing samples for a song. So write in small bites instead of one big one now and then, and slow down while videos play */
     if ((run.since_sync += n) >= 1 << 20) {
         run.since_sync = 0;

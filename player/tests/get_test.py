@@ -23,13 +23,17 @@ if a[-1] == "-U":
     sys.exit(0)
 vid = a[-1].split("v=")[1]
 open("%(top)s/calls", "a").write(repr(a) + "\n")
+sound = any("ba[" in x for x in a)   # the second pass asks for the sound on its own
 def die(w): print("ERROR: [youtube] " + vid + ": " + w, file=sys.stderr); sys.exit(1)
 def tell(secs="1", size=None, live="not_live", title="A title"):
     print("[youtube] looking", file=sys.stderr); print("TUBE", secs, size if size is not None else len(data), live, title, file=sys.stderr, flush=True)
 def send(d): sys.stdout.buffer.write(d); sys.stdout.buffer.flush()
 data = open("%(video)s", "rb").read()
 k = vid.rstrip("_")
-if k == "good": tell(title="Night Drive"); send(data)
+if sound:   # whatever the video did, its sound is a small file of its own, unless it has none
+    if k == "nosound": die("Requested format is not available")
+    tell(title="sound", size=4096); send(b"M4A!" * 1024); sys.exit(0)
+if k in ("good", "nosound"): tell(title="Night Drive" if k == "good" else "No sound"); send(data)
 elif k == "slow":
     tell(title="Slow one")
     for i in range(60): send(data[len(data) * i // 60:len(data) * (i + 1) // 60]); time.sleep(.05)
@@ -98,7 +102,8 @@ class Get:
     def jobs(self): return json.loads(self.ask("GET", "/state")[1])["jobs"]
     def job(self, title=None): return next((j for j in self.jobs() if title is None or title in j["title"]), None)
     def ends(self, secs=8): self.until(lambda: self.jobs() and self.jobs()[0]["state"] > 2, secs); return self.jobs()[0]
-    def files(self, folder="Videos"): return sorted(os.listdir(os.path.join(self.top, folder)))
+    def files(self, folder="Videos"): return sorted(f for f in os.listdir(os.path.join(self.top, folder)) if not f.endswith(".m4a"))
+    def sounds(self, folder="Videos"): return sorted(f for f in os.listdir(os.path.join(self.top, folder)) if f.endswith(".m4a"))
     def last(self): return next((l for l in reversed(self.said) if l[0] == "J"), "")
     def stop(self):
         self.p.stdin.close()
@@ -147,6 +152,10 @@ def saves():
     check(j["state"] == 3 and j["title"] == "Night Drive" and j["percent"] == 100 and open(g.top + "/Videos/Night Drive.mp4", "rb").read() == open(video, "rb").read(), "a video arrives whole, under its title")
     check(g.files() == [".mpctube-mine", "Night Drive.mp4"], "half a video from a crash is cleared away, and nothing else")
     check(g.until(lambda: g.last() == "J3 100 0 Night Drive"), "the MPC hears it's done")
+    check(g.sounds() == [".Night Drive.mp4.m4a"], "its sound is kept beside it, hidden, where ready_make() looks")
+    check(open(g.top + "/Videos/.Night Drive.mp4.m4a", "rb").read() == b"M4A!" * 1024, "and it is the sound that came down, whole")
+    g.get(link("nosound")); check(g.until(lambda: "No sound.mp4" in g.files()), "a video whose sound won't come is still saved")
+    check(g.sounds() == [".Night Drive.mp4.m4a"] and not g.files("Videos").count(".mpctube-nosound___.m4a.part"), "with no sound beside it, and nothing left half-written")
     g.get(link("good")); check(g.until(lambda: "Night Drive 2.mp4" in g.files()), "the same name again gets a number")
     for k, name in (("nosize", "No size.mp4"), ("empty", "YouTube empty______.mp4"), ("dots", "hidden.mp4"), ("noise", "Noisy.mp4")):
         g.get(link(k)); check(g.until(lambda: name in g.files()), k + " becomes " + name)

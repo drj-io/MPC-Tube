@@ -15,6 +15,7 @@ cat > "$B/Content/yt-dlp" <<'EOF'
 #!/bin/sh
 for a; do u=$a; done; v=${u#*v=}; f=$(cat "$(dirname "$0")/pretend"); n=$(wc -c < "$f")
 say() { echo "TUBE 1 $1 not_live $2" >&2; }
+case " $* " in *" ba["*) say 4096 "sound"; printf 'M4A!%.0s' $(seq 1 1024); exit 0;; esac  # the second pass asks for the sound on its own
 case $v in
   good*) say $n "A very long title, longer than anything fits on the MPC"; cat "$f";;
   slow*) say $n "Slow one"; i=0; while [ $i -lt 40 ]; do dd if="$f" bs=$((n / 40 + 1)) skip=$i count=1 2>/dev/null; i=$((i + 1)); sleep .1; done;;

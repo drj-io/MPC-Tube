@@ -23,7 +23,7 @@ Scroll a long list by dragging it, or with the slider.
 2. Scan it with a phone on the same Wi-Fi, or type the address next to it into any browser. Paste a link to a video, and tap **Get it**.
 3. The page on the MPC shows how far it is, and says when the video is saved. It's in the list then, like any other.
 
-- It gets the picture without the sound, up to 1080p. Videos can be 15 minutes long at most. Playlists, live streams and videos that need a sign-in don't work.
+- It gets the picture up to 1080p, and the sound with it. YouTube has no file with both in it above 360 lines any more, so it fetches them one after the other and keeps the sound in a hidden file beside the video. Nothing lists that file, and a video whose sound won't come is still saved and plays silent. Videos can be 15 minutes long at most. Playlists, live streams and videos that need a sign-in don't work.
 - Up to eight links can wait in line. Each video goes in the folder that was open when you sent its link.
 - **Done** closes the phone page, and it closes by itself after 10 minutes without a new link. Downloads on their way still finish. Loading another project stops them.
 - A video on a pad takes the code's place while it plays. Downloads slow down meanwhile.
