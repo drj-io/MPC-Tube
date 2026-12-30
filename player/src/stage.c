@@ -451,6 +451,11 @@ int main(int argc, char **argv) {
         }
         /* 3. keep the screen up to date */
         double at = now();
+        for (int i = 0; i < 2; i++) { /* a voice that is sounding takes its time from the sound, so the two cannot drift apart */
+            struct voice *v = &up[i].v;
+            double heard;
+            if (v->cue.reel && !v->still && !v->cue.card && speaker_elapsed(v->serial, &heard)) v->t0 = at - heard;
+        }
         struct side *in[2]; /* bottom first */
         int n = 0;
         for (int i = 0; i < 2; i++) {

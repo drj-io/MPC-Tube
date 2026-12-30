@@ -49,6 +49,12 @@ static struct sounding have[2];   /* what this thread is playing. Only this thre
 static int16_t *chunk[2];         /* CHUNK frames of each, interleaved stereo */
 static uint32_t chunk_at[2];      /* the first frame in chunk[i] */
 static uint32_t chunk_n[2];       /* how many frames are really there */
+/* What the main loop may ask about: the serial above the ring frame the voice began on, in one word so the pair is never
+ * torn. 0 means that slot makes no sound. Written here, read anywhere. */
+static uint64_t sounding[2];
+static int quiet = 1;             /* the plugin is not emptying the ring, so there is no clock to offer */
+
+static void telling(int i) { __atomic_store_n(&sounding[i], have[i].fd >= 0 && have[i].frames ? ((uint64_t)have[i].serial << 32) | have[i].from : 0, __ATOMIC_RELAXED); }
 
 static void forget(struct sounding *s) { if (s->fd >= 0) close(s->fd); s->fd = -1; s->frames = 0; }
 
@@ -73,6 +79,7 @@ static void adopt(void) {
             chunk_n[i] = 0; chunk_at[i] = 0;
         }
         have[i] = fetched[i];
+        telling(i);
     }
 }
 
@@ -106,7 +113,7 @@ static void render(uint32_t from, uint32_t to) {
             if (s->fd < 0 || !s->frames) continue;
             double at = s->first + (double)(int32_t)(f - s->from) * s->step;
             if (at >= s->last) {
-                if (!s->loop || s->last <= s->first + 1) { forget(s); continue; }
+                if (!s->loop || s->last <= s->first + 1) { forget(s); telling(i); continue; }
                 at = s->first + fmod(at - s->first, s->last - s->first);
             }
             float a = 0, b = 0;
@@ -119,14 +126,22 @@ static void render(uint32_t from, uint32_t to) {
     }
 }
 
+#define QUIET_AFTER 100           /* loops of the ring not moving, at 2 ms each, before we stop offering a clock */
 static void *work(void *unused) {
     (void)unused;
+    uint32_t was_taken = 0;
+    int watched = 0, still_for = QUIET_AFTER;   /* until the ring is seen to move, there is no clock */
     while (!__atomic_load_n(&stop, __ATOMIC_RELAXED)) {
         const uint32_t rate = tube_get(&L->rate);
         if (rate >= 8000 && rate <= 384000) {
             adopt();
             const uint32_t ahead = rate / 1000u * TUBE_SOUND_AHEAD;
             const uint32_t taken = tube_get(&L->taken);
+            /* Is the plugin really playing? If it stops calling us, a picture hung off the ring would stop with it. */
+            if (!watched) { was_taken = taken; watched = 1; }
+            else if (taken != was_taken) { was_taken = taken; still_for = 0; }
+            else if (still_for < QUIET_AFTER) still_for++;
+            __atomic_store_n(&quiet, still_for >= QUIET_AFTER, __ATOMIC_RELAXED);
             uint32_t filled = tube_get(&L->filled);
             if (filled - taken > TUBE_SOUND) filled = taken;             /* the plugin restarted: start again from where it is */
             if (filled - taken < ahead) {
@@ -150,7 +165,20 @@ int speaker_open(struct tube_link *link) {
 
 void speaker_close(void) {
     if (running) { __atomic_store_n(&stop, 1, __ATOMIC_RELAXED); pthread_join(thread, 0); running = 0; }
-    for (int i = 0; i < 2; i++) { forget(&have[i]); forget(&want[i]); free(chunk[i]); chunk[i] = 0; }
+    for (int i = 0; i < 2; i++) { forget(&have[i]); telling(i); forget(&want[i]); free(chunk[i]); chunk[i] = 0; }
+}
+
+int speaker_elapsed(uint32_t serial, double *ms) {
+    if (!L || !serial || __atomic_load_n(&quiet, __ATOMIC_RELAXED)) return 0;
+    const uint32_t rate = tube_get(&L->rate);
+    if (rate < 8000 || rate > 384000) return 0;
+    for (int i = 0; i < 2; i++) {
+        const uint64_t s = __atomic_load_n(&sounding[i], __ATOMIC_RELAXED);
+        if (!s || (uint32_t)(s >> 32) != serial) continue;
+        *ms = (double)(int32_t)(tube_get(&L->taken) - (uint32_t)s) * 1000.0 / rate;
+        return 1;
+    }
+    return 0;
 }
 
 unsigned speaker_starved(void) { return L ? tube_get(&L->starved) : 0u; }

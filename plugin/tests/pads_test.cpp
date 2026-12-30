@@ -64,10 +64,14 @@ struct Mpc
         e->processReplacing(e, nullptr, out, 128);
         work = std::max(work, cpu() - c);
         worst = std::max(worst, std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t).count());
-        for (float s : l) if (s != 0) { check(false, "stays silent"); break; }
-        std::this_thread::sleep_for(std::chrono::microseconds(2900));
+        for (float s : l) { const float a = s < 0 ? -s : s; if (a > loud) loud = a; }
+        if (loud > 0 && !mayHear) { check(false, "stays silent"); mayHear = true; }   // once is enough to say it
+        std::this_thread::sleep_for(std::chrono::microseconds(2900 * pace));
     }
     void run(int ms) { for (int i = 0; i < ms * 10 / 30; ++i) block(); }
+    float loud = 0;        // the loudest sample since it was last put back to 0
+    bool mayHear = false;  // this part of the tests expects sound
+    int pace = 1;          // 2 drains the sound ring at half the wall clock's speed, so what follows the sound halves too
     bool until(const char* status, int ms) { for (int i = 0; i < ms / 3; ++i) { block(); if (text(Status) == status) return true; } std::printf("      status: %s\n", text(Status).c_str()); return false; }
 };
 static int children() { FILE* p = popen(("pgrep -P " + std::to_string(getpid()) + " -f mpctube-stage").c_str(), "r"); int n = 0, x; pid_t last = 0; while (fscanf(p, "%d", &x) == 1) { ++n; last = x; } pclose(p); return n ? last : 0; }
@@ -848,6 +852,33 @@ static void get(void* lib)   // Download from YouTube, with a pretend yt-dlp (te
     m.tap(Get); check(wait(m, 5000, [&] { return m.text(Address) != " "; }), "and it can start again"); m.run(200); std::printf("address: %s\n", m.text(Address).c_str());   // test.sh reads the code
 }
 
+static void sounding(void* lib)   // a clip's own sound comes out, and what is on screen runs off that sound
+{
+    Mpc m(lib);
+    m.until("Ready. Hit a pad", 30000);
+    m.tap(Change); m.run(60); tapRow(m, "SCRATCH"); m.tap(Use); m.run(100);
+    wait(m, 3000, [&] { return m.kind(row(m, "tone")) == Film && m.kind(row(m, "hush")) == Film; });
+    freeRow(m, "tone"); m.block(36); m.run(20); freeRow(m, "tone");
+    freeRow(m, "hush"); m.block(37); m.run(20); freeRow(m, "hush");
+    check(ready(m, "C1") && ready(m, "C#1"), "ready");
+    m.mayHear = true;   // from here on sound is the point
+
+    m.loud = 0; m.block(37); m.run(500); check(m.loud == 0 && covered(), "a clip with no sound in it makes none");
+    m.allOff(); m.run(200);
+    m.loud = 0; m.block(36); m.run(500); check(m.loud > .02f, "a clip with sound in it is heard");
+    m.run(700); m.loud = 0; m.run(400); check(m.loud == 0 && !covered(), "and goes quiet as it ends");
+
+    /* The picture takes its time from the sound, not from the clock. Here each block is played over twice as much real
+     * time as it holds, so a clip with sound lasts twice as long on the wall while a silent one keeps to the clock.
+     * Both are given the same number of blocks: 200 of them is 580 ms of sound but about 1.7 s of waiting. */
+    m.pace = 2;
+    m.block(36); m.run(600); check(covered(), "a sounding clip waits for its sound");
+    m.run(600); check(!covered(), "and ends when the sound runs out");
+    m.allOff(); m.run(100);
+    m.block(37); m.run(600); check(!covered(), "a silent one keeps to the clock");
+    m.pace = 1; m.allOff(); m.run(200);
+}
+
 int main(int argc, char** argv)
 {
     if (argc != 3) return 2;
@@ -855,7 +886,7 @@ int main(int argc, char** argv)
     void* lib = dlopen(argv[1], RTLD_NOW);
     if (!lib) { std::printf("%s\n", dlerror()); return 2; }
     const std::string part = argv[2];
-    if (part == "scenes") scenes(lib); else if (part == "screen") screen(lib); else if (part == "styles") styles(lib); else if (part == "folders") folders(lib); else if (part == "looks") looks(lib); else if (part == "layers") layers(lib); else if (part == "wheel") wheel(lib); else if (part == "tries") tries(lib); else if (part == "loops") loops(lib); else if (part == "loading") loading(lib); else if (part == "get") get(lib); else if (part == "old") old(lib); else return 2;
+    if (part == "scenes") scenes(lib); else if (part == "screen") screen(lib); else if (part == "styles") styles(lib); else if (part == "folders") folders(lib); else if (part == "looks") looks(lib); else if (part == "layers") layers(lib); else if (part == "wheel") wheel(lib); else if (part == "tries") tries(lib); else if (part == "loops") loops(lib); else if (part == "loading") loading(lib); else if (part == "get") get(lib); else if (part == "sounding") sounding(lib); else if (part == "old") old(lib); else return 2;
     std::printf(bad ? "%d FAILED\n" : "all good\n", bad);
     return bad != 0;
 }

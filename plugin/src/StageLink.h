@@ -105,7 +105,7 @@ public:
         if (link_ == nullptr || outs == nullptr || chans < 1 || frames <= 0) return;
         const uint32_t taken = __atomic_load_n(&link_->taken, __ATOMIC_RELAXED);   // only we move it
         uint32_t have = tube_get(&link_->filled) - taken;
-        if (have > TUBE_SOUND) have = 0;                                           // the stage restarted mid-flight
+        if (have > TUBE_SOUND) { have = 0; flowing_ = false; }                     // the stage restarted mid-flight, or stopped
         const uint32_t n = have < (uint32_t)frames ? have : (uint32_t)frames;
         if (level > 0)
             for (uint32_t i = 0; i < n; ++i)
@@ -115,9 +115,13 @@ public:
                 if (chans > 1) outs[1][i] += s[1] * level;
             }
         tube_set(&link_->taken, taken + n);
-        if (n < (uint32_t)frames) tube_set(&link_->starved, tube_get(&link_->starved) + 1u);
+        // A ring that has never been filled is the stage not up yet, and nothing was lost. Only count what we drop
+        // once it has been keeping up with us.
+        if (n == (uint32_t)frames) flowing_ = true;
+        else if (flowing_) tube_set(&link_->starved, tube_get(&link_->starved) + 1u);
     }
     uint32_t starved() const { return link_ != nullptr ? tube_get(&link_->starved) : 0u; }
+    bool flowing_ = false;   // the ring has been keeping up with us, so a short block now means sound was lost
     void heard(const uint8_t* m) { send(TUBE_HEARD, m[0] << 16 | m[1] << 8 | m[2]); }
     bool linked() const { return link_ != nullptr; }
 

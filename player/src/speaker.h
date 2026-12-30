@@ -11,5 +11,9 @@ void speaker_close(void);
  * voices it keeps (either may be idle). It takes its own handle on each copy, so the caller may let go straight after. */
 void speaker_voices(const struct voice *a, const struct voice *b);
 
+/* How long this voice's sound has been coming out of the MPC, in ms. 1 and *ms, or 0 if it has no sound or the plugin
+ * is not playing the ring. Negative ms means its sound is in the ring but has not been reached yet. */
+int speaker_elapsed(uint32_t serial, double *ms);
+
 /* How many of the plugin's blocks found the ring short, for the log. */
 unsigned speaker_starved(void);

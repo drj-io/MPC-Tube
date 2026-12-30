@@ -38,6 +38,14 @@ ffmpeg -v error -y -f lavfi -i "testsrc2=s=640x400:r=25:d=2" -f lavfi -i "sine=f
 ffmpeg -v error -y -f lavfi -i "testsrc2=s=640x400:r=25:d=2" -an -c:v libx264 -preset ultrafast -crf 20 "$SND/silent.mp4" &
 ffmpeg -v error -y -f lavfi -i "testsrc2=s=640x400:r=25:d=2" -an -c:v libx264 -preset ultrafast -crf 20 "$SND/downloaded.mp4" &
 ffmpeg -v error -y -f lavfi -i "sine=frequency=880:sample_rate=44100:duration=2" -af "volume=4" -c:a aac "$SND/.downloaded.mp4.m4a" &
+# for the part "sounding": a screen-sized clip with a tone in it, and the same with no sound at all
+mkdir -p "$B/sounding/SCRATCH"
+# its sound outlasts its pictures on purpose, so the clock holds to the last one
+ffmpeg -v error -y -f lavfi -i "testsrc2=s=1280x800:r=30:d=1" -f lavfi -i "sine=frequency=440:sample_rate=44100:duration=1.3" -af "volume=4" \
+  -vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
+  -c:v libx264 -preset ultrafast -crf 12 -c:a aac "$B/sounding/SCRATCH/tone.mp4" &
+ffmpeg -v error -y -f lavfi -i "testsrc2=s=1280x800:r=30:d=1" -an -vf "hue=h=90,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" \
+  -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:v libx264 -preset ultrafast -crf 12 "$B/sounding/SCRATCH/hush.mp4" &
 S=$B/drives/STICK
 mk "../../STICK/base.mp4" 1280x800 30 1 "null" &
 ffmpeg -v error -y -f lavfi -i "color=c=0x10d030:s=1280x800:r=30:d=1" -vf "drawbox=x=400:y=200:w=480:h=400:color=white:t=fill,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
@@ -48,12 +56,13 @@ for i in 3 4 5 6 7; do cp "$V/clip 1.mp4" "$V/clip $i.mp4"; done
 cp "$V/clip 1.mp4" "$B/Content/pretend.mp4"   # its own: the part "folders" pulls the drive out
 cp "$V/clip 1.mp4" "$V/More/inside.mp4"; echo "not a video" > "$V/broken.mp4"; echo x > "$V/._clip 1.mp4"; echo x > "$V/notes.txt"
 export MPC_PLUGIN_FOLDER=$B MPCTUBE_CARD=$B/drives/CARD MPCTUBE_DRIVES=$B/drives/CARD:$B/drives/STICK
-for t in scenes screen folders looks styles layers wheel tries loops loading get old; do
+for t in scenes screen folders looks styles layers wheel tries loops loading get sounding old; do
   mkdir -p "$B/$t"; [ $t = folders ] && touch "$B/$t/listen"; [ $t = loading ] && echo 100 > "$B/$t/slow"
   if [ $t = folders ]; then # it pulls its drive out, so it gets one of its own
     mkdir "$B/own" && cp -R "$B/drives/CARD" "$B/drives/STICK" "$B/own/" && export MPCTUBE_CARD="$B/own/CARD" MPCTUBE_DRIVES="$B/own/CARD:$B/own/STICK"
   fi
   [ $t = get ] && mkdir -p "$B/get/SCRATCH" && cp "$V/clip 1.mp4" "$B/get/SCRATCH/" && export MPCTUBE_DRIVES="$B/get/SCRATCH"
+  [ $t = sounding ] && export MPCTUBE_DRIVES="$B/sounding/SCRATCH"
   (MPCTUBE_DRY=$B/$t MPCTUBE_COPIES=$B/$t/copies "$B/pads_test" "$PWD/build/native/mpc-tube.dylib" $t > "$B/$t.txt" 2>&1; echo $? > "$B/$t.code") 2>/dev/null &
   export MPCTUBE_CARD=$B/drives/CARD MPCTUBE_DRIVES=$B/drives/CARD:$B/drives/STICK
 done
@@ -67,9 +76,10 @@ if grep -lE "AddressSanitizer|runtime error" "$B"/getter/*/log "$B"/get/stage-*.
 if [ "$SAW" = "$WANT" ]; then echo "ok    a phone can read the code: $SAW"; else echo "FAIL  the code says '$SAW', not '$WANT'"; BAD=1; fi
 "$B/colors" || BAD=1
 "$B/sound_test" "$SND/with sound.mp4" "$SND/silent.mp4" "$SND/downloaded.mp4" "$SND" 2>&1 | grep -vE "Could not update timestamps" || BAD=1
+if grep -h "the sound ring was short" "$B"/sounding/stage-*.log; then BAD=1; else echo "ok    the sound ring never ran short"; fi
 grep -qE '^midi [0-9.]+: 9' "$B"/folders/stage-*.log || { echo "FAIL  listening heard no notes"; BAD=1; }
 grep -q '^midi' "$B"/scenes/stage-*.log && { echo "FAIL  it listened without being asked"; BAD=1; }
-for t in scenes screen folders looks styles layers wheel tries loops loading get old; do
+for t in scenes screen folders looks styles layers wheel tries loops loading get sounding old; do
   echo "--- $t"; cat "$B/$t.txt"
   c=$(cat "$B/$t.code"); [ "$c" = 0 ] || { [ $t = old ] && [ "$c" = 137 ]; } || { echo "FAIL  $t stopped with $c"; BAD=1; }
 done
