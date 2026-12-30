@@ -108,7 +108,9 @@ static void none(Mpc& m)   // no pad selected
 }
 static bool freeRow(Mpc& m, const std::string& name) { none(m); return tapRow(m, name); }   // so the video waits for pads
 static int card(Mpc& m, const std::string& note) { const int c = cell(m, note); return m.text(CardName + c) == " " || m.text(CardMore + c) == "Hit a pad" ? -1 : c; }
-static std::string cardName(Mpc& m, const std::string& note) { const int c = card(m, note); if (c < 0) return "none"; const std::string more = m.text(CardMore + c); return m.text(CardName + c) + (more == " " ? "" : " " + more); }
+// The name alone. A card that is still being made says so underneath, and which video is on a pad is not that question:
+static std::string cardName(Mpc& m, const std::string& note) { const int c = card(m, note); return c < 0 ? "none" : m.text(CardName + c); }
+static std::string cardLine(Mpc& m, const std::string& note) { const int c = card(m, note); if (c < 0) return "none"; const std::string more = m.text(CardMore + c); return m.text(CardName + c) + (more == " " ? "" : " " + more); }   // and what it says underneath, for a message when a check fails
 static bool ready(Mpc& m, const std::string& note, int ms = 15000) { return wait(m, ms, [&] { const int c = card(m, note); if (c < 0) return false; const std::string t = m.text(CardMore + c); return t != "Waiting" && t != "Not found" && t != "Can't play" && t != "Drive full" && t.rfind("Loading", 0) != 0; }); }
 
 static void scenes(void* lib)
@@ -345,7 +347,7 @@ static void looks(void* lib)
         playing = false; m.run(60); m.block(48); m.run(3800);
         check(m.get(Row + row(m, "clip 2")) == 1, "the video stays chosen for 4 seconds after the last pad");
         none(m); wait(m, 1500, [&] { return m.get(Row + row(m, "clip 2")) == 0; });   // a busy computer gets a moment more
-        if (m.get(Row + row(m, "clip 2")) != 0 || cardName(m, "C2") != "clip 2") std::printf("      row %d lit %g, C2 has \"%s\", status \"%s\"\n", row(m, "clip 2"), m.get(Row + row(m, "clip 2")), cardName(m, "C2").c_str(), m.text(Status).c_str());
+        if (m.get(Row + row(m, "clip 2")) != 0 || cardName(m, "C2") != "clip 2") std::printf("      row %d lit %g, C2 has \"%s\", status \"%s\"\n", row(m, "clip 2"), m.get(Row + row(m, "clip 2")), cardLine(m, "C2").c_str(), m.text(Status).c_str());
         check(m.get(Row + row(m, "clip 2")) == 0 && cardName(m, "C2") == "clip 2", "a few seconds after the last pad, the video lets go by itself");
         m.run(1200);
 
