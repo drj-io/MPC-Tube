@@ -49,6 +49,8 @@ struct sounding {
     double loop_begin, loop_span, loop_round; /* the same three for every time round after the first one, which Loop
                                    * length shortens to a piece at the trim's end. The same as the three above when it
                                    * is the whole trim */
+    int turn_in;                  /* a bounce over a shorter piece: forwards to the trim's end, then there and back
+                                   * over the piece, so the first time through is one way only (turns_in in voice.c) */
     double step;                  /* clip sound frames per ring frame: speed, and 48 kHz against the MPC's rate */
     float gain;                   /* the pad's own Sound setting, 0 to 1 */
     int way;                      /* WAY_...: the way its pictures run, which its sound follows */
@@ -66,12 +68,19 @@ static double at_of(const struct sounding *s, double p, int *rev) {
     *rev = 0;
     if (s->round <= 0) return -1;
     double begin = s->begin, span = s->span, round = s->round;
+    int over = 0;
     if (p >= round) {   /* past the first time through: every one after that is Loop length's piece at the end */
         if (!s->loop || s->loop_round <= 0) return -1;
         p = fmod(p - round, s->loop_round);
         begin = s->loop_begin; span = s->loop_span; round = s->loop_round;
+        over = 1;
     }
     if (s->way == WAY_BACK) { *rev = 1; return begin + span - p; }
+    if (s->way == WAY_BOUNCE && s->turn_in) {   /* forwards to the trim's end, then back and forth over the piece */
+        if (!over) return begin + p;
+        if (p <= round / 2) { *rev = 1; return begin + span - p; }
+        return begin + span - round + p;
+    }
     if (s->way == WAY_BOUNCE && p > round / 2) { *rev = 1; return begin + round - p; }
     return begin + p;
 }
@@ -261,14 +270,15 @@ static void describe(struct sounding *to, const struct voice *v, uint32_t rate, 
      * worked out from the pictures, not from how much sound there is, so a clip whose sound stops early still goes
      * round with its pictures rather than ahead of them. Past the end of the sound, `pick` finds nothing and is quiet. */
     to->way = v->cue.backwards ? WAY_BACK : v->cue.bounce && n > 1 ? WAY_BOUNCE : WAY_ON;
-    to->round = to->way == WAY_BOUNCE ? 2 * (to->span - pic) : to->span;
+    to->turn_in = to->way == WAY_BOUNCE && v->cue.loop_in != v->cue.in;
+    to->round = to->way == WAY_BOUNCE && !to->turn_in ? 2 * (to->span - pic) : to->span;
     /* Loop length: the piece at the trim's end that every time round after the first one plays. Too short to bounce
      * over, and the whole trim goes round instead, which is what a loop of one picture did before it existed. */
     const long nl = (long)v->cue.out - (long)v->cue.loop_in;
     to->loop_begin = v->cue.loop_in * pic;
     to->loop_span = nl * pic;
     to->loop_round = to->way == WAY_BOUNCE ? 2 * (to->loop_span - pic) : to->loop_span;
-    if (nl < 1 || to->loop_round <= 0) { to->loop_begin = to->begin; to->loop_span = to->span; to->loop_round = to->round; }
+    if (nl < 1 || to->loop_round <= 0) { to->loop_begin = to->begin; to->loop_span = to->span; to->loop_round = to->round; to->turn_in = 0; }
     /* How far it will have run by the time the plugin reaches the ring frame we start writing at. A voice that has just
      * started has run nothing; one whose settings changed while it played carries on instead of jumping back. */
     double on = (at - v->t0 + ahead_ms) * v->cue.speed;

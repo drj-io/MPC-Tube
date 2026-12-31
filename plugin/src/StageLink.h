@@ -304,10 +304,10 @@ private:
         std::snprintf(pid, sizeof pid, "%d", (int)getpid());
         char* argv[] = { const_cast<char*>("mpctube-stage"), pid, const_cast<char*>(content.c_str()), nullptr };
         char path[] = "PATH=/usr/bin:/bin";
-        std::string tests[3];                                 // only the tests set these
-        const char* const names[3] = { "MPCTUBE_DRY", "MPCTUBE_DRIVES", "MPCTUBE_COPIES" };
-        char* envp[5] = { path };
-        for (int i = 0, n = 1; i < 3; ++i)
+        std::string tests[4];                                 // only the tests set these
+        const char* const names[4] = { "MPCTUBE_DRY", "MPCTUBE_DRIVES", "MPCTUBE_COPIES", "MPCTUBE_CODE_WAIT" };
+        char* envp[6] = { path };
+        for (int i = 0, n = 1; i < 4; ++i)
             if (const char* v = std::getenv(names[i])) { tests[i] = std::string(names[i]) + "=" + v; envp[n++] = &tests[i][0]; }
 
         posix_spawn_file_actions_t fa;

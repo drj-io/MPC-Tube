@@ -476,6 +476,17 @@ static void loops(void* lib)   // how often a loop goes round, and which way
     check(wait(m, 15000, [&] { return m.text(LoopLen) == "0:00.25"; }), "which remembers the loop length");
     m.set(LoopLen, 1); m.run(400); m.set(Style, 0); m.run(60); m.set(Loops, 0); m.run(60); m.allOff(); m.run(60);
 
+    // A bounce with a loop length runs forwards to the trim's end, then there and back over the piece. It does not
+    // bounce the whole trim first, which would take a second longer before the piece ever came round.
+    pad(39); m.run(200);   // the project load above chose its own pad
+    m.set(Way, 1); m.run(400); check(m.get(Reverse) == 0 && m.text(Way) == "Bounce", "bounce");
+    m.set(LoopLen, .5f); m.run(150); check(m.text(LoopLen) == "0:00.50", "over half of it");
+    m.set(Style, 1.f / 3); m.run(30); m.tap(HueStep + 3); m.run(30); m.tap(HueStep + 3); m.run(400);
+    check(m.text(Loops) == "2", "two times round"); m.allOff(); m.run(60);
+    m.block(39); m.run(1400); check(covered(), "a second forwards, then there and back over the half");
+    m.run(600); check(!covered(), "which is over in two, not the three and a half a whole bounce first would take");
+    m.set(Way, 0); m.run(60); m.set(LoopLen, 1); m.run(400); m.set(Style, 0); m.run(60); m.set(Loops, 0); m.run(60); m.allOff(); m.run(60);
+
     // a hit picture for test.sh to look at: a pad that bounces starts at its start
     m.allOff(); m.run(60); m.block(36); m.run(100); m.block(38); m.run(200); m.allOff(); m.run(60);
     std::printf("      slowest audio block %.0f us, of which %.0f its own work\n", m.worst, m.work);
@@ -943,14 +954,19 @@ static void get(void* lib)   // Download from YouTube, with a pretend yt-dlp (te
         // the code belongs to that view of the page: leave it and the code leaves the screen, so what was behind it is back
         m.tap(Change); m.run(250); check(listAt(m) != 3 && !covered(), "browsing takes the code off the screen");
         m.tap(Change); m.run(350); check(listAt(m) == 3 && where() == corner, "and coming back to the page puts it there again");
-        check(!phone(at + "x/get", "youtu.be/good_______") && !phone(at + "/get", "nothing") && phone(at + "/get", "https://youtu.be/slow_______?si=x"), "a phone sends a link");
-        check(wait(m, 3000, [&] { return m.text(Status).rfind("Downloading ", 0) == 0; }), "the page says how far it is"); std::string first = m.text(Status);
-        check(phone(at + "/get", "youtu.be/fail_______") && phone(at + "/get", "youtu.be/good_______") && wait(m, 3000, [&] { return m.text(Status).find(". 2 more") != std::string::npos; }), "and how many wait"); check(m.text(Status) != first, "it counts");
-
-        // a pad goes first
+        // a pad goes first, while the code is still waiting for a phone
         m.block(37); m.run(200); check(where() == whole, "a hit takes the code's place");
         check(wait(m, 4000, [&] { return where() == corner; }), "and it comes back afterwards");
         m.tap(Try); m.run(250); check(where() == corner && m.get(Try) == 1, "a preview takes its place too"); m.tap(Try); m.run(200); check(where() == corner, "for a moment");
+
+        check(!phone(at + "x/get", "youtu.be/good_______") && where() == corner, "a wrong address leaves the code where it is");
+        check(!phone(at + "/get", "nothing") && phone(at + "/get", "https://youtu.be/slow_______?si=x"), "a phone sends a link");
+        // the code has done its job the moment a phone has the page, so it comes off and what was behind it is back
+        check(wait(m, 3000, [&] { return !covered(); }), "and then the code comes off the screen by itself");
+        check(m.text(Address) != " " && listAt(m) == 3, "though the page stays open, so the phone can go on using it");
+        check(wait(m, 3000, [&] { return m.text(Status).rfind("Downloading ", 0) == 0; }), "the page says how far it is"); std::string first = m.text(Status);
+        check(phone(at + "/get", "youtu.be/fail_______") && phone(at + "/get", "youtu.be/good_______") && wait(m, 3000, [&] { return m.text(Status).find(". 2 more") != std::string::npos; }), "and how many wait"); check(m.text(Status) != first, "it counts");
+        check(!covered(), "the code stays off");
         check(wait(m, 8000, [&] { return m.text(Status) == "Saved Slow one"; }), "it says when a video is there");
         check(wait(m, 8000, [&] { return m.text(Status) == "That video isn't available"; }), "or what went wrong");
         check(wait(m, 8000, [&] { return m.text(Status).rfind("Saved A very", 0) == 0; }) && m.text(Status).size() <= 31, "a long title is cut to fit"); std::printf("      %s\n", m.text(Status).c_str()); check(wait(m, 4000, [&] { return row(m, "A very long titl...s on the MPC") >= 0 && row(m, "Slow one") >= 0; }), "and they're in the list, without being asked");
@@ -968,6 +984,17 @@ static void get(void* lib)   // Download from YouTube, with a pretend yt-dlp (te
     for (int i = 0; i < 100 && helpers(); ++i) usleep(20000);
     check(!helpers() && system(("ls -A '" + here + "/SCRATCH' | grep -q part").c_str()) != 0, "nothing is left running or half done");
     unlink((here + "/covered").c_str());   // the pretend screen outlives its program, a real one doesn't
+
+    // Nothing can tell the plugin you looked away from the page, so a code nobody scans gives up by itself
+    setenv("MPCTUBE_CODE_WAIT", "4000", 1);
+    {
+        Mpc w(lib); load(w, saved); w.until("Ready. Hit a pad", 8000); w.run(200);
+        w.tap(Get); check(wait(w, 5000, [&] { return w.text(Address) != " "; }) && wait(w, 1500, [&] { return where() == corner; }), "the code waits for a phone");
+        check(wait(w, 8000, [&] { return !covered(); }), "and gives up when none comes");
+        check(w.text(Address) != " " && listAt(w) == 3, "the page is still open, so the address on it still works");
+    }
+    unsetenv("MPCTUBE_CODE_WAIT");
+    unlink((here + "/covered").c_str());
     Mpc m(lib); load(m, saved); m.until("Ready. Hit a pad", 8000); m.run(200);
     check(listAt(m) == 0 && !covered() && m.text(Address) == " " && m.get(Get) == 0, "a project never opens with it on");
     m.tap(Get); if (!wait(m, 3000, [&] { return m.text(Address) != " "; })) std::printf("      %s, folder %s\n", m.text(Status).c_str(), m.text(Where).c_str()); m.run(100); check(system("pkill -9 -f '^mpctube-get .*/test/Content/'") == 0 && wait(m, 3000, [&] { return m.text(Status) == "The downloader stopped"; }) && listAt(m) == 0, "if the downloader fails, the page says so");
@@ -1073,6 +1100,13 @@ static void sounding(void* lib)   // a clip's own sound comes out, and what is o
     m.run(900); m.loud = 0; m.run(300); check(covered() && m.loud > .02f, "and is still sounding where a forward one has ended");
     m.run(1100); m.loud = 0; m.run(400); check(m.loud == 0 && !covered(), "and ends once it is back where it started");
     m.allOff(); m.run(300);
+    /* A bounce with a loop length turns round at the trim's end and goes back and forth over the piece, so its sound
+     * has to turn round there too rather than running on past the end of the clip, where there is nothing to hear. */
+    m.set(Style, 1.f / 3); m.run(60); m.set(Loops, 0); m.run(60); m.set(LoopLen, .5f); m.run(400);
+    check(m.text(LoopLen) == "0:00.50" && m.text(Loops) == "Endless", "half of it, round and round");
+    m.loud = 0; m.block(36); m.run(1300); check(covered() && m.loud > .02f, "a bounce over the piece is heard");
+    m.loud = 0; m.run(1200); check(covered() && m.loud > .02f, "and stays heard while it goes round");
+    m.allOff(); m.run(300); m.set(LoopLen, 1); m.run(60); m.set(Style, 0); m.run(400);
     m.set(Way, 0.f); m.run(400); m.loud = 0; m.block(36); m.run(400);
     check(covered() && m.loud > .02f, "and Forward is as it was");
     m.allOff(); m.run(300);

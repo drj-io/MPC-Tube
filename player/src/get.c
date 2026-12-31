@@ -6,6 +6,7 @@
  *   in   Fpath  the folder in use      O  open the phone page      C  close it      P1, P0  videos play, or stopped
  *   out  Ahttp://...  the page is open here. Just A: it's closed
  *        Jstate percent waiting words   what the MPC's page should say. state: GET_...
+ *        S  a phone with the right address has been here, so the code on the MPC's screen has done its job
  * When the input closes, the stage is gone, and so are we.
  *
  * It does two things. It serves one small page to phones on the same network, and it runs yt-dlp, which does the real
@@ -464,7 +465,8 @@ static void take_words(void) {
 
 /* ---------------------------------------------------------------- the phone page */
 static struct conn { int fd; double since; char in[ASK_MAX + 1]; int nin; char *out; size_t nout, sent; } conns[CONNS];
-static int door = -1, wanted;       /* door: listening, only while wanted. wanted: the page is open */
+static int door = -1, wanted, told_scan;   /* door: listening, only while wanted. wanted: the page is open.
+                                           * told_scan: a phone has been here since the page opened, said once */
 static double used;
 static char code[12], address[64];
 
@@ -561,6 +563,7 @@ static void answer(struct conn *c, const char *body) {
     size_t n = strlen(code);
     int get = !strcmp(way, "GET"), post = !strcmp(way, "POST");
     if (!n || path[0] != '/' || strncmp(path + 1, code, n) || (path[n + 1] && path[n + 1] != '/')) { say(c, 404, "Scan the code on the MPC again."); return; }
+    if (!told_scan) { told_scan = 1; printf("S\n"); }   /* the right address, so a phone is here and the code has done its job */
     const char *what = path + 1 + n;
     if (get && (!*what || !strcmp(what, "/"))) { reply(c, 200, "text/html", (const char *)get_page, get_page_len); return; }
     if (get && !strcmp(what, "/state")) {
@@ -644,7 +647,7 @@ static void shut(void) {
     for (int i = 0; i < CONNS; i++) if (conns[i].fd >= 0) hang_up(&conns[i]);
 }
 static void open_page(void) {
-    wanted = 1; used = now();
+    wanted = 1; used = now(); told_scan = 0;
     if (door < 0) {
         char ip[32];
         unsigned char r[8];

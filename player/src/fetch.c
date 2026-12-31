@@ -16,6 +16,7 @@
 #include <string.h>
 #include <sys/mman.h>
 #include <sys/wait.h>
+#include <time.h>
 #include <unistd.h>
 
 static struct tube_link *L;
@@ -27,6 +28,9 @@ static int taps, folder_new;
 static uint8_t code[qrcodegen_BUFFER_LEN_FOR_VERSION(6)];
 static unsigned code_now, codes;
 static int playing;
+static double code_until;   /* when the code stops waiting for a phone (ms). 0: no code is up. The thread's own */
+static double code_wait = 90000.0;   /* a code you are looking at is scanned in seconds, so after this it is only in the way */
+static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1e3 + t.tv_nsec / 1e6; }
 static void nudge(void) { if (wake[1] >= 0 && write(wake[1], "x", 1) < 0) { /* it's full, so the thread will wake anyway */ } }
 
 void fetch_tap(void) { pthread_mutex_lock(&mu); taps++; pthread_mutex_unlock(&mu); nudge(); }
@@ -72,7 +76,7 @@ static void tell(void) { tube_write(&L->fetch_seq, &L->fetch, &f, sizeof f); }
 static void failed(const char *why) {
     f.open = 0; f.address[0] = 0; f.state = TUBE_FETCH_FAILED; f.waiting = 0;
     snprintf(f.say, sizeof f.say, "%s", why);
-    set_code(0); tell();
+    set_code(0); code_until = 0; tell();
 }
 static int in_memory(const char *path) { /* a copy, for drives that don't allow running programs */
 #ifdef __linux__
@@ -142,7 +146,11 @@ static void heard(char *s) {
         f.open = s[1] != 0;
         snprintf(f.address, sizeof f.address, "%s", !strncmp(s + 1, "http://", 7) ? s + 8 : "");
         set_code(f.open ? s + 1 : 0);
+        code_until = f.open ? now() + code_wait : 0;
         tell();
+    } else if (s[0] == 'S') {   /* a phone has loaded the page, so the code has done its job and comes off the screen */
+        set_code(0);
+        code_until = 0;
     } else if (s[0] == 'J') {
         unsigned state, percent, waiting;
         int at = 0;
@@ -164,7 +172,9 @@ static void *run(void *x) {
     int n = 0, was_playing = -1;
     for (;;) {
         struct pollfd p[2] = {{wake[0], POLLIN, 0}, {from, POLLIN, 0}};
-        if (poll(p, 2, -1) < 0) continue;
+        double left = code_until ? code_until - now() : -1;
+        if (poll(p, 2, code_until ? (int)(left > 0 ? left : 0) : -1) < 0) continue;
+        if (code_until && now() >= code_until) { set_code(0); code_until = 0; }   /* no phone came: it is only in the way now */
         if (p[0].revents) { char junk[64]; while (read(wake[0], junk, sizeof junk) > 0) {} }
         if (from >= 0 && p[1].revents) {
             ssize_t r = read(from, in + n, sizeof in - 1 - (size_t)n);
@@ -204,6 +214,7 @@ int fetch_open(struct tube_link *l, const char *c, const char *h) {
     snprintf(content, sizeof content, "%s", c);
     snprintf(home, sizeof home, "%s", h);
     snprintf(program, sizeof program, "%smpctube-get", c);
+    if (getenv("MPCTUBE_DRY") && getenv("MPCTUBE_CODE_WAIT")) code_wait = atof(getenv("MPCTUBE_CODE_WAIT"));   /* for the tests */
     tell(); /* a stage before us may have left something */
     if (pipe(wake)) return -1;
     for (int i = 0; i < 2; i++) { fcntl(wake[i], F_SETFD, FD_CLOEXEC); fcntl(wake[i], F_SETFL, O_NONBLOCK); }

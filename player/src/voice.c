@@ -60,8 +60,12 @@ void voice_stop(struct voice *v) {
 static long round_for(long n, int bounce) { return bounce && n > 1 ? 2 * n - 2 : n; }
 static long fold(long i, long n) { return i < n ? i : 2 * (n - 1) - i; }   /* there and back */
 /* The first time through plays the whole trim. Every time after that plays Loop length's shorter piece at its end,
- * which is the same pictures whichever way it runs: forwards they start `off` further in, backwards they stop short. */
-static long first_round(const struct voice *v) { return round_for((long)v->cue.out - v->cue.in, v->cue.bounce); }
+ * which is the same pictures whichever way it runs: forwards they start `off` further in, backwards they stop short.
+ * A bounce over a shorter piece turns round at the trim's end instead of bouncing the whole trim first: it runs
+ * forwards to the end, then there and back over the piece. So its first time through is one way only, and every time
+ * round after that starts at the piece's own end and runs back, which is where the turn left off. */
+static int turns_in(const struct voice *v) { return v->cue.bounce && v->cue.loop_in != v->cue.in; }
+static long first_round(const struct voice *v) { return round_for((long)v->cue.out - v->cue.in, v->cue.bounce && !turns_in(v)); }
 static long loop_round(const struct voice *v) { return round_for((long)v->cue.out - v->cue.loop_in, v->cue.bounce); }
 /* how many times round it has been by picture k, and how far from `in` that picture is */
 static long rounds_by(const struct voice *v, long k) {
@@ -72,7 +76,8 @@ static long place_of(const struct voice *v, long k) {
     const long n0 = (long)v->cue.out - v->cue.in, r0 = first_round(v);
     if (k < r0 || loop_round(v) <= 0) return fold(k % (r0 > 0 ? r0 : 1), n0);
     const long nl = (long)v->cue.out - v->cue.loop_in, off = v->cue.backwards ? 0 : n0 - nl;
-    return off + fold((k - r0) % loop_round(v), nl);
+    const long i = fold((k - r0) % loop_round(v), nl);
+    return off + (turns_in(v) ? nl - 1 - i : i);   /* a bounce came in at the piece's end, so it runs back from there */
 }
 long voice_at(const struct voice *v, double t) {
     long n = v->cue.out - v->cue.in;

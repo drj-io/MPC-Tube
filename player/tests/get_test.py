@@ -190,6 +190,9 @@ def page():
     g.tell("F" + g.top + "/Videos"); time.sleep(.1)
     s, t = g.ask("GET", ""); check(s == 200 and "Download from YouTube" in t and "<svg" in t and "--pink" in t and "TOKENS" not in t and "http" not in t.split("</svg>")[1], "the page, with nothing from elsewhere")
     check(len(g.code) == 8 and [g.ask("GET", "/state", code=c)[0] for c in ("", "abcdefgh", g.code[:7], g.code + "x")] == [404] * 4 and g.ask("POST", "/get", link("good"), code="abcdefgh")[0] == 404, "without the code there's nothing")
+    check(g.until(lambda: g.said.count("S") == 1), "a phone with the right address tells the MPC the code has done its job")
+    g.ask("GET", ""); g.ask("GET", "/state"); time.sleep(.2)
+    check(g.said.count("S") == 1, "once, however many times the phone asks")
     check(g.get("x" * 5000)[0] == 413 and g.ask("GET", "/../../etc/passwd")[0] == 404 and g.ask("PUT", "/get", "x")[0] == 404, "too much, other files and other ways are refused")
     check(g.ask("POST", "/get", link("good"), head={"Content-Length": "-5"})[0] in (400, 413), "a length below zero")
     def raw(b):
@@ -211,6 +214,12 @@ def page():
         except OSError: return True
     check(g.until(shut_out, 3), "and closes the port at once, download or no download"); check(g.until(lambda: g.p.poll() == 0) and g.files() == ["Slow one.mp4"] and g.last() == "J3 100 0 Slow one", "and then it leaves by itself")
     i = Get("idle", MPCTUBE_IDLE="700").open(); check(i.until(lambda: i.p.poll() == 0, 3) and i.said[-1] == "A", "it closes when nobody uses it")
+    r = Get("rescan").open()
+    check(r.ask("GET", "/state")[0] == 200 and r.until(lambda: r.said.count("S") == 1), "a phone arrives")
+    r.get(link("slow")); r.until(lambda: r.jobs() and r.jobs()[0]["state"] == 2)   # a download keeps it alive across a close
+    r.tell("C"); r.until(lambda: r.url is None); r.tell("O"); check(r.until(lambda: r.url), "the page opens again while a video comes down")
+    r.host, r.code = r.url.split("//")[1].split("/"); r.port = int(r.host.split(":")[1])
+    check(r.ask("GET", "/state")[0] == 200 and r.until(lambda: r.said.count("S") == 2), "and waits for a phone afresh, because the code is a new one"); r.stop()
 
 def update():
     g = Get("update").open()
