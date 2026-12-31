@@ -100,7 +100,7 @@
   "sound": {
     "captions": [],
     "sliders": [["Sound", "This<br>pad", 17, 202], ["All Sound", "All<br>pads", 19, 286], ["Semi", "Semi", 21, 370], ["Fine", "Fine", 23, 454]],
-    "notes": [{"box": [448, 532, 800, 88], "text": "Sound goes out through this plugin's track. Semi and Fine tune it, and the video speeds up and slows down with them, as Speed does on PLAY. Backwards and Bounce play silent."}],
+    "notes": [{"box": [448, 532, 800, 88], "text": "Sound goes out through this plugin's track. Semi and Fine tune it, and the video speeds up and slows down with them, as Speed does on PLAY. Backwards and Bounce play it their way round."}],
     "buttons": []
   }
 }

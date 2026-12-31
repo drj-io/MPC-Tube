@@ -89,12 +89,23 @@ def buttons(page):
            [button(page + '_' + b['id'], b['param'], b['box'], b.get('at', 1), b.get('of', 1), only(b)) for b in L[page]['buttons']]
 
 
-# The top is the same on every page: what's going on, and which pad is selected. The page's picture has the small grid with
-# nothing lit. Each of the 16 places has a picture of the whole grid, so none is too small for the MPC to draw
+# The top is the same on every page: what's going on, and which pad is selected. The selected pad is not here -- it is
+# inside the padpicker component below, which is laid over this corner so the wheel can reach it.
 def top():
-    w = L['where']
-    return [value('Status', L['status'][:4], L['status'][4], 'champagne'), value('Video Name 1', w['name'][:4], w['name'][4], 'champagne', side='right')] + \
-        [picture('place%d' % n, (w['x'], w['y'], w['size'], w['size']), 'IndexedEnabling/%d/17/%s' % (n, P('Pad Place'))) for n in range(1, 17)]
+    return [value('Status', L['status'][:4], L['status'][4], 'champagne')]
+
+
+# Where the padpicker sits, and what it holds: the selected pad's name, and the small grid with its place lit. The
+# page's own picture has that grid with nothing lit; each of the 16 places has a picture of the whole grid, so none is
+# too small for the MPC to draw. A component's parts are placed against its own corner, so everything here is offset.
+PICKER = (L['where']['name'][0], 0, L['where']['x'] + L['where']['size'] - L['where']['name'][0],
+          L['where']['y'] + L['where']['size'] + 8)
+
+
+def picker_parts():
+    w, dx, dy = L['where'], PICKER[0], PICKER[1]
+    return [value('Video Name 1', (w['name'][0] - dx, w['name'][1] - dy, w['name'][2], w['name'][3]), w['name'][4], 'champagne', side='right')] + \
+        [picture('place%d' % n, (w['x'] - dx, w['y'] - dy, w['size'], w['size']), 'IndexedEnabling/%d/17/%s' % (n, P('Pad Place'))) for n in range(1, 17)]
 
 
 # PADS. A01 sits at the bottom left, like the pads themselves
@@ -192,15 +203,15 @@ page_of_videos['handle remapping']['map'] = [{'key': 'Data', 'value': P('List Tu
 page_of_videos['bounds']['acceptsHWFocus'] = 'Yes'
 
 # The selected pad at the top right takes the wheel too, on every page, so one pad's settings lead to the next without
-# going back to PADS. It holds nothing of its own: top() draws the name and the little grid underneath it, and this is
-# only somewhere to touch and somewhere for the wheel to arrive. It goes last in each tab, over anything it overlaps.
-picker = component([], '')
+# going back to PADS. The name and the lit grid are *inside* it. Until 0.8.5 they were drawn by top() and this was an
+# empty component laid over them, which the MPC never gave the focus to: the wheel went on turning the page's own
+# setting, as if the corner had not been touched at all. The browser above it, the one that does work, has its whole
+# page inside it. It goes last in each tab, over anything it overlaps.
+picker = component(picker_parts(), '')
 
 
 def pad_picker():
-    w = L['where']
-    left, right = w['name'][0], w['x'] + w['size']
-    e = entry('padpicker', 'padpicker', {'version': 1, 'handleName': 'Data'}, (left, 0, right - left, w['y'] + w['size'] + 8))
+    e = entry('padpicker', 'padpicker', {'version': 1, 'handleName': 'Data'}, PICKER)
     e['handle remapping']['map'] = [{'key': 'Data', 'value': P('Pad Turn')}]
     e['bounds']['acceptsHWFocus'] = 'Yes'
     return e
