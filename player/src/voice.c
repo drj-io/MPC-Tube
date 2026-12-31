@@ -59,8 +59,9 @@ void voice_stop(struct voice *v) {
 /* one round of n pictures: once through, or there and back without showing either end twice */
 static long round_for(long n, int bounce) { return bounce && n > 1 ? 2 * n - 2 : n; }
 static long fold(long i, long n) { return i < n ? i : 2 * (n - 1) - i; }   /* there and back */
-/* The first time through plays the whole trim. Every time after that plays Loop length's shorter piece at its end,
- * which is the same pictures whichever way it runs: forwards they start `off` further in, backwards they stop short.
+/* The first time through plays the whole trim. Every time after that plays Loop length's shorter piece, which sits at
+ * the end of what you see rather than at a fixed place in the clip: the loop always carries on from where the first
+ * time through left off, so backwards it is the pictures nearest the start and forwards those nearest the stop.
  * A bounce over a shorter piece turns round at the trim's end instead of bouncing the whole trim first: it runs
  * forwards to the end, then there and back over the piece. So its first time through is one way only, and every time
  * round after that starts at the piece's own end and runs back, which is where the turn left off. */
@@ -75,9 +76,10 @@ static long rounds_by(const struct voice *v, long k) {
 static long place_of(const struct voice *v, long k) {
     const long n0 = (long)v->cue.out - v->cue.in, r0 = first_round(v);
     if (k < r0 || loop_round(v) <= 0) return fold(k % (r0 > 0 ? r0 : 1), n0);
-    const long nl = (long)v->cue.out - v->cue.loop_in, off = v->cue.backwards ? 0 : n0 - nl;
+    const long nl = (long)v->cue.out - v->cue.loop_in;
     const long i = fold((k - r0) % loop_round(v), nl);
-    return off + (turns_in(v) ? nl - 1 - i : i);   /* a bounce came in at the piece's end, so it runs back from there */
+    /* the piece is the last nl of the pictures run, whichever way they run, so frame_of's turn puts it at the right end */
+    return (n0 - nl) + (turns_in(v) ? nl - 1 - i : i);   /* a bounce came in at the piece's end, so it runs back from there */
 }
 long voice_at(const struct voice *v, double t) {
     long n = v->cue.out - v->cue.in;
@@ -87,7 +89,10 @@ long voice_at(const struct voice *v, double t) {
         return t - v->t0 > CARD_MS || k < 0 ? -1 : k < n ? k : n - 1;
     }
     if (v->still) {   /* i is counted from the trim's start, whichever way the pictures run, so a marker shows its own picture */
-        long i = v->still == TUBE_STILL_START ? 0 : v->still == TUBE_STILL_STOP ? n - 1 : v->still == TUBE_STILL_LOOP ? (long)v->cue.loop_in - v->cue.in : n / 2;
+        /* the loop marker is where a repeat begins, which backwards is that many pictures in from the trim's start */
+        const long nl = (long)v->cue.out - v->cue.loop_in;
+        long i = v->still == TUBE_STILL_START ? 0 : v->still == TUBE_STILL_STOP ? n - 1
+               : v->still == TUBE_STILL_LOOP ? (v->cue.backwards ? nl - 1 : (long)v->cue.loop_in - v->cue.in) : n / 2;
         if (i < 0) i = 0; else if (i > n - 1) i = n - 1;
         return v->cue.backwards ? n - 1 - i : i;
     }

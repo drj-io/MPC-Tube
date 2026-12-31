@@ -118,6 +118,9 @@ for n in 36 37 38 39 40 41 42 43 44 45; do
 done
 while IFS='|' read -r f k; do judge "$f" "$S/base.mp4" 0 "$k" </dev/null; done < "$B/layers/expected"
 judge "$(ls "$B"/loops/hit-*-note-38.gray | sed -n '$p')" "$V/clip 1.mp4" 0   # a pad that bounces starts at its start
+# Backwards with a loop length repeats the pictures at the end of what you see, so its marker is that far in from the
+# trim's start, not from the stop. The last marker the part "loops" shows, against frame 8 of its thirty.
+judge "$B/loops/peek.gray" "$V/clip 1.mp4" 8
 # a pad hit while its video was loading shows the loading pictures, a few percent in. Once it's ready it plays its video
 f=$(ls "$B"/loading/hit-*.gray 2>/dev/null | sed -n 1p); top=0; at=0
 for n in 0 3 6 9 12 15 18 21 24 27 30; do r=$(pic "$f" Content/loading.mp4 $n); [ "$r" = inf ] && r=99; [ "${r:-0}" -gt $top ] && { top=$r; at=$n; }; done

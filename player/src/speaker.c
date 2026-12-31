@@ -272,10 +272,12 @@ static void describe(struct sounding *to, const struct voice *v, uint32_t rate, 
     to->way = v->cue.backwards ? WAY_BACK : v->cue.bounce && n > 1 ? WAY_BOUNCE : WAY_ON;
     to->turn_in = to->way == WAY_BOUNCE && v->cue.loop_in != v->cue.in;
     to->round = to->way == WAY_BOUNCE && !to->turn_in ? 2 * (to->span - pic) : to->span;
-    /* Loop length: the piece at the trim's end that every time round after the first one plays. Too short to bounce
-     * over, and the whole trim goes round instead, which is what a loop of one picture did before it existed. */
+    /* Loop length: the piece that every time round after the first one plays. It sits at the end of what you hear, so
+     * backwards it is the trim's own start -- the loop carries on from where the first time through left off, rather
+     * than jumping to the other end. Too short to bounce over, and the whole trim goes round instead, which is what a
+     * loop of one picture did before it existed. */
     const long nl = (long)v->cue.out - (long)v->cue.loop_in;
-    to->loop_begin = v->cue.loop_in * pic;
+    to->loop_begin = to->way == WAY_BACK ? to->begin : v->cue.loop_in * pic;
     to->loop_span = nl * pic;
     to->loop_round = to->way == WAY_BOUNCE ? 2 * (to->loop_span - pic) : to->loop_span;
     if (nl < 1 || to->loop_round <= 0) { to->loop_begin = to->begin; to->loop_span = to->span; to->loop_round = to->round; to->turn_in = 0; }

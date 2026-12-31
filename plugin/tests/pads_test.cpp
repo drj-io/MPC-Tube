@@ -487,6 +487,17 @@ static void loops(void* lib)   // how often a loop goes round, and which way
     m.run(600); check(!covered(), "which is over in two, not the three and a half a whole bounce first would take");
     m.set(Way, 0); m.run(60); m.set(LoopLen, 1); m.run(400); m.set(Style, 0); m.run(60); m.set(Loops, 0); m.run(60); m.allOff(); m.run(60);
 
+    /* Backwards with a loop length loops the pictures at the end of what you see, which backwards is the trim's own
+     * start, so the repeat carries on from where the first time through left off instead of jumping to the far end.
+     * The marker is where a repeat begins: nine pictures of the thirty, so the ninth from the start, not the ninth
+     * from the stop. It is the last marker this part shows, so test.sh judges peek.gray against that picture. */
+    pad(39); m.run(200);
+    m.set(Style, 1.f / 3); m.run(60); m.set(Loops, 0); m.run(60);
+    m.set(Way, .5f); m.run(400); check(m.text(Way) == "Backwards", "backwards, with a loop length");
+    m.set(LoopLen, .3f); m.run(500);
+    check(where() == corner && m.text(LoopLen) == "0:00.30", "which marks where the repeat begins");
+    m.allOff(); m.run(1500);   // let the marker go before the hits below, so peek.gray stays this one
+
     // a hit picture for test.sh to look at: a pad that bounces starts at its start
     m.allOff(); m.run(60); m.block(36); m.run(100); m.block(38); m.run(200); m.allOff(); m.run(60);
     std::printf("      slowest audio block %.0f us, of which %.0f its own work\n", m.worst, m.work);
