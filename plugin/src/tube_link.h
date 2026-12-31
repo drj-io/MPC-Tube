@@ -8,7 +8,7 @@
 #include <string.h>
 
 #define TUBE_MAGIC 0x45425554u /* "TUBE" */
-#define TUBE_VERSION 16u
+#define TUBE_VERSION 17u
 #define TUBE_NOTES 128
 #define TUBE_RING 64u          /* a power of two */
 #define TUBE_SOUND 32768u      /* sound frames the ring holds, a power of two. Two thirds of a second */
@@ -46,7 +46,7 @@ enum { TUBE_HIT = 1,           /* play this note's video from the top */
        TUBE_PEEK = 11 };       /* show one picture of a pad in the preview's place, while its settings change. n: the note, plus TUBE_STILL_... << 16,
                                    plus TUBE_TAKE_OVER if it may show instead of playing videos, which come back afterwards */
 #define TUBE_TAKE_OVER (1 << 24)
-enum { TUBE_STILL_NO = 0, TUBE_STILL_START = 1, TUBE_STILL_STOP = 2, TUBE_STILL_MIDDLE = 3 };
+enum { TUBE_STILL_NO = 0, TUBE_STILL_START = 1, TUBE_STILL_STOP = 2, TUBE_STILL_MIDDLE = 3, TUBE_STILL_LOOP = 4 };
 enum { TUBE_VIDEO_OFF = 0, TUBE_VIDEO_FULL = 1, TUBE_VIDEO_PREVIEW = 2 };
 enum { TUBE_AFTER_MPC = 0, TUBE_AFTER_LOOP = 1, TUBE_AFTER_HOLD = 2 };
 enum { TUBE_STARTING = 0, TUBE_LOADING = 1, TUBE_READY = 2 };
@@ -81,6 +81,9 @@ struct tube_how {
     uint8_t job;               /* since 0.8.9: TUBE_JOB_... A pad that stops the video has no path. This byte was
                                 * padding before, and padding has always been written as 0, so older projects read as
                                 * TUBE_JOB_VIDEO. loadExtraState makes sure of it anyway */
+    uint32_t loop_ms;          /* since 0.9.0: how long one time round is, measured back from the stop. The first time
+                                * through plays the whole trim; every time after that starts at out_ms - loop_ms, which
+                                * is the loop's own start. 0: the whole trim, as it was before 0.9.0 */
 };
 struct tube_pad { struct tube_how how; char path[TUBE_PATH]; }; /* no path: nothing on this pad */
 struct tube_shared_pad { uint32_t seq; struct tube_pad pad; };

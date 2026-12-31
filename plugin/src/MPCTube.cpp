@@ -83,14 +83,17 @@ enum
     kAllStop,                              // on the PADS page: the selected pad stops every video instead of playing one
     kCorner,                               // which corner the preview plays in: the four buttons on the preview's window
     kRandomPlay, kRandomLook,              // the dice at the top right of PLAY and of LOOK: roll that page's settings
-    kCount
+    // new in 0.9.0
+    kLoopLen,                              // Loop length, on the PLAY page: how much of the trim one time round plays
+    kLoopLenStep0,                         // a step down and a step up for it
+    kCount = kLoopLenStep0 + 2
 };
-constexpr int kEdits1 = kFit - kStart + 1, kEdits2 = kEdits1 + kBehind - kLayer + 1, kEdits3 = kEdits2 + 2, kEdits4 = kEdits3 + 3, kEdits5 = kEdits4 + 1, kEdits = kEdits5 + 2;
-constexpr int kSliders1 = 6, kSliders2 = kSliders1 + 4, kSliders3 = kSliders2 + 2, kSliders4 = kSliders3 + 2, kSliders5 = kSliders4 + 1, kSliders = kSliders5 + 2;
-constexpr int editAt(int e) { return e < kEdits1 ? kStart + e : e < kEdits2 ? kLayer + e - kEdits1 : e < kEdits3 ? kLow + e - kEdits2 : e < kEdits3 + 2 ? kHue + e - kEdits3 : e < kEdits4 ? kWay : e < kEdits5 ? kSound : e == kEdits5 ? kSemi : kFine; }      // the settings are in six stretches
-constexpr int editOf(int i) { return i < kLayer ? i - kStart : i < kLow ? kEdits1 + i - kLayer : i < kHue ? kEdits2 + i - kLow : i < kWay ? kEdits3 + i - kHue : i == kWay ? kEdits3 + 2 : i == kSound ? kEdits4 : i == kSemi ? kEdits5 : kEdits5 + 1; }
-constexpr int sliderAt(int s) { return s < kSliders1 ? kStart + s : s < kSliders2 ? kLayer + s - kSliders1 : s < kSliders3 ? kLow + s - kSliders2 : s < kSliders4 ? kHue + s - kSliders3 : s < kSliders5 ? kSound : s == kSliders5 ? kSemi : kFine; }   // and so are the sliders with a step down and up
-constexpr int stepAt(int b) { return b < 2 * kSliders1 ? kNudge0 + b : b < 2 * kSliders2 ? kStep0 + b - 2 * kSliders1 : b < 2 * kSliders3 ? kStepMore0 + b - 2 * kSliders2 : b < 2 * kSliders4 ? kHueStep0 + b - 2 * kSliders3 : b < 2 * kSliders5 ? kSoundStep0 + b - 2 * kSliders4 : b < 2 * kSliders5 + 2 ? kSemiStep0 + b - 2 * kSliders5 : kFineStep0 + b - 2 * kSliders5 - 2; }
+constexpr int kEdits1 = kFit - kStart + 1, kEdits2 = kEdits1 + kBehind - kLayer + 1, kEdits3 = kEdits2 + 2, kEdits4 = kEdits3 + 3, kEdits5 = kEdits4 + 1, kEdits6 = kEdits5 + 2, kEdits = kEdits6 + 1;
+constexpr int kSliders1 = 6, kSliders2 = kSliders1 + 4, kSliders3 = kSliders2 + 2, kSliders4 = kSliders3 + 2, kSliders5 = kSliders4 + 1, kSliders6 = kSliders5 + 2, kSliders = kSliders6 + 1;
+constexpr int editAt(int e) { return e < kEdits1 ? kStart + e : e < kEdits2 ? kLayer + e - kEdits1 : e < kEdits3 ? kLow + e - kEdits2 : e < kEdits3 + 2 ? kHue + e - kEdits3 : e < kEdits4 ? kWay : e < kEdits5 ? kSound : e == kEdits5 ? kSemi : e == kEdits5 + 1 ? kFine : kLoopLen; }      // the settings are in seven stretches
+constexpr int editOf(int i) { return i < kLayer ? i - kStart : i < kLow ? kEdits1 + i - kLayer : i < kHue ? kEdits2 + i - kLow : i < kWay ? kEdits3 + i - kHue : i == kWay ? kEdits3 + 2 : i == kSound ? kEdits4 : i == kSemi ? kEdits5 : i == kFine ? kEdits5 + 1 : kEdits6; }
+constexpr int sliderAt(int s) { return s < kSliders1 ? kStart + s : s < kSliders2 ? kLayer + s - kSliders1 : s < kSliders3 ? kLow + s - kSliders2 : s < kSliders4 ? kHue + s - kSliders3 : s < kSliders5 ? kSound : s == kSliders5 ? kSemi : s == kSliders5 + 1 ? kFine : kLoopLen; }   // and so are the sliders with a step down and up
+constexpr int stepAt(int b) { return b < 2 * kSliders1 ? kNudge0 + b : b < 2 * kSliders2 ? kStep0 + b - 2 * kSliders1 : b < 2 * kSliders3 ? kStepMore0 + b - 2 * kSliders2 : b < 2 * kSliders4 ? kHueStep0 + b - 2 * kSliders3 : b < 2 * kSliders5 ? kSoundStep0 + b - 2 * kSliders4 : b < 2 * kSliders5 + 2 ? kSemiStep0 + b - 2 * kSliders5 : b < 2 * kSliders5 + 4 ? kFineStep0 + b - 2 * kSliders5 - 2 : kLoopLenStep0 + b - 2 * kSliders5 - 4; }
 constexpr uint32_t kKeys[5] = { 0, 0x10d030, 0x0030d8, 0x000000, 0xffffff };                 // Off, then between a screen on paper and one on film
 constexpr uint32_t kBacks[3] = { 0x000000, 0xffffff, 0xff1f8f };                             // and then the MPC's own screen
 const char* const kSceneNames[kScenes] = { "Night Drive", "Mirror Ball", "Levels", "Tunnel" };
@@ -209,6 +212,8 @@ public:
         addParam(mpc::choiceParam("previewat", "Preview Corner", { "Top left", "Top right", "Lower left", "Lower right" }, TUBE_SPOT_LOW_LEFT));
         hidden(button("randomplay", "Random Play"));
         hidden(button("randomlook", "Random Look"));
+        hidden(mpc::floatParam("looplen", "Loop Length", 0, 1, 1, "", 4));   // of the trim, as Start and Stop are of the whole clip
+        for (int i = 25; i <= 26; ++i) hidden(button(("nudge" + std::to_string(i)).c_str(), ("Nudge " + std::to_string(i)).c_str()));
         for (tube_pad& p : pads_) p = {};
         for (uint32_t& i : infoSeen_) i = 0;
         for (auto& c : cards_) c.store(-1, std::memory_order_relaxed);
@@ -456,11 +461,12 @@ public:
             }
             return true;
         }
-        if (i == kStart || i == kStop)
+        if (i == kStart || i == kStop || i == kLoopLen)
         {
-            const uint32_t length = stage_.lengthMs(selectedShown_.load(std::memory_order_relaxed));
+            const int note = selectedShown_.load(std::memory_order_relaxed);
+            const uint32_t length = stage_.lengthMs(note);
             char b[24] = "-";
-            const long cs = std::lround((double)plain * length / 10);
+            const long cs = std::lround((double)plain * (i == kLoopLen ? trimMs(note) : (double)length) / 10);
             if (length) std::snprintf(b, sizeof b, "%ld:%02ld.%02ld", cs / 6000, cs / 100 % 60, cs % 100);
             out = b;
             return true;
@@ -997,6 +1003,8 @@ private:
         {
             putEdit(kStart, std::min(1.f, (float)h.in_ms / (float)length));
             putEdit(kStop, h.out_ms ? std::min(1.f, (float)h.out_ms / (float)length) : 1.f);
+            const double trim = (h.out_ms ? (double)h.out_ms : (double)length) - h.in_ms;
+            putEdit(kLoopLen, trim > 0 && h.loop_ms ? std::min(1.f, (float)(h.loop_ms / trim)) : 1.f);
         }
         putEdit(kSpeed, (float)std::abs(h.speed));
         { const int semi = semiOf(h.tune); putEdit(kSemi, (float)semi); putEdit(kFine, (float)(h.tune - semi * 100)); }
@@ -1024,6 +1032,15 @@ private:
             case kStop:
                 if (length > 0) { const double ms = std::max((double)v * length, h.in_ms + frame); h.out_ms = ms >= length - frame / 2 ? 0u : (uint32_t)std::lround(ms); }
                 return TUBE_STILL_STOP;
+            case kLoopLen:
+                // How long one time round is, counted back from the stop, so a shorter one starts the loop later. All
+                // of the trim is kept as 0: the trim can be moved afterwards and the loop still fills it.
+                if (length > 0)
+                {
+                    const double trim = std::max(frame, end - h.in_ms), want = (double)v * trim;
+                    h.loop_ms = want >= trim - frame / 2 ? 0u : (uint32_t)std::lround(std::max(want, frame));
+                }
+                return TUBE_STILL_LOOP;
             case kSpeed: tuneTo(h, tube_cents((double)near(v, 100, 4) / 100.0)); return TUBE_STILL_NO;
             case kSemi: tuneTo(h, (int)std::lround(v) * 100 + (h.tune - semiOf(h.tune) * 100)); return TUBE_STILL_NO;
             case kFine: tuneTo(h, semiOf(h.tune) * 100 + (int)std::lround(v)); return TUBE_STILL_NO;
@@ -1080,6 +1097,10 @@ private:
         h.in_ms = (uint32_t)in;
         const double out = in + (length - in) * (50 + pick(0, 50)) / 100.0;
         h.out_ms = out >= length - frame / 2 || out < in + frame ? 0u : (uint32_t)out;   // 0 is the end
+        // and how much of what is left one time round plays: often all of it, otherwise a half or more, so a loop
+        // that starts late still has something to show
+        const double trim = (h.out_ms ? (double)h.out_ms : length) - in;
+        h.loop_ms = pick(0, 1) ? 0u : (uint32_t)std::max(frame, trim * pick(50, 95) / 100.0);
     }
     void rollLook(tube_how& h)
     {
@@ -1125,6 +1146,13 @@ private:
                 if (length <= 0 || frame <= 0) continue;
                 const double at = slider == kStart ? how.in_ms : how.out_ms ? (double)how.out_ms : length;
                 still = applyEdit(how, slider, (float)(std::max(0.0, (std::round(at / frame) + by) * frame) / length));
+            }
+            else if (slider == kLoopLen)   // one picture longer or shorter, which moves where the loop starts
+            {
+                if (length <= 0 || frame <= 0) continue;
+                const double trim = std::max(frame, (how.out_ms ? (double)how.out_ms : length) - how.in_ms);
+                const double at = how.loop_ms ? std::min((double)how.loop_ms, trim) : trim;
+                still = applyEdit(how, slider, (float)(std::max(frame, (std::round(at / frame) + by) * frame) / trim));
             }
             else if (slider == kLayer || slider == kGroup || slider == kLoops || slider == kSemi)
             {
@@ -1205,7 +1233,7 @@ private:
             editing_ = true; editIdle_ = 0;
         }
         if (buttons || (editing_ && (editIdle_ += frames) > rate_ * 3 / 10)) { editing_ = false; showEdits(); }   // where it really ended up
-        else if (some && !editing_ && lengthSeen_ != stage_.lengthMs(selected_)) { showEdits(); redraw(kStart); redraw(kStop); }   // its copy is ready: now we know how long it is
+        else if (some && !editing_ && lengthSeen_ != stage_.lengthMs(selected_)) { showEdits(); redraw(kStart); redraw(kStop); redraw(kLoopLen); }   // its copy is ready: now we know how long it is
     }
 
     void putVideo(int note)   // the one that was tapped. It keeps the pad's look, and has its own start and stop: the ones it had on this pad before, if it was there
@@ -1391,7 +1419,7 @@ private:
         if (at_ == TUBE_AT_VIDEOS && mine_ && shown_ != mine_) { shown_ = mine_; stage_.tap(TUBE_SHOW, selected_); }
         for (int i = kPadPlace; i <= kPadInfo; ++i) nudge(i);
         showEdits();
-        nudge(kTitle); redraw(kStart); redraw(kStop);
+        nudge(kTitle); redraw(kStart); redraw(kStop); redraw(kLoopLen);
     }
     void showAllStop() { allStopShown_ = selected_ >= 0 && stops(selected_); put(kAllStop, allStopShown_); }
     void showCards()
@@ -1475,6 +1503,14 @@ private:
         return "..." + s.substr(at[n - (kLine - 2)]);
     }
     bool empty(int note) const { tube_pad p = {}; copyOut(&p, &pads_[note], sizeof p, false); return !p.path[0] && p.how.job == TUBE_JOB_VIDEO; }   // for the UI thread
+    double trimMs(int note) const   // for the UI thread: how much of the clip Start and Stop leave, which is what Loop length is of
+    {
+        if (note < 0) return 0;
+        tube_pad p = {};
+        copyOut(&p, &pads_[note], sizeof p, false);
+        const double length = stage_.lengthMs(note), end = p.how.out_ms ? (double)p.how.out_ms : length;
+        return std::max(0.0, end - p.how.in_ms);
+    }
     std::string padName(int note) const
     {
         tube_pad p = {};

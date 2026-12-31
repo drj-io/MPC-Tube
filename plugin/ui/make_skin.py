@@ -87,6 +87,10 @@ def corners():   # and a button in each of its corners: which corner of the MPC'
     return [button('corner%d' % i, k['param'], (x + i % 2 * (w - k['w']), y + i // 2 * (h - k['h']), k['w'], k['h']), i, 4) for i in range(4)]
 
 
+def tag(cond):   # what names the picture of a slider that comes and goes: the kind of key, or the setting it follows
+    return 'when' if isinstance(cond, dict) else cond
+
+
 def only(b):   # when a button or some words are there at all
     return 'IndexedEnabling/%d/4/%s' % (b['list'], P('List Shows')) if 'list' in b else None
 
@@ -176,11 +180,14 @@ def settings(page):
         parts += [button('less', '%s %d' % (step, k['nudge']), (k['less'], k['y'], s['less'][1], s['h'])), slider(k['param'], (k['bar'][0], k['y'], k['bar'][1], s['h']), across=True),
                   button('more', '%s %d' % (step, k['nudge'] + 1), (k['more'], k['y'], s['more'][1], s['h'])), value(k['param'], k['value'][:4], k['value'][4], 'champagne')]
     for param, _, nudge, y, *when in L[page]['sliders']:
-        # some are only there for one kind of key: 0 off, 1 to 4 a color, 5 luma. They bring their own caption and bar
-        there = {'color': 'RangedEnabling/1/4/6/', 'luma': 'IndexedEnabling/5/6/'}[when[0]] + P('Key') if when else None
-        if when:
-            parts += [picture('cap-%s-%s' % (param.replace(' ', '').lower(), when[0]), (s['caption'][0], y, s['caption'][1], s['h']), there),
-                      picture('bar-luma' if when == ['luma'] else 'bar', (s['bar'][0], y, s['bar'][1], s['h']), there)]
+        # some are only there for one kind of key: 0 off, 1 to 4 a color, 5 luma. One, Loop length, only for one play
+        # style, which it says itself. Either way it brings its own caption and bar, so they come and go with it
+        cond = when[0] if when else None
+        there = ('IndexedEnabling/%d/%d/%s' % (cond['at'], cond['of'], P(cond['param'])) if isinstance(cond, dict) else
+                 {'color': 'RangedEnabling/1/4/6/', 'luma': 'IndexedEnabling/5/6/'}[cond] + P('Key')) if cond else None
+        if cond:
+            parts += [picture('cap-%s-%s' % (param.replace(' ', '').lower(), tag(cond)), (s['caption'][0], y, s['caption'][1], s['h']), there),
+                      picture('bar-luma' if cond == 'luma' else 'bar', (s['bar'][0], y, s['bar'][1], s['h']), there)]
         parts += [button('less', '%s %d' % (step, nudge), (s['less'][0], y, s['less'][1], s['h']), only=there), slider(param, (s['bar'][0], y, s['bar'][1], s['h']), there, across=True),
                   button('more', '%s %d' % (step, nudge + 1), (s['more'][0], y, s['more'][1], s['h']), only=there),
                   value(param, (s['value'][0], y, s['value'][1], s['h']), s['value'][2], 'champagne', there, side='right')]

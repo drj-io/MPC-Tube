@@ -11,6 +11,7 @@ struct cue {                      /* everything needed to play a pad. Give it ba
     struct reel *reel;
     const struct ready *ready;
     uint32_t in, out;             /* pictures: from in up to, not including, out */
+    uint32_t loop_in;             /* pictures: where every time round after the first one starts. `in` unless Loop length says otherwise */
     double frame_ms, speed;       /* speed: 1 is normal, always positive */
     int backwards, bounce, style; /* bounce: there and back */
     int layer, group;             /* layer: 1 to 9, 0 is automatic. group: the mute group, 0 is none */

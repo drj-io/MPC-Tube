@@ -56,10 +56,24 @@ void voice_stop(struct voice *v) {
     pthread_mutex_unlock(&mu);
     library_done(&v->cue);
 }
-/* one round, in pictures: once through, or there and back without showing either end twice */
-static long round_of(const struct voice *v) { long n = v->cue.out - v->cue.in; return v->cue.bounce && n > 1 ? 2 * n - 2 : n; }
-/* how far from where it starts picture k is */
-static long place_of(const struct voice *v, long k) { long n = v->cue.out - v->cue.in, i = k % round_of(v); return i < n ? i : 2 * (n - 1) - i; }
+/* one round of n pictures: once through, or there and back without showing either end twice */
+static long round_for(long n, int bounce) { return bounce && n > 1 ? 2 * n - 2 : n; }
+static long fold(long i, long n) { return i < n ? i : 2 * (n - 1) - i; }   /* there and back */
+/* The first time through plays the whole trim. Every time after that plays Loop length's shorter piece at its end,
+ * which is the same pictures whichever way it runs: forwards they start `off` further in, backwards they stop short. */
+static long first_round(const struct voice *v) { return round_for((long)v->cue.out - v->cue.in, v->cue.bounce); }
+static long loop_round(const struct voice *v) { return round_for((long)v->cue.out - v->cue.loop_in, v->cue.bounce); }
+/* how many times round it has been by picture k, and how far from `in` that picture is */
+static long rounds_by(const struct voice *v, long k) {
+    const long r0 = first_round(v), rl = loop_round(v);
+    return k < r0 ? 0 : rl > 0 ? 1 + (k - r0) / rl : 1;
+}
+static long place_of(const struct voice *v, long k) {
+    const long n0 = (long)v->cue.out - v->cue.in, r0 = first_round(v);
+    if (k < r0 || loop_round(v) <= 0) return fold(k % (r0 > 0 ? r0 : 1), n0);
+    const long nl = (long)v->cue.out - v->cue.loop_in, off = v->cue.backwards ? 0 : n0 - nl;
+    return off + fold((k - r0) % loop_round(v), nl);
+}
 long voice_at(const struct voice *v, double t) {
     long n = v->cue.out - v->cue.in;
     if (v->cue.card) { /* the loading pictures: the one for how far the copy is right now */
@@ -67,11 +81,15 @@ long voice_at(const struct voice *v, double t) {
         long k = state == TUBE_PAD_COPYING ? (long)(s >> 8) : state == TUBE_PAD_QUEUED ? 0 : state == TUBE_PAD_LOOKING || state == TUBE_PAD_READY ? 100 : -1;
         return t - v->t0 > CARD_MS || k < 0 ? -1 : k < n ? k : n - 1;
     }
-    if (v->still) { long i = v->still == TUBE_STILL_START ? 0 : v->still == TUBE_STILL_STOP ? n - 1 : n / 2; return v->cue.backwards ? n - 1 - i : i; }
+    if (v->still) {   /* i is counted from the trim's start, whichever way the pictures run, so a marker shows its own picture */
+        long i = v->still == TUBE_STILL_START ? 0 : v->still == TUBE_STILL_STOP ? n - 1 : v->still == TUBE_STILL_LOOP ? (long)v->cue.loop_in - v->cue.in : n / 2;
+        if (i < 0) i = 0; else if (i > n - 1) i = n - 1;
+        return v->cue.backwards ? n - 1 - i : i;
+    }
     long k = (long)floor((t - v->t0) / v->cue.frame_ms * v->cue.speed + 1e-6);
     if (k < 0) k = 0;
-    long round = round_of(v);
-    if (k < round || (v->style == TUBE_AFTER_LOOP && !(v->cue.loops && k / round >= v->cue.loops))) return k;
+    long round = first_round(v);
+    if (k < round || (v->style == TUBE_AFTER_LOOP && !(v->cue.loops && rounds_by(v, k) >= v->cue.loops))) return k;
     if (v->style == TUBE_AFTER_LOOP) return -1; /* it went round as often as it should */
     return v->style != TUBE_AFTER_HOLD ? -1 : round > n ? round : n - 1; /* a bounce ends where it started */
 }
@@ -82,7 +100,7 @@ static uint32_t frame_of(const struct voice *v, long k) {
 int voice_follow(struct voice *v, struct cue *c, double t, int w, int h) {
     struct cue *o = &v->cue;
     if (c->reel != o->reel) { voice_stop(v); library_done(c); return 0; } /* another video */
-    if (c->in == o->in && c->out == o->out && c->speed == o->speed && c->backwards == o->backwards && c->bounce == o->bounce) {
+    if (c->in == o->in && c->out == o->out && c->loop_in == o->loop_in && c->speed == o->speed && c->backwards == o->backwards && c->bounce == o->bounce) {
         int other = c->hue != o->hue || memcmp(&c->look, &o->look, sizeof c->look) != 0;
         o->look = c->look; o->hue = c->hue; o->loops = c->loops; o->style = c->style; o->layer = c->layer; o->group = c->group; o->seq = c->seq; o->sound = c->sound;
         if (other) lens_make(&v->lens, &o->look, o->hue, (int)o->ready->head.w, (int)o->ready->head.h, w, h);

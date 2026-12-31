@@ -106,6 +106,13 @@ static void range(const struct tube_how *h, const struct ready *r, uint32_t *in,
     *in = a >= n ? n - 1 : (uint32_t)a;
     *out = b > n ? n : b <= *in ? *in + 1 : (uint32_t)b;
 }
+/* Where a repeat starts: Loop length is how much of the trim one time round plays, counted back from the stop. The
+ * first time through always plays the whole trim; after that it goes round this shorter piece at its end. */
+static uint32_t loop_from(const struct tube_how *h, const struct ready *r, uint32_t in, uint32_t out) {
+    double back = h->loop_ms ? round(h->loop_ms / r->head.frame_ms) : 0;
+    if (!h->loop_ms || back >= (double)(out - in)) return in;
+    return back < 1 ? out - 1 : out - (uint32_t)back;
+}
 static struct reel *demo, *card;
 static void tell_pads(void) { /* mu held */
     if (demo) tube_set(&L->demo, (uint32_t)demo->state);
@@ -370,6 +377,7 @@ int library_cue(int note, struct cue *c) {
         r->refs++;
         c->reel = r; c->ready = &r->ready; c->frame_ms = r->ready.head.frame_ms;
         range(h, &r->ready, &c->in, &c->out);
+        c->loop_in = loop_from(h, &r->ready, c->in, c->out);
         c->bounce = h->bounce != 0; c->backwards = h->speed < 0 && !c->bounce;
         c->speed = fmin(8, fmax(.05, tube_rate(tube_tune_clamp(h->tune))));   /* cents, not the percent: see tube_link.h */
         c->style = h->style; c->layer = h->layer; c->group = h->group; c->look = h->look; c->hue = h->hue;
@@ -390,7 +398,7 @@ int library_card(int note, struct cue *c) {
     if (ok) {
         card->refs++;
         c->reel = card; c->ready = &card->ready; c->frame_ms = card->ready.head.frame_ms;
-        c->in = 0; c->out = card->ready.head.frames;
+        c->in = 0; c->out = card->ready.head.frames; c->loop_in = 0;
         c->speed = 1; c->style = TUBE_STYLE_ONCE;
         c->look = tube_how_plain().look;
         c->card = &L->info[note];

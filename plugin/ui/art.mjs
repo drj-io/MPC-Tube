@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 const puppeteer = createRequire(process.env.PUPPETEER_FROM || import.meta.url)('puppeteer-core');
 const at = (p) => fileURLToPath(new URL(p, import.meta.url));
 const L = JSON.parse(readFileSync(at('layout.json')));
+// a slider that comes and goes has a caption picture of its own, named for the kind of key or for the setting it follows
+const capId = (param, when) => `cap-${param}`.replace(/ /g, '').toLowerCase() + '-' + (typeof when === 'string' ? when : 'when');
 const pages = ['pads', 'videos', 'play', 'look', 'layer', 'sound'];
 const skins = at('../skins/'), tiles = at('../browser_images/');
 mkdirSync(skins, { recursive: true }); mkdirSync(tiles, { recursive: true });
@@ -15,6 +17,7 @@ const p = await b.newPage();
 await p.setViewport({ width: 1280, height: 4100 });
 await p.goto(new URL('page.html', import.meta.url).href);
 await p.evaluate((L, pages) => {
+  const capId = (param, when) => `cap-${param}`.replace(/ /g, '').toLowerCase() + '-' + (typeof when === 'string' ? when : 'when');
   const put = (page, cls, box, html = '', id) => {
     const e = document.createElement('div'); e.className = cls; e.innerHTML = html;
     e.style.cssText = `left:${box[0]}px;top:${box[1]}px;width:${box[2]}px;height:${box[3]}px`;
@@ -49,15 +52,15 @@ await p.evaluate((L, pages) => {
   for (let i = 0; i < 4; i++) put('pads', '', [px + (i % 2) * (pw - q.w), py + Math.floor(i / 2) * (ph - q.h), q.w, q.h], `<div class="corner c${i}"><i></i></div>`, 'corner' + i);
   const s = L.sliders;
   for (const page of ['play', 'look', 'layer', 'sound']) for (const [param, text, , y, when] of L[page].sliders) {
-    if (when) { put(page, 'cap', [s.caption[0], y, s.caption[1], s.h], text, `cap-${param}`.replace(/ /g, '').toLowerCase() + '-' + when); continue; }   // comes and goes: a picture of its own
+    if (when) { put(page, 'cap', [s.caption[0], y, s.caption[1], s.h], text, capId(param, when)); continue; }   // comes and goes: a picture of its own
     put(page, 'cap', [s.caption[0], y, s.caption[1], s.h], text);
     put(page, param === L[page].rainbow ? 'bar rainbow' : 'bar', [s.bar[0], y, s.bar[1], s.h]);
   }
   const z = L.look.short;
   put('look', 'bar', [z.bar[0], z.y, z.bar[1], s.h]);
   for (const [param, , y, , , , , when] of L.play.steppers) put('play', 'cap', [when.x, y, s.caption[1], s.h], when.caption, 'cap-' + param.toLowerCase());
-  for (const id of ['bar', 'bar-luma']) put('layer', '', [s.bar[0], 286, s.bar[1], s.h], `<div class="${id}"></div>`, id);
-  for (const [id, sign, at] of [['less', '\u2212', s.less], ['more', '+', s.more]]) put('play', '', [at[0], 202, at[1], s.h], `<div class="btn ${id}"><span>${sign}</span></div>`, id);
+  for (const id of ['bar', 'bar-luma']) put('layer', '', [s.bar[0], L.layer.sliders[0][3], s.bar[1], s.h], `<div class="${id}"></div>`, id);
+  for (const [id, sign, at] of [['less', '\u2212', s.less], ['more', '+', s.more]]) put('play', '', [at[0], L.play.sliders[0][3], at[1], s.h], `<div class="btn ${id}"><span>${sign}</span></div>`, id);
   put('look', 'slot', L.look.position);
   put('look', 'note', L.look.note, 'Zoom in, then drag to move the picture.');
   for (const [id, box] of [['track', L.videos.slider], ['thumb', L.videos.slider]]) {
@@ -107,13 +110,17 @@ for (const [id, x, y, k] of [['point', L.videos.rows.x, L.videos.rows.y, L.video
 { const [x, y, w, h] = L.where.ring, g = L.where.glow;
   await show('padring', true);
   await shot(`${skins}padring.png`, 'pads', x - g, y - g, w + 2 * g, h + 2 * g, true); }
-for (const [param, , , y, when] of L.layer.sliders) { const id = `cap-${param}`.replace(/ /g, '').toLowerCase() + '-' + when; await show(id, false); await shot(`${skins}${id}.png`, 'layer', L.sliders.caption[0], y, L.sliders.caption[1], L.sliders.h, true); }
+for (const page of ['play', 'look', 'layer', 'sound']) for (const [param, , , y, when] of L[page].sliders) {
+  if (!when) continue;
+  const id = capId(param, when); await show(id, false);
+  await shot(`${skins}${id}.png`, page, L.sliders.caption[0], y, L.sliders.caption[1], L.sliders.h, true);
+}
 for (const [param, , y, , , , , when] of L.play.steppers) { const id = 'cap-' + param.toLowerCase(); await show(id, false); await shot(`${skins}${id}.png`, 'play', when.x, y, L.sliders.caption[1], L.sliders.h, true); }
-for (const id of ['bar', 'bar-luma']) { await show(id, false); await shot(`${skins}${id}.png`, 'layer', L.sliders.bar[0], 286, L.sliders.bar[1], L.sliders.h, true); }
+for (const id of ['bar', 'bar-luma']) { await show(id, false); await shot(`${skins}${id}.png`, 'layer', L.sliders.bar[0], L.layer.sliders[0][3], L.sliders.bar[1], L.sliders.h, true); }
 for (let n = 1; n <= 16; n++) { await show('place' + n, true); await shot(`${skins}place${n}.png`, 'pads', L.where.x, L.where.y, L.where.size, L.where.size, true); }
 for (const [id, at] of [['less', L.sliders.less], ['more', L.sliders.more]]) for (const on of [false, true]) {
   await show(id, on);
-  await shot(`${skins}${id}_${on ? 'on' : 'off'}.png`, 'play', at[0], 202, at[1], L.sliders.h, true);
+  await shot(`${skins}${id}_${on ? 'on' : 'off'}.png`, 'play', at[0], L.play.sliders[0][3], at[1], L.sliders.h, true);
 }
 const ICON = { folder: 136, film: 136, up: 136 };
 for (const id of ['folder', 'film', 'up', 'track', 'thumb', 'grip', 'puck', 'nib']) {

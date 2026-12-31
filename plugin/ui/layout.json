@@ -50,61 +50,61 @@
       {"id": "cancel", "param": "Change Folder", "text": "Cancel", "box": [32, 202, 384, 72], "list": 2}
     ]
   },
-  "sliders": {"comment": "a slider with a fifth word is only there while Key is a color, or Luma. A sixth picks its bar: a plain one, instead of black to white", "caption": [448, 106], "less": [560, 56], "bar": [624, 452], "more": [1084, 56], "value": [1144, 104, 34], "h": 72},
+  "sliders": {"comment": "a slider with a fifth word is only there while Key is a color, or Luma. A sixth picks its bar: a plain one, instead of black to white", "caption": [448, 106], "less": [560, 56], "bar": [624, 452], "more": [1084, 56], "value": [1144, 104, 34], "h": 62},
   "play": {
-    "captions": [["Play", 448, 118, 106, 72], ["Direction", 448, 454, 110, 72]],
-    "steppers": [["Loops", 15, 538, 560, 616, 120, 736, {"caption": "Loops", "x": 448, "param": "Play Style", "at": 1, "of": 4}]],
-    "sliders": [["Start", "Start", 1, 202], ["Stop", "Stop", 3, 286], ["Speed", "Speed", 5, 370]],
+    "captions": [["Play", 448, 118, 106, 62], ["Direction", 448, 406, 110, 62]],
+    "steppers": [["Loops", 15, 478, 560, 616, 120, 736, {"caption": "Loops", "x": 448, "param": "Play Style", "at": 1, "of": 4}]],
+    "sliders": [["Start", "Start", 1, 190], ["Stop", "Stop", 3, 262], ["Speed", "Speed", 5, 334], ["Loop Length", "Loop<br>length", 25, 550, {"param": "Play Style", "at": 1, "of": 4}]],
     "buttons": [
-      {"id": "style0", "param": "Play Style", "of": 4, "at": 0, "text": "One shot", "box": [560, 118, 148, 72]},
-      {"id": "style1", "param": "Play Style", "of": 4, "at": 1, "text": "Loop", "box": [718, 118, 148, 72]},
-      {"id": "style2", "param": "Play Style", "of": 4, "at": 2, "text": "Freeze", "box": [876, 118, 148, 72]},
-      {"id": "style3", "param": "Play Style", "of": 4, "at": 3, "text": "While held", "box": [1034, 118, 148, 72]},
-      {"id": "random", "param": "Random Play", "text": "<i></i>", "box": [1192, 118, 56, 72]},
-      {"id": "way0", "param": "Direction", "of": 3, "at": 0, "text": "Forward", "box": [560, 454, 223, 72]},
-      {"id": "way1", "param": "Direction", "of": 3, "at": 1, "text": "Backwards", "box": [793, 454, 222, 72]},
-      {"id": "way2", "param": "Direction", "of": 3, "at": 2, "text": "Bounce", "box": [1025, 454, 223, 72]}
+      {"id": "style0", "param": "Play Style", "of": 4, "at": 0, "text": "One shot", "box": [560, 118, 148, 62]},
+      {"id": "style1", "param": "Play Style", "of": 4, "at": 1, "text": "Loop", "box": [718, 118, 148, 62]},
+      {"id": "style2", "param": "Play Style", "of": 4, "at": 2, "text": "Freeze", "box": [876, 118, 148, 62]},
+      {"id": "style3", "param": "Play Style", "of": 4, "at": 3, "text": "While held", "box": [1034, 118, 148, 62]},
+      {"id": "random", "param": "Random Play", "text": "<i></i>", "box": [1192, 118, 56, 62]},
+      {"id": "way0", "param": "Direction", "of": 3, "at": 0, "text": "Forward", "box": [560, 406, 223, 62]},
+      {"id": "way1", "param": "Direction", "of": 3, "at": 1, "text": "Backwards", "box": [793, 406, 222, 62]},
+      {"id": "way2", "param": "Direction", "of": 3, "at": 2, "text": "Bounce", "box": [1025, 406, 223, 62]}
     ]
   },
   "look": {
-    "captions": [["Position", 448, 454, 110, 72], ["Zoom", 896, 454, 80, 72]],
-    "sliders": [["Color", "Color", 7, 202], ["Hue", "Hue", 13, 286], ["After Dark", "After<br>Dark", 9, 370]],
+    "captions": [["Position", 448, 406, 110, 62], ["Zoom", 896, 406, 80, 62]],
+    "sliders": [["Color", "Color", 7, 190], ["Hue", "Hue", 13, 262], ["After Dark", "After<br>Dark", 9, 334]],
     "rainbow": "Hue",
-    "short": {"comment": "Zoom, next to Position", "param": "Zoom", "nudge": 11, "y": 540, "less": 896, "bar": [962, 220], "more": 1192, "value": [976, 454, 98, 72, 34]},
-    "position": [624, 454, 254, 158],
-    "note": [448, 520, 166, 92],
+    "short": {"comment": "Zoom, next to Position", "param": "Zoom", "nudge": 11, "y": 550, "less": 896, "bar": [962, 220], "more": 1192, "value": [976, 406, 98, 62, 34]},
+    "position": [624, 406, 254, 206],
+    "note": [448, 476, 166, 92],
     "buttons": [
-      {"id": "fit", "param": "Fit", "text": "Fit", "box": [448, 118, 176, 72]},
-      {"id": "flipx", "param": "Flip X", "text": "Mirror", "box": [634, 118, 176, 72]},
-      {"id": "flipy", "param": "Flip Y", "text": "Flip", "box": [820, 118, 176, 72]},
-      {"id": "invert", "param": "Invert", "text": "Invert", "box": [1006, 118, 176, 72]},
-      {"id": "random", "param": "Random Look", "text": "<i></i>", "box": [1192, 118, 56, 72]},
-      {"id": "center", "param": "Center", "text": "Center", "box": [1084, 454, 164, 72]}
+      {"id": "fit", "param": "Fit", "text": "Fit", "box": [448, 118, 176, 62]},
+      {"id": "flipx", "param": "Flip X", "text": "Mirror", "box": [634, 118, 176, 62]},
+      {"id": "flipy", "param": "Flip Y", "text": "Flip", "box": [820, 118, 176, 62]},
+      {"id": "invert", "param": "Invert", "text": "Invert", "box": [1006, 118, 176, 62]},
+      {"id": "random", "param": "Random Look", "text": "<i></i>", "box": [1192, 118, 56, 62]},
+      {"id": "center", "param": "Center", "text": "Center", "box": [1084, 406, 164, 62]}
     ]
   },
   "layer": {
-    "captions": [["Layer", 448, 118, 106, 72], ["Mute<br>group", 904, 118, 106, 72], ["Key", 448, 202, 106, 72], ["Behind", 448, 538, 106, 72]],
+    "captions": [["Layer", 448, 118, 106, 62], ["Mute<br>group", 904, 118, 106, 62], ["Key", 448, 190, 106, 62], ["Behind", 448, 478, 106, 62]],
     "steppers": [["Layer", 1, 118, 560, 616, 120, 736], ["Mute Group", 3, 118, 1016, 1072, 120, 1192]],
-    "sliders": [["Key Amount", "Amount", 5, 286, "color"], ["Key Softness", "Soft<br>edge", 7, 370, "color"],
-                ["Key Low", "Darkest", 9, 286, "luma"], ["Key High", "Brightest", 11, 370, "luma"], ["Key Softness", "Soft<br>edge", 7, 454, "luma", "color"]],
+    "sliders": [["Key Amount", "Amount", 5, 262, "color"], ["Key Softness", "Soft<br>edge", 7, 334, "color"],
+                ["Key Low", "Darkest", 9, 262, "luma"], ["Key High", "Brightest", 11, 334, "luma"], ["Key Softness", "Soft<br>edge", 7, 406, "luma", "color"]],
     "step": "Step",
     "buttons": [
-      {"id": "key0", "param": "Key", "of": 6, "at": 0, "text": "Off", "box": [560, 202, 106, 72]},
-      {"id": "key1", "param": "Key", "of": 6, "at": 1, "text": "Green", "box": [676, 202, 107, 72]},
-      {"id": "key2", "param": "Key", "of": 6, "at": 2, "text": "Blue", "box": [793, 202, 106, 72]},
-      {"id": "key3", "param": "Key", "of": 6, "at": 3, "text": "Black", "box": [909, 202, 107, 72]},
-      {"id": "key4", "param": "Key", "of": 6, "at": 4, "text": "White", "box": [1026, 202, 106, 72]},
-      {"id": "key5", "param": "Key", "of": 6, "at": 5, "text": "Luma", "box": [1142, 202, 106, 72]},
-      {"id": "behind0", "param": "Behind", "of": 4, "at": 0, "text": "Black", "box": [560, 538, 164, 72]},
-      {"id": "behind1", "param": "Behind", "of": 4, "at": 1, "text": "White", "box": [734, 538, 165, 72]},
-      {"id": "behind2", "param": "Behind", "of": 4, "at": 2, "text": "Pink", "box": [909, 538, 165, 72]},
-      {"id": "behind3", "param": "Behind", "of": 4, "at": 3, "text": "MPC", "box": [1084, 538, 164, 72]}
+      {"id": "key0", "param": "Key", "of": 6, "at": 0, "text": "Off", "box": [560, 190, 106, 62]},
+      {"id": "key1", "param": "Key", "of": 6, "at": 1, "text": "Green", "box": [676, 190, 107, 62]},
+      {"id": "key2", "param": "Key", "of": 6, "at": 2, "text": "Blue", "box": [793, 190, 106, 62]},
+      {"id": "key3", "param": "Key", "of": 6, "at": 3, "text": "Black", "box": [909, 190, 107, 62]},
+      {"id": "key4", "param": "Key", "of": 6, "at": 4, "text": "White", "box": [1026, 190, 106, 62]},
+      {"id": "key5", "param": "Key", "of": 6, "at": 5, "text": "Luma", "box": [1142, 190, 106, 62]},
+      {"id": "behind0", "param": "Behind", "of": 4, "at": 0, "text": "Black", "box": [560, 478, 164, 62]},
+      {"id": "behind1", "param": "Behind", "of": 4, "at": 1, "text": "White", "box": [734, 478, 165, 62]},
+      {"id": "behind2", "param": "Behind", "of": 4, "at": 2, "text": "Pink", "box": [909, 478, 165, 62]},
+      {"id": "behind3", "param": "Behind", "of": 4, "at": 3, "text": "MPC", "box": [1084, 478, 164, 62]}
     ]
   },
   "sound": {
     "captions": [],
-    "sliders": [["Sound", "This<br>pad", 17, 202], ["All Sound", "All<br>pads", 19, 286], ["Semi", "Semi", 21, 370], ["Fine", "Fine", 23, 454]],
-    "notes": [{"box": [448, 532, 800, 88], "text": "Sound goes out through this plugin's track. Semi and Fine tune it, and the video follows."}],
+    "sliders": [["Sound", "This<br>pad", 17, 190], ["All Sound", "All<br>pads", 19, 262], ["Semi", "Semi", 21, 334], ["Fine", "Fine", 23, 406]],
+    "notes": [{"box": [448, 484, 800, 88], "text": "Sound goes out through this plugin's track. Semi and Fine tune it, and the video follows."}],
     "buttons": []
   }
 }

@@ -28,7 +28,7 @@ enum { Video = 1, After = 2, Note = 3, Forget = 11, Status = 12, Info = 13, Row 
        Browsing = 48, Change = 49, Up = 50, Use = 51, Prev = 52, Next = 53, Card = 54, CardNote = 70, CardName = 86, CardsPage = 102, CardsPrev = 103, CardsNext = 104, Clear = 105,
        Preview = 106, ShowFull = 107, ShowPreview = 108, ShowOff = 109, Scroll = 110, Scrolls = 111, CardMore = 112,
        TouchY = 129, Title = 130, Start = 131, Stop = 132, Speed = 133, Color = 134, Dark = 135, Zoom = 136, PosX = 137, PosY = 138, Style = 139, Reverse = 140,
-       FlipX = 141, FlipY = 142, Invert = 143, Fit = 144, Nudge = 145, Copy = 157, Paste = 158, Reset = 159, Center = 160, SetA1 = 161, Layer = 162, Group = 163, Amount = 164, Soft = 165, Key = 166, Behind = 167, Step = 168, PadPlace = 181, PadName = 182, PadMore = 183, PadInfo = 184, Turn = 185, Press = 186, Pointer = 187, ListAt = 188, Spot = 189, Undo = 190, Low = 191, High = 192, StepMore = 193, CardPlay = 197, CardFilled = 213, Try = 229, Hue = 230, Loops = 231, HueStep = 232, Way = 236, Sound = 239, SoundStep = 240, SoundAll = 242, SoundAllStep = 243, Semi = 245, SemiStep = 246, Fine = 248, FineStep = 249, PadTurn = 251, AllStop = 252, Corner = 253, RandomPlay = 254, RandomLook = 255 };
+       FlipX = 141, FlipY = 142, Invert = 143, Fit = 144, Nudge = 145, Copy = 157, Paste = 158, Reset = 159, Center = 160, SetA1 = 161, Layer = 162, Group = 163, Amount = 164, Soft = 165, Key = 166, Behind = 167, Step = 168, PadPlace = 181, PadName = 182, PadMore = 183, PadInfo = 184, Turn = 185, Press = 186, Pointer = 187, ListAt = 188, Spot = 189, Undo = 190, Low = 191, High = 192, StepMore = 193, CardPlay = 197, CardFilled = 213, Try = 229, Hue = 230, Loops = 231, HueStep = 232, Way = 236, Sound = 239, SoundStep = 240, SoundAll = 242, SoundAllStep = 243, Semi = 245, SemiStep = 246, Fine = 248, FineStep = 249, PadTurn = 251, AllStop = 252, Corner = 253, RandomPlay = 254, RandomLook = 255, LoopLen = 256, LoopStep = 257 };
 enum { Dim = 1, Folder = 2, Film = 3, UpRow = 4 };
 
 struct Mpc
@@ -453,6 +453,29 @@ static void loops(void* lib)   // how often a loop goes round, and which way
     m.set(Way, .5f); m.run(400); check(m.get(Reverse) == 1 && m.text(Way) == "Backwards", "backwards"); m.set(Reverse, 0); m.run(400); check(m.get(Way) == 0, "the old button still works"); m.set(Way, 1); m.run(400);
     m.tap(Copy); m.run(30); pad(38); check(m.get(Way) == 0, "each pad has its own"); m.tap(Paste); m.run(400); check(m.get(Way) == 1 && m.get(Style) > .3f, "Paste brings it along");
     { std::vector<uint8_t> s = save(m); Mpc again(lib); load(again, s); again.run(100); check(again.get(Way) == 1 && again.text(Speed) == "100%", "and so does the project"); }
+    // Loop length: the first time round plays the whole trim, every one after that a shorter piece at its end
+    const char* corner = "78 32 240 384";
+    pad(39); m.run(400);
+    check(m.text(LoopLen) == "0:01.00", "Loop length starts as the whole trim");
+    m.set(LoopLen, .5f); m.run(150);
+    check(where() == corner && m.text(LoopLen) == "0:00.50", "moving it shows the picture the loop starts at");
+    m.tap(LoopStep); m.run(100); const std::string shorter = m.text(LoopLen);
+    m.tap(LoopStep + 1); m.run(150);
+    check(shorter == "0:00.47" && m.text(LoopLen) == "0:00.50", "and a step is one picture");
+    m.set(Style, 1.f / 3); m.run(30); m.tap(HueStep + 3); m.run(30); m.tap(HueStep + 3); m.run(400);
+    check(m.text(Loops) == "2", "two times round"); m.allOff(); m.run(60);
+    m.block(39); m.run(1100); check(covered(), "the whole second, then half of one");
+    m.run(900); check(!covered(), "so two times round is over in a second and a half");
+    m.set(LoopLen, 1); m.run(400); check(m.text(LoopLen) == "0:01.00", "all of it again"); m.allOff(); m.run(60);
+    m.block(39); m.run(1400); check(covered(), "and then two times round");
+    m.run(1100); check(!covered(), "takes two whole seconds");
+    m.set(LoopLen, .25f); m.run(400);
+    std::vector<uint8_t> kept = save(m);   // the same instance takes it back: a second stage would find the screen busy
+    m.set(LoopLen, 1); m.run(400);
+    check(load(m, kept), "loads the project");
+    check(wait(m, 15000, [&] { return m.text(LoopLen) == "0:00.25"; }), "which remembers the loop length");
+    m.set(LoopLen, 1); m.run(400); m.set(Style, 0); m.run(60); m.set(Loops, 0); m.run(60); m.allOff(); m.run(60);
+
     // a hit picture for test.sh to look at: a pad that bounces starts at its start
     m.allOff(); m.run(60); m.block(36); m.run(100); m.block(38); m.run(200); m.allOff(); m.run(60);
     std::printf("      slowest audio block %.0f us, of which %.0f its own work\n", m.worst, m.work);
