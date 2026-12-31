@@ -2,7 +2,7 @@
   "comment": "Where everything sits on the five 1280 x 628 pages. art.mjs draws it, make_skin.py wires it to the plugin. box: x, y, width, height. list: only there while the list shows 0 the videos, 1 the drives, 2 what's in a folder, 3 the videos while Download from YouTube is open",
   "status": [330, 12, 560, 52, 40],
   "line2": [330, 62, 560, 36, 28],
-  "where": {"comment": "the selected pad, at the top right of every page: its name, and a small 4 x 4 grid with its place lit", "name": [900, 10, 244, 88, 44], "x": 1160, "y": 8, "cell": 19, "step": 23, "size": 88},
+  "where": {"comment": "the selected pad, at the top right of every page: its name, and a small 4 x 4 grid with its place lit. box: the part of the screen that takes the wheel, ring: drawn round it while it holds the wheel", "name": [900, 10, 244, 88, 44], "x": 1160, "y": 8, "cell": 19, "step": 23, "size": 88, "box": [890, 0, 368, 108], "ring": [896, 6, 356, 94], "glow": 5},
   "preview": [32, 372, 384, 240],
   "card": {"comment": "the selected pad's video, on PLAY, LOOK and LAYER", "box": [32, 118, 384, 240],
            "name": [54, 136, 344, 44, 34], "more": [54, 180, 344, 44, 34], "info": [54, 300, 344, 44, 32]},
@@ -100,7 +100,7 @@
   "sound": {
     "captions": [],
     "sliders": [["Sound", "This<br>pad", 17, 202], ["All Sound", "All<br>pads", 19, 286], ["Semi", "Semi", 21, 370], ["Fine", "Fine", 23, 454]],
-    "notes": [{"box": [448, 532, 800, 88], "text": "Sound goes out through this plugin's track. Semi and Fine tune it, and the video speeds up and slows down with them, as Speed does on PLAY. Backwards and Bounce play it their way round."}],
+    "notes": [{"box": [448, 532, 800, 88], "text": "Sound goes out through this plugin's track. Semi and Fine tune it, and the video follows."}],
     "buttons": []
   }
 }

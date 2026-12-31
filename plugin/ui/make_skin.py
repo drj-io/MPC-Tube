@@ -42,9 +42,10 @@ def P(name):
     return 'Parameter %d' % INDEX[name]
 
 
-def entry(name, kind, data, box, show='Show', only=None):
-    """only: a handle that must be valid for this to be visible, such as IndexedEnabling/1/2/Parameter 5"""
-    bounds = {'version': 2 if only else 1, 'acceptsHWFocus': 'No', 'showWhenDataModelInvalid': show, 'whenVisible': 'Always',
+def entry(name, kind, data, box, show='Show', only=None, when='Always'):
+    """only: a handle that must be valid for this to be visible, such as IndexedEnabling/1/2/Parameter 5.
+    when: 'Always', or 'WhenFocussed' for a part that is only there while its component has the wheel."""
+    bounds = {'version': 2 if only else 1, 'acceptsHWFocus': 'No', 'showWhenDataModelInvalid': show, 'whenVisible': when,
               'boundsType': 'Absolute', 'bounds': ' '.join('%g' % v for v in box)}
     if only:
         bounds['additionalInvalidatingHandles'] = [only]
@@ -63,8 +64,8 @@ def value(param, box, size, tint, only=None, side='left', weight='Regular'):
     return entry(param.lower(), 'Label', {'version': 1, 'textStyle': style, 'type': 'Value', 'handleName': P(param)}, box, 'Hide', only)
 
 
-def picture(name, box, only):
-    return entry(name, 'Image', {'version': 2, 'imageType': 'Regular', 'colour': '0', 'image': name + '.png'}, box, 'Show', only)
+def picture(name, box, only, when='Always'):
+    return entry(name, 'Image', {'version': 2, 'imageType': 'Regular', 'colour': '0', 'image': name + '.png'}, box, 'Show', only, when)
 
 
 def slider(param, box, only=None, across=False):
@@ -98,14 +99,15 @@ def top():
 # Where the padpicker sits, and what it holds: the selected pad's name, and the small grid with its place lit. The
 # page's own picture has that grid with nothing lit; each of the 16 places has a picture of the whole grid, so none is
 # too small for the MPC to draw. A component's parts are placed against its own corner, so everything here is offset.
-PICKER = (L['where']['name'][0], 0, L['where']['x'] + L['where']['size'] - L['where']['name'][0],
-          L['where']['y'] + L['where']['size'] + 8)
+PICKER = tuple(L['where']['box'])
 
 
 def picker_parts():
     w, dx, dy = L['where'], PICKER[0], PICKER[1]
+    r, g = w['ring'], w['glow']
     return [value('Video Name 1', (w['name'][0] - dx, w['name'][1] - dy, w['name'][2], w['name'][3]), w['name'][4], 'champagne', side='right')] + \
-        [picture('place%d' % n, (w['x'] - dx, w['y'] - dy, w['size'], w['size']), 'IndexedEnabling/%d/17/%s' % (n, P('Pad Place'))) for n in range(1, 17)]
+        [picture('place%d' % n, (w['x'] - dx, w['y'] - dy, w['size'], w['size']), 'IndexedEnabling/%d/17/%s' % (n, P('Pad Place'))) for n in range(1, 17)] + \
+        [picture('padring', (r[0] - g - dx, r[1] - g - dy, r[2] + 2 * g, r[3] + 2 * g), None, 'WhenFocussed')]
 
 
 # PADS. A01 sits at the bottom left, like the pads themselves
@@ -209,9 +211,10 @@ page_of_videos['bounds']['acceptsHWFocus'] = 'Yes'
 # empty component laid over them, which the MPC never gave the focus to: the wheel went on turning the page's own
 # setting, as if the corner had not been touched at all. The browser above it, the one that does work, has its whole
 # page inside it. It goes last in each tab, over anything it overlaps.
-# It fills behind itself while it holds the wheel. Nothing else on a page shows its focus, and without that there is no
-# telling a touch that landed from one that did not -- which is exactly what made this hard to get right.
-picker = component(picker_parts(), '', focus='mulberry')
+# It draws a ring round itself while it holds the wheel (padring, WhenFocussed). Nothing else on a page shows its focus,
+# and without that there is no telling a touch that landed from one that did not. A ring and not a filled background:
+# the little grid is part of each page's own picture, and anything painted behind the component hides it.
+picker = component(picker_parts(), '')
 
 
 def pad_picker():

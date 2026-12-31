@@ -742,9 +742,10 @@ private:
     void turn(int by) { slideTo(std::max(0, first_ + by)); stage_.tap(TUBE_SCROLL, first_); }
 
     /* The wheel again, when the selected pad at the top right has the focus instead of the list. It is on every page, so
-     * this is how you get from one pad's settings to another's without going back to PADS. It moves between pads that
-     * have something on them, in the order the pads are laid out: an empty pad has no settings to go and look at, and
-     * stepping over the empty ones keeps a wheel's worth of turning useful when only a few pads are filled. */
+     * this is how you get from one pad's settings to another's without going back to PADS. It steps one pad at a time in
+     * the order the pads are laid out, over empty ones as well. Until 0.8.7 it only stopped on pads that had something
+     * on them, which looked broken more often than it helped: from the last filled pad the wheel did nothing at all,
+     * and there was no way to wheel to an empty pad to put a video on it, which is the thing you most want it for. */
     void readPadWheel(int frames)
     {
         const float at = get(kPadTurn);
@@ -762,16 +763,12 @@ private:
     }
     void wheelPad(int way, int clicks)   // `clicks` pads along, or as far as there are
     {
+        // From nothing selected, one click the usual way lands on A01, and one the other way on the very last pad.
         int at = selected_ < 0 ? (way > 0 ? -1 : TUBE_NOTES) : padOf(selected_);
-        for (int done = 0; done < clicks; )
-        {
-            int p = at + way;
-            while (p >= 0 && p < TUBE_NOTES && !has(noteAt(0, p))) p += way;
-            if (p < 0 || p >= TUBE_NOTES) break;   // no more that way: stay on the last one
-            at = p;
-            ++done;
-        }
-        if (at >= 0 && at < TUBE_NOTES && has(noteAt(0, at))) select(noteAt(0, at));
+        at += way * clicks;
+        if (at < 0) at = 0;
+        if (at >= TUBE_NOTES) at = TUBE_NOTES - 1;   // the ends hold rather than wrap: a wheel has no end to tell you
+        select(noteAt(0, at));
     }
 
     void followStage()   // the list changed, or a video was picked

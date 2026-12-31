@@ -29,6 +29,7 @@ await p.evaluate((L, pages) => {
   put('videos', '', [r.x, r.y, r.w, r.h], '<div class="mark"></div>', 'row');
   put('videos', '', [r.x, r.y, r.w, r.h], '<div class="point"></div>', 'point');   // the wheel's pointer: a row, or a ring round a button
   put('videos', '', [ring.x, ring.upper, ring.w, ring.h], '<div class="round"></div>', 'ring');
+  put('pads', '', L.where.ring, '<div class="round"></div>', 'padring');   // round the selected pad while it holds the wheel
   for (const page of ['play', 'look', 'layer', 'sound']) put(page, 'slot', L.card.box);
   const w = L.where, cell = (n) => [w.x + (n % 4) * w.step, w.y + (3 - Math.floor(n / 4)) * w.step, w.cell, w.cell];   // A01 at the bottom left
   for (let n = 0; n < 16; n++) { for (const page of pages) put(page, 'cell', cell(n)); put('pads', 'cell lit', cell(n), '', 'place' + (n + 1)); }
@@ -96,6 +97,9 @@ for (const [id, x, y, k] of [['point', L.videos.rows.x, L.videos.rows.y, L.video
   await show(id, true);
   await shot(`${skins}${id}.png`, 'videos', x - k.glow, y - k.glow, k.w + 2 * k.glow, k.h + 2 * k.glow, true);
 }
+{ const [x, y, w, h] = L.where.ring, g = L.where.glow;
+  await show('padring', true);
+  await shot(`${skins}padring.png`, 'pads', x - g, y - g, w + 2 * g, h + 2 * g, true); }
 for (const [param, , , y, when] of L.layer.sliders) { const id = `cap-${param}`.replace(/ /g, '').toLowerCase() + '-' + when; await show(id, false); await shot(`${skins}${id}.png`, 'layer', L.sliders.caption[0], y, L.sliders.caption[1], L.sliders.h, true); }
 for (const [param, , y, , , , , when] of L.play.steppers) { const id = 'cap-' + param.toLowerCase(); await show(id, false); await shot(`${skins}${id}.png`, 'play', when.x, y, L.sliders.caption[1], L.sliders.h, true); }
 for (const id of ['bar', 'bar-luma']) { await show(id, false); await shot(`${skins}${id}.png`, 'layer', L.sliders.bar[0], 286, L.sliders.bar[1], L.sliders.h, true); }

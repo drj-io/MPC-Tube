@@ -687,19 +687,23 @@ static void wheel(void* lib)   // the whole way from no folder to a video on a p
         freeRow(m, "clip 1"); m.block(36); m.block(37); m.run(60); tapRow(m, "clip 1");
         click(m, 1); check(pointer(m) > 0, "saved with the pointer showing"); saved = save(m);
 
-        /* The wheel on the selected pad at the top right. A01 and A02 have a video; this gives B05 one too, two banks
-         * along and eighteen pads past A02, so the empty ones in between have to be stepped over. */
+        /* The wheel on the selected pad at the top right. It steps one pad at a time, over the empty ones as well: that
+         * is how you reach a pad with nothing on it to give it a video, which is the thing it is most wanted for.
+         * A01 and A02 have a video; this gives B05 one too, two banks along. */
         freeRow(m, "clip 2"); m.block(56); m.run(60); check(cardName(m, "G#2") == "clip 2", "a third pad, in bank B");
         m.block(36); m.run(60); check(m.text(PadPlace) == "A01 C1", "the first pad is selected");
-        padClick(m, 1); check(m.text(PadPlace) == "A02 C#1" && spot(m) == 2, "a click moves to the next pad with something on it");
-        padClick(m, 1); check(m.text(PadPlace) == "B05 G#2" && m.text(CardsPage) == "Bank B" && spot(m) == 5, "the next steps over the empty ones, and the page turns to its bank");
-        padClick(m, 1); check(m.text(PadPlace) == "B05 G#2", "the last one is the end");
-        padClick(m, -2); check(m.text(PadPlace) == "A01 C1" && m.text(CardsPage) == "Bank A", "and back the other way, two pads to a turn");
+        padClick(m, 1); check(m.text(PadPlace) == "A02 C#1" && spot(m) == 2, "a click moves to the next pad");
+        padClick(m, 1); check(m.text(PadPlace) == "A03 D1" && spot(m) == 3 && card(m, "D1") < 0, "and on to an empty one, which is the point of it");
+        padClick(m, 18); check(m.text(PadPlace) == "B05 G#2" && m.text(CardsPage) == "Bank B" && spot(m) == 5, "eighteen more reach bank B, and the page turns with it");
+        padClick(m, 110); check(m.text(CardsPage) == "Bank H" && m.text(PadPlace).rfind("H16", 0) == 0, "a long turn ends on the very last pad");
+        const std::string far = m.text(PadPlace);
+        padClick(m, 1); check(m.text(PadPlace) == far, "the last one is the end");
+        padClick(m, -127); check(m.text(PadPlace) == "A01 C1" && m.text(CardsPage) == "Bank A", "and back the other way, a pad to a click");
         padClick(m, -1); check(m.text(PadPlace) == "A01 C1", "the first one is the end too");
         m.tap(Clear); m.run(60); check(m.text(PadPlace) == "A01 C1" && card(m, "C1") < 0, "with A01 cleared it is empty and still selected");
-        padClick(m, 1); check(m.text(PadPlace) == "A02 C#1", "and the wheel goes on to the next one that is not");
+        padClick(m, 1); check(m.text(PadPlace) == "A02 C#1", "and the wheel moves off it just the same");
         for (int i = 0; i < 3; ++i) m.set(PadTurn, m.get(PadTurn) + .01f);   // three clicks before the plugin gets to look
-        m.run(60); check(m.text(PadPlace) == "B05 G#2", "a fast turn counts every click, and stops at the last");
+        m.run(60); check(m.text(PadPlace) == "A05 E1", "a fast turn counts every click");
         for (int i = 0; i < 200; ++i) { m.set(PadTurn, m.get(PadTurn) + (i / 25 % 2 ? -.02f : .02f)); m.block(); }
         m.run(400); check(m.get(PadTurn) == .5f, "and this wheel never runs out of room either");
         m.tap(Undo); m.run(60);   // A01 back, so the saved project above is still what the rest of this expects
