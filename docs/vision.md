@@ -31,7 +31,6 @@ Load an MP4 on a note, hit the note, and the video is on the MPC's own screen. H
 
 ## What it isn't, for now
 
-- A video editor. Clips are cut and converted before they get to the MPC.
+- A video editor. Clips are trimmed, coloured and keyed on the pad, but they are cut and converted before they get to the MPC.
 - An HDMI or projector output. The screen is the stage. An external display is a later question.
-- A player for the video's own sound. The first version is silent, and the MPC already handles audio well. See the [roadmap](roadmap.md).
-- A YouTube app. It plays your own files.
+- A way to watch YouTube. It can download a clip you have the right to use, but it plays files, not streams.

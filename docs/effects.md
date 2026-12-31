@@ -1,8 +1,13 @@
 # Effects
 
+**This is a plan, not a feature list.** Most of what follows is not built. For what the plugin actually does
+today, see the [plugin manual](../plugin/README.md).
+
 Grouped by what they probably cost, cheapest first. The groups are estimates until each effect is measured on the MPC.
 
-**In the plugin since version 0.3.0, for each pad:** reverse, speed, mirror, flip, invert, color, After Dark, zoom and position. They run on the processor, so none of them needs the graphics chip.
+**Already in the plugin, for each pad:** speed and tuning, backwards and bounce, trim, loop count and loop length,
+mirror, flip, invert, colour, hue, After Dark, zoom and position, layers and mute groups, a chroma key and a luma key
+with its own range and soft edge. They run on the processor, so none of them needs the graphics chip.
 
 ## 1. Nearly free: change which frame is shown
 
@@ -38,7 +43,7 @@ These are the most musical effects, so they come first.
 | **Pixelate** | Big blocks, tied to a knob |
 | **Kaleidoscope** | Mirrored wedges |
 
-**After Dark, invert, color amount and chroma key don't need the graphics chip.** The stage does them on cores 0 to 2: two videos, both zoomed, recolored and keyed, take 13.6 ms a picture (**Seen, Live III**, 2026-12-23). That leaves room for 30 pictures a second. The plugin has no controls for them yet.
+**After Dark, invert, color amount and chroma key don't need the graphics chip.** The stage does them on cores 0 to 2: two videos, both zoomed, recolored and keyed, take 13.6 ms a picture (**Seen, Live III**, 2026-12-23). That leaves room for 30 pictures a second.
 
 ## What can drive an effect
 
