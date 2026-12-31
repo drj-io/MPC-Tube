@@ -967,18 +967,22 @@ static void sounding(void* lib)   // a clip's own sound comes out, and what is o
     m.run(1800); check(!covered(), "and it ends where it had got to, not where it started");
     m.allOff(); m.run(100); m.set(Semi, .5f); m.run(300); check(m.text(Semi) == "0", "in tune again");
 
-    /* Backwards and Bounce play silent on purpose: sound cannot be run backwards cheaply, and a reversed ready copy
-     * would cost as much again (docs/architecture.md). The clip itself still plays, and the sound comes back with
-     * Forward: being silent must not be the clip failing to play. */
+    /* Backwards and Bounce sound as well. A ready copy holds plain samples, so a voice running the other way is a step
+     * of its own sign through the same file and nothing is decoded backwards. What has to hold is that the sound keeps
+     * to the pictures: this clip is one second of them, so Backwards is over in a second like Forward, and Bounce goes
+     * there and back and is still going at a second and a half. */
     m.block(36); m.run(40); m.allOff(); m.run(300);
     m.set(Way, .5f); m.run(400); check(m.text(Way) == "Backwards", "set to Backwards");
-    m.loud = 0; m.block(36); m.run(400); check(covered() && m.loud == 0, "a sounding clip set Backwards plays, and is silent");
+    m.loud = 0; m.block(36); m.run(400); check(covered() && m.loud > .02f, "a clip played Backwards is heard");
+    m.run(900); m.loud = 0; m.run(400); check(m.loud == 0 && !covered(), "and is over when a forward one would be");
     m.allOff(); m.run(300);
     m.set(Way, 1.f); m.run(400); check(m.text(Way) == "Bounce", "set to Bounce");
-    m.loud = 0; m.block(36); m.run(400); check(covered() && m.loud == 0, "and Bounce plays, and is silent too");
+    m.loud = 0; m.block(36); m.run(400); check(covered() && m.loud > .02f, "a clip set to Bounce is heard");
+    m.run(900); m.loud = 0; m.run(300); check(covered() && m.loud > .02f, "and is still sounding where a forward one has ended");
+    m.run(1100); m.loud = 0; m.run(400); check(m.loud == 0 && !covered(), "and ends once it is back where it started");
     m.allOff(); m.run(300);
     m.set(Way, 0.f); m.run(400); m.loud = 0; m.block(36); m.run(400);
-    check(covered() && m.loud > .02f, "back to Forward, and its sound comes back");
+    check(covered() && m.loud > .02f, "and Forward is as it was");
     m.allOff(); m.run(300);
 
     // a project from before 0.8 has no Sound in it, and every pad comes up all the way

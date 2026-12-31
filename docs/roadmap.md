@@ -62,6 +62,7 @@ Before each test: save the open project. These tests shouldn't restart the MPC a
 - Two pads struck at the same tick in a sequence both play (0.8.2). The stage took only the newest hit out of each pass of its loop, which a chord loses; a hit landing on one already waiting now starts a pass later instead
 - The wheel moves the selected pad from any page, by touching the pad at the top right (0.8.2)
 - The sound ring no longer runs short (0.8.3). A real session on the Live III found it short 8 times in 8525 hits, where 12 ms of it was the whole budget for a stall. It now holds 120 ms, and a hit is written over the part of it still to be played instead of queueing behind it, so the depth costs no latency
+- Backwards and Bounce play their sound too (0.8.4), reversed and bouncing with the picture. Nothing is decoded backwards: the ready copy holds plain samples, so running one the other way is a step of its own sign through the same file
 - A LOADING picture, with the percentage, when you hit a pad whose copy isn't ready (0.5.3). Works on the Live III in Preview and Full (2026-12-24)
 - ~~Picking by where you hit the pad (X/Y).~~ Not possible on these machines, settled 2026-12-26. The MPC's own programs do read pad position, as Mod Matrix sources, but nothing passes it to a plugin: MPE is not offered on a plugin track, and the port that does carry it is held by the MPC app. See [architecture](architecture.md). Four zones on a pad were built on top of this and dropped, because without the corners the zone has to be picked on the screen: branch `pad-zones`. The version worth having is 0.5.0's, which chose between a pad's videos on every hit by cycle, velocity or random
 - Sets saved with the project
@@ -90,5 +91,5 @@ Before each test: save the open project. These tests shouldn't restart the MPC a
 | Can software decoding run two clips at once? If not, can the hardware decoder? | Step 4 |
 | How much memory is free with a big project open? | Step 1 |
 | Can the player use the graphics chip? | Before step 5 |
-| ~~Should a video's own sound ever play, perhaps as a sample on the same note?~~ | Yes, in 0.8.0. Not as a sample: the stage mixes it and the plugin copies it out of a ring, so the MPC's own mixer has it. Backwards and Bounce stay silent, because audio cannot be run backwards cheaply |
+| ~~Should a video's own sound ever play, perhaps as a sample on the same note?~~ | Yes, in 0.8.0. Not as a sample: the stage mixes it and the plugin copies it out of a ring, so the MPC's own mixer has it. Backwards and Bounce were silent until 0.8.4, when it turned out the copy's plain samples run either way for nothing |
 | Do the older 32-bit MPCs matter? They're much slower and would need their own build | After step 4 |

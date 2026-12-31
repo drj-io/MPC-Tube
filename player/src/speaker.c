@@ -13,6 +13,9 @@
  * It does not here: a hit is written *over* the part of the ring the plugin has not played yet, from the splice point
  * (see tube_splice), so the ring can be as deep as a stall needs without a hit waiting behind it.
  *
+ * Sound runs whichever way the pictures do. Nothing is decoded backwards to manage it: a ready copy holds plain
+ * interleaved samples, so a voice going the other way is a step of its own sign through the same file (see at_of).
+ *
  * Copies are read through handles of this thread's own (dup), so the main loop may drop a voice and close its files
  * whenever it likes. The mutex here is only ever held for a few instructions and never across a read. */
 #define _GNU_SOURCE
@@ -28,23 +31,45 @@
 #include <unistd.h>
 
 #define CHUNK 32768u              /* sound frames held in memory per voice, so reading the drive is rare. 128 KB each */
-#define CHUNK_BACK (CHUNK / 4u)   /* how much of it sits behind what was asked for: a recut goes back over sound already
-                                   * written, and should find it in memory rather than ask the drive for it again */
+#define CHUNK_SPARE (CHUNK / 4u)  /* how much of it sits the way the voice has come from: a recut goes back over sound
+                                   * already written, and should find it in memory rather than ask the drive again */
+
+enum { WAY_ON, WAY_BACK, WAY_BOUNCE };   /* which way a voice runs: the same three the pictures have */
 
 struct sounding {
     int fd;                       /* our own handle on the copy, or -1 */
     uint64_t at;                  /* where its sound starts in the file */
     uint32_t frames;              /* how much sound it has */
     uint32_t from;                /* the ring frame this voice started on */
-    double first;                 /* the sound frame it is at when the ring reaches `from`: Start's trim, plus however
-                                   * far it had already got if its settings changed while it played */
-    double begin;                 /* where Start trims to, which is where a loop goes back to */
-    double last;                  /* one past its last, for a loop and for the end */
+    double first;                 /* how far it had already run when the ring reached `from`, in sound frames: 0 for a
+                                   * hit, more for a voice whose settings changed while it played */
+    double begin;                 /* where Start trims to */
+    double span;                  /* the trim itself, in sound frames: `begin` up to the end of its last picture */
+    double round;                 /* one time round, in sound frames run: `span`, or a bounce's there and back */
     double step;                  /* clip sound frames per ring frame: speed, and 48 kHz against the MPC's rate */
     float gain;                   /* the pad's own Sound setting, 0 to 1 */
+    int way;                      /* WAY_...: the way its pictures run, which its sound follows */
     int loop;                     /* it goes round rather than stopping */
     uint32_t serial;              /* tells one use of a voice from the next */
 };
+
+/* Where in the clip a voice is after running `p` sound frames, and which way it is going, or below zero once it is
+ * over. The sound follows the pictures rather than the file: Backwards reads the trim from its end, and Bounce runs
+ * there and back over the round the pictures use -- twice the trim, less a picture at each end, because a bounce shows
+ * neither end twice (round_of in voice.c). So the turn of a bounce stops one picture short of the trim's end. That
+ * keeps the sound unbroken and its pitch exact, and the price is a thirty-third of a second of the clip that a bounce
+ * never reaches. Everything here is of the voice's own making, so nothing has to be read to work it out. */
+static double at_of(const struct sounding *s, double p, int *rev) {
+    *rev = 0;
+    if (s->round <= 0) return -1;
+    if (p >= s->round) {
+        if (!s->loop) return -1;
+        p = fmod(p, s->round);
+    }
+    if (s->way == WAY_BACK) { *rev = 1; return s->begin + s->span - p; }
+    if (s->way == WAY_BOUNCE && p > s->round / 2) { *rev = 1; return s->begin + s->round - p; }
+    return s->begin + p;
+}
 
 static struct tube_link *L;
 static pthread_t thread;
@@ -68,7 +93,7 @@ static int quiet = 1;             /* the plugin is not emptying the ring, so the
 static void telling(int i) {
     const struct sounding *s = &have[i];
     if (s->fd < 0 || !s->frames || s->step <= 0) { __atomic_store_n(&sounding[i], 0, __ATOMIC_RELAXED); return; }   /* step is 0 for a silent slot: no clock, and nothing to divide by */
-    const uint32_t began = s->from - (uint32_t)(int32_t)llround((s->first - s->begin) / s->step);
+    const uint32_t began = s->from - (uint32_t)(int32_t)llround(s->first / s->step);
     __atomic_store_n(&sounding[i], ((uint64_t)s->serial << 32) | began, __ATOMIC_RELAXED);
 }
 
@@ -100,15 +125,17 @@ static int adopt(void) {
     return 1;
 }
 
-/* One sound frame of a voice, left and right, with the two nearest frames mixed as a sampler would. */
-static void pick(int i, double at, float *l, float *r) {
+/* One sound frame of a voice, left and right, with the two nearest frames mixed as a sampler would. `rev` says it is
+ * running backwards just now, so the window is laid out behind it instead of ahead. */
+static void pick(int i, double at, int rev, float *l, float *r) {
     *l = *r = 0;
     struct sounding *s = &have[i];
     if (s->fd < 0 || !s->frames || at < 0) return;
     uint32_t k = (uint32_t)at;
     if (k + 1 >= s->frames) return;
     if (!chunk_n[i] || k < chunk_at[i] || k + 1 >= chunk_at[i] + chunk_n[i]) {   /* fetch the part of the clip we are in */
-        uint32_t want_at = k > CHUNK_BACK ? k - CHUNK_BACK : 0, n = s->frames - want_at < CHUNK ? s->frames - want_at : CHUNK;
+        const uint32_t back = rev ? CHUNK - CHUNK_SPARE : CHUNK_SPARE;   /* most of it the way it is headed, either way */
+        uint32_t want_at = k > back ? k - back : 0, n = s->frames - want_at < CHUNK ? s->frames - want_at : CHUNK;
         ssize_t got = pread(s->fd, chunk[i], (size_t)n * 4, (off_t)(s->at + (uint64_t)want_at * 4));
         if (got <= 0) { chunk_n[i] = 0; return; }
         chunk_at[i] = want_at;
@@ -128,15 +155,15 @@ static void render(uint32_t from, uint32_t to) {
         for (int i = 0; i < 2; i++) {
             struct sounding *s = &have[i];
             if (s->fd < 0 || !s->frames) continue;
-            double at = s->first + (double)(int32_t)(f - s->from) * s->step;
-            if (at >= s->last) {
-                if (!s->loop || s->last <= s->begin + 1) { forget(s); telling(i); continue; }
-                at = s->begin + fmod(at - s->begin, s->last - s->begin);
-            }
+            const double p = s->first + (double)(int32_t)(f - s->from) * s->step;
+            if (p < 0) continue;          /* this ring frame is from before the voice started */
+            int rev = 0;
+            const double at = at_of(s, p, &rev);
+            if (at < 0) { forget(s); telling(i); continue; }
             if (s->gain <= 0) continue;   /* turned down to nothing: it keeps its place but nothing is read, so a clip
                                            * turned back up carries on where it would have been */
             float a = 0, b = 0;
-            pick(i, at, &a, &b);
+            pick(i, at, rev, &a, &b);
             l += a * s->gain; r += b * s->gain;
         }
         float *o = &L->sound[(f & (TUBE_SOUND - 1u)) * 2];
@@ -218,21 +245,26 @@ static void describe(struct sounding *to, const struct voice *v, uint32_t rate, 
     memset(to, 0, sizeof *to);
     to->fd = -1;
     if (!v || !v->cue.reel || !v->cue.ready || !v->cue.ready->head.sound_frames || v->still) return;
-    if (v->cue.backwards || v->cue.bounce) return;   /* sound only goes forwards: see the notes in docs/roadmap.md */
     const struct ready_head *h = &v->cue.ready->head;
-    const double ms_per = h->frame_ms, per_ms = READY_RATE / 1000.0;
-    to->begin = v->cue.in * ms_per * per_ms;
-    to->last = v->cue.out * ms_per * per_ms;
-    if (to->last > h->sound_frames) to->last = h->sound_frames;
-    if (to->last <= to->begin) return;
-    /* Where it will be by the time the plugin reaches the ring frame we start writing at. A voice that has just started
-     * is at its trim; one whose settings changed while it played carries on instead of jumping back. */
+    const double per_ms = READY_RATE / 1000.0, pic = h->frame_ms * per_ms;   /* pic: one picture, in sound frames */
+    const long n = (long)v->cue.out - (long)v->cue.in;
+    if (n < 1 || pic <= 0) return;
+    to->begin = v->cue.in * pic;
+    to->span = n * pic;
+    if (to->begin >= h->sound_frames) return;   /* the trim starts past the end of the sound: nothing to play */
+    /* A bounce of a single picture has nowhere to go and runs like Forward, the same way the pictures do. The round is
+     * worked out from the pictures, not from how much sound there is, so a clip whose sound stops early still goes
+     * round with its pictures rather than ahead of them. Past the end of the sound, `pick` finds nothing and is quiet. */
+    to->way = v->cue.backwards ? WAY_BACK : v->cue.bounce && n > 1 ? WAY_BOUNCE : WAY_ON;
+    to->round = to->way == WAY_BOUNCE ? 2 * (to->span - pic) : to->span;
+    /* How far it will have run by the time the plugin reaches the ring frame we start writing at. A voice that has just
+     * started has run nothing; one whose settings changed while it played carries on instead of jumping back. */
     double on = (at - v->t0 + ahead_ms) * v->cue.speed;
     if (on < 0) on = 0;
-    to->first = to->begin + on * per_ms;
-    if (to->first >= to->last) {   /* past its end already: only a loop has anywhere to go */
+    to->first = on * per_ms;
+    if (to->first >= to->round) {   /* past its end already: only a loop has anywhere to go */
         if (v->style != TUBE_AFTER_LOOP) return;
-        to->first = to->begin + fmod(to->first - to->begin, to->last - to->begin);
+        to->first = fmod(to->first, to->round);
     }
     to->step = (double)READY_RATE / (double)rate * (v->cue.speed > 0 ? v->cue.speed : 1);
     to->gain = (float)(v->cue.sound > 100 ? 100 : v->cue.sound) / 100.f;
