@@ -165,7 +165,7 @@ public:
         hidden(mpc::intParam("keyamount", "Key Amount", 0, 100, 40));
         hidden(mpc::intParam("keysoft", "Key Softness", 0, 100, 20));
         hidden(mpc::choiceParam("key", "Key", { "Off", "Green", "Blue", "Black", "White", "Luma" }, 0));
-        hidden(mpc::choiceParam("behind", "Behind", { "Black", "White", "Pink", "MPC" }, 0));
+        hidden(mpc::choiceParam("behind", "Behind", { "Black", "White", "Pink", "MPC" }, 3));   // the MPC's own screen: see tube_how_plain
         many(2 * (kSliders2 - kSliders1), "step", "Step ", button);
         hidden(mpc::choiceParam("take", "Video Number", { "1", "2", "3", "4" }, 0));   // from here to "videos": retired
         hidden(mpc::choiceParam("putas", "Goes In As", { "1", "2", "3", "4" }, 0));

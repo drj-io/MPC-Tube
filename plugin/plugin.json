@@ -1,7 +1,7 @@
 {
   "name": "MPC Tube",
   "manufacturer": "Slow Ops",
-  "version": "0.8.7",
+  "version": "0.8.8",
   "sdk-version": "1.2",
   "format": "vst2",
   "kind": "instrument",

@@ -558,6 +558,7 @@ static void layers(void* lib)   // two videos at once. test.sh compares the pict
         const float loop = 1 / 3.f, freeze = 2 / 3.f, green = 1 / 5.f, luma = 1;
         for (int n : { 36, 37 }) { pad(n); m.set(Stop, 0); m.run(30); m.set(Style, freeze); m.run(400); }   // its first picture, for as long as we like
         for (int n : { 38, 39, 40, 41 }) { pad(n); m.set(Key, green); m.set(Style, loop); m.run(400); }
+        pad(38); m.set(Behind, 0); m.run(400);              // black: the checks below put it over a plain backdrop, and a pad starts on the MPC's own screen
         check(m.text(Layer) == "Auto" && m.text(Group) == "Off" && m.text(Amount) == "40%", "the LAYER page shows the pad's settings");
         pad(39); m.set(Behind, 1); m.run(400);              // the MPC's own screen
         pad(40); m.set(Behind, 2 / 3.f); m.run(400);        // pink

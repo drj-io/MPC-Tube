@@ -233,5 +233,6 @@ static inline struct tube_how tube_how_plain(void) {
     h.speed = 100;
     h.sound = 100;
     h.look.color = 100; h.look.zoom = 100; h.look.key_amount = 40; h.look.key_soft = 20; h.look.key_low = 20; h.look.key_high = 100; h.look.key_rgb = 0x00ff00;
+    h.look.behind = BEHIND_MPC;   /* since 0.8.8: what a pad starts with. behind_rgb stays black, for when it is turned back to a color */
     return h;
 }
