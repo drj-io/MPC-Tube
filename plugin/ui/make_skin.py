@@ -185,9 +185,11 @@ layer = settings('layer')
 sound = settings('sound')
 
 
-def component(parts, art, actions=()):
+def component(parts, art, actions=(), focus=None):
+    """focus: a colour to fill behind it while it has the wheel, so you can see what the wheel is pointed at."""
     back = {'version': 1, 'colour': color('plum') if art else '0', 'image': art}
-    return {'version': 2, 'actions': list(actions), 'backgroundData': {'version': 1, 'focussed': back, 'unfocussed': back},
+    lit = dict(back, colour=color(focus)) if focus else back
+    return {'version': 2, 'actions': list(actions), 'backgroundData': {'version': 1, 'focussed': lit, 'unfocussed': back},
             'ignoreMousePresses': False, 'disableCoarseDataWheel': False, 'componentsData': parts}
 
 
@@ -207,7 +209,9 @@ page_of_videos['bounds']['acceptsHWFocus'] = 'Yes'
 # empty component laid over them, which the MPC never gave the focus to: the wheel went on turning the page's own
 # setting, as if the corner had not been touched at all. The browser above it, the one that does work, has its whole
 # page inside it. It goes last in each tab, over anything it overlaps.
-picker = component(picker_parts(), '')
+# It fills behind itself while it holds the wheel. Nothing else on a page shows its focus, and without that there is no
+# telling a touch that landed from one that did not -- which is exactly what made this hard to get right.
+picker = component(picker_parts(), '', focus='mulberry')
 
 
 def pad_picker():
