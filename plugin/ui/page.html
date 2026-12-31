@@ -24,10 +24,24 @@ body{width:1280px;font:600 24px/1.2 var(--font-ui);color:var(--champagne)}
 .window b{font-size:22px;font-weight:500;color:var(--orchid)}
 .window .end,.on .window .go{display:none}.on .window .end{display:block}
 .on .window i{width:50px;height:50px;clip-path:none}
+/* the four corners of the preview's window: a bracket hugging the corner the preview plays in */
+.corner{position:relative;width:100%;height:100%}
+.corner i{position:absolute;width:34px;height:26px;border:4px solid var(--orchid)}
+.c0 i{left:9px;top:7px;border-right:0;border-bottom:0;border-radius:8px 0 0 0}
+.c1 i{right:9px;top:7px;border-left:0;border-bottom:0;border-radius:0 8px 0 0}
+.c2 i{left:9px;bottom:7px;border-right:0;border-top:0;border-radius:0 0 0 8px}
+.c3 i{right:9px;bottom:7px;border-left:0;border-top:0;border-radius:0 0 8px 0}
+.on .corner i{border-color:var(--champagne);background:color-mix(in srgb,var(--champagne) 13%,transparent)}
 .point,.round{border-radius:10px;width:100%;height:100%;box-shadow:0 0 0 3px var(--champagne);background:color-mix(in srgb,var(--champagne) 13%,transparent)}
 .round{border-radius:12px;box-shadow:0 0 0 5px var(--champagne);background:none}
 .btn{border-radius:12px;background:var(--satin);box-shadow:inset 0 0 0 2px var(--mulberry);display:flex;align-items:center;justify-content:center;gap:14px;font-size:26px;width:100%;height:100%}
 .btn.copy,.btn.paste,.btn.reset,.btn.clear{font-size:23px}
+.btn.allstop{font-size:23px;text-align:center;line-height:1.1}
+/* the dice at the top right of PLAY and LOOK: roll every setting on the page */
+.btn.random i{display:block;width:7px;height:7px;border-radius:50%;background:var(--orchid);
+  box-shadow:-13px -13px 0 var(--orchid),13px -13px 0 var(--orchid),-13px 13px 0 var(--orchid),13px 13px 0 var(--orchid)}
+.on .btn.random i{background:var(--champagne);
+  box-shadow:-13px -13px 0 var(--champagne),13px -13px 0 var(--champagne),-13px 13px 0 var(--champagne),13px 13px 0 var(--champagne)}
 .btn.forget,.btn.seta{font-size:23px}
 .btn.arrow{font-size:46px}
 .btn.arrow span{transform:rotate(90deg)}

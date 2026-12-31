@@ -3,8 +3,11 @@
 #include "mpc_plugin.h"
 #include "tube_link.h"
 #include <chrono>
+#include <cmath>
 #include <csignal>
+#include <cstdlib>
 #include <dlfcn.h>
+#include <set>
 #include <string>
 #include <sys/wait.h>
 #include <thread>
@@ -25,7 +28,7 @@ enum { Video = 1, After = 2, Note = 3, Forget = 11, Status = 12, Info = 13, Row 
        Browsing = 48, Change = 49, Up = 50, Use = 51, Prev = 52, Next = 53, Card = 54, CardNote = 70, CardName = 86, CardsPage = 102, CardsPrev = 103, CardsNext = 104, Clear = 105,
        Preview = 106, ShowFull = 107, ShowPreview = 108, ShowOff = 109, Scroll = 110, Scrolls = 111, CardMore = 112,
        TouchY = 129, Title = 130, Start = 131, Stop = 132, Speed = 133, Color = 134, Dark = 135, Zoom = 136, PosX = 137, PosY = 138, Style = 139, Reverse = 140,
-       FlipX = 141, FlipY = 142, Invert = 143, Fit = 144, Nudge = 145, Copy = 157, Paste = 158, Reset = 159, Center = 160, SetA1 = 161, Layer = 162, Group = 163, Amount = 164, Soft = 165, Key = 166, Behind = 167, Step = 168, PadPlace = 181, PadName = 182, PadMore = 183, PadInfo = 184, Turn = 185, Press = 186, Pointer = 187, ListAt = 188, Spot = 189, Undo = 190, Low = 191, High = 192, StepMore = 193, CardPlay = 197, CardFilled = 213, Try = 229, Hue = 230, Loops = 231, HueStep = 232, Way = 236, Sound = 239, SoundStep = 240, SoundAll = 242, SoundAllStep = 243, Semi = 245, SemiStep = 246, Fine = 248, FineStep = 249, PadTurn = 251 };
+       FlipX = 141, FlipY = 142, Invert = 143, Fit = 144, Nudge = 145, Copy = 157, Paste = 158, Reset = 159, Center = 160, SetA1 = 161, Layer = 162, Group = 163, Amount = 164, Soft = 165, Key = 166, Behind = 167, Step = 168, PadPlace = 181, PadName = 182, PadMore = 183, PadInfo = 184, Turn = 185, Press = 186, Pointer = 187, ListAt = 188, Spot = 189, Undo = 190, Low = 191, High = 192, StepMore = 193, CardPlay = 197, CardFilled = 213, Try = 229, Hue = 230, Loops = 231, HueStep = 232, Way = 236, Sound = 239, SoundStep = 240, SoundAll = 242, SoundAllStep = 243, Semi = 245, SemiStep = 246, Fine = 248, FineStep = 249, PadTurn = 251, AllStop = 252, Corner = 253, RandomPlay = 254, RandomLook = 255 };
 enum { Dim = 1, Folder = 2, Film = 3, UpRow = 4 };
 
 struct Mpc
@@ -204,11 +207,41 @@ static void screen(void* lib)   // what covers the screen, and what gives it bac
         two.set(After, 1.0f); two.block(40); two.run(2600); check(covered(), "Hold keeps the last picture");
         playing = true; two.run(30); two.block(40); two.run(150); check(covered(), "while playing, the same pad starts it again");
         playing = false; two.run(150); check(!covered(), "STOP brings the screen back");
+        // An All stop pad: it holds no video, and hitting it gives the screen back, as STOP does
+        none(two); two.tap(AllStop); two.run(30);
+        check(two.text(Status) == "Tap a pad here first", "All stop wants a pad first");
+        const int stopper = cell(two, "C1");   // nothing on it: the scenes are on four other pads
+        two.tap(Card + stopper); two.run(30);
+        two.tap(AllStop); two.run(60);
+        check(two.text(CardName + stopper) == "All stop" && two.get(AllStop) == 1 && two.text(Status) == "A01 stops every video", "an empty pad can be made one");
+        check(two.text(PadName) == "All stop" && two.get(CardFilled + stopper) == 0, "which every page says, and it has no play button");
+        two.block(28); two.run(300); check(covered(), "a video plays");
+        two.block(36); two.run(200);
+        check(!covered() && two.text(Status) == "Stopped every video", "and hitting that pad takes it away");
+        playing = true; two.run(30);
+        two.block(28); two.run(300); check(covered(), "the same from a sequence");
+        two.block(36); two.run(200); check(!covered(), "where a pad is the only way to stop without the page");
+        playing = false; two.run(60);
+        {
+            std::vector<uint8_t> kept = save(two);
+            Mpc back(lib); back.run(60); load(back, kept); back.run(150);
+            check(back.text(CardName + stopper) == "All stop", "the project remembers it");
+        }
+        two.tap(Card + cell(two, "E0")); two.run(30); two.tap(AllStop); two.run(60);
+        check(two.text(Status) == "Clear that pad first" && cardName(two, "E0") == "Night Drive" && two.get(AllStop) == 0, "a pad with a video keeps it");
+        cell(two, "C1"); two.tap(Card + stopper); two.run(30); two.tap(Clear); two.run(60);
+        check(two.text(CardName + stopper) == " " && two.get(AllStop) == 0 && two.text(Status) == "Pad cleared", "and Clear takes it off again");
         // Full, Preview and Off
         check(two.get(ShowFull) == 1 && two.get(ShowPreview) == 0 && two.get(ShowOff) == 0, "Video starts at Full");
         two.block(40); two.run(150); check(where() == "0 0 800 1280", "which covers the whole screen");
         two.tap(ShowPreview); two.run(150);
         check(where() == "78 32 240 384" && two.get(Video) == 1 && two.get(Preview) == 1 && two.get(ShowFull) == 0 && two.get(ShowPreview) == 1, "Preview shrinks a playing video into the corner");
+        // and the preview plays in whichever corner you tap on its window. The picture standing still has to move too
+        two.set(Corner, 0); two.run(150); check(where() == "482 32 240 384", "which moves to the top left");
+        two.set(Corner, 1.f / 3); two.run(150); check(where() == "482 864 240 384", "the top right");
+        two.set(Corner, 1); two.run(150);
+        check(where() == "78 864 240 384" && two.text(Status) == "Preview plays lower right", "and the lower right, which it says");
+        two.set(Corner, 2.f / 3); two.run(150); check(where() == "78 32 240 384", "lower left is where our own pages draw the window");
         two.run(2300); two.tap(ShowFull); two.run(150); check(where() == "0 0 800 1280", "Full makes it big again, even when it stands still");
         two.tap(ShowPreview); two.run(60); two.block(28); two.run(150); check(where() == "78 32 240 384", "and the next pad plays in the corner");
         two.tap(ShowPreview); two.run(60); check(two.get(ShowPreview) == 1 && covered(), "tapping the lit one changes nothing");
@@ -490,6 +523,34 @@ static void styles(void* lib)   // copy and paste, the play styles, and everythi
         pad(46); m.set(Start, 0); m.run(400);
         m.tap(Reset); m.run(30); check(m.get(FlipX) == 1 && m.text(Status) == "Tap again to reset it", "Reset asks first");
         m.tap(Reset); m.run(60); check(m.get(FlipX) == 0, "and resets");
+
+        // the dice on PLAY and on LOOK: everything on that page at once, and nothing on the other
+        none(m); m.tap(RandomPlay); m.run(60); check(m.text(Status) == "Hit a pad first", "the dice wants a pad");
+        m.tap(Card + 4); m.run(30); m.tap(RandomLook); m.run(60); check(m.text(Status) == "Nothing on that pad yet", "and something on it");
+        pad(46); m.run(400);
+        const auto num = [&](int p) { return std::atoi(m.text(p).c_str()); };   // "250%" and "-90 degrees" both start with the number
+        const auto look = [&] { return m.text(Zoom) + m.text(Hue) + m.text(Color) + m.text(Dark) + std::to_string(m.get(FlipX) + 2 * m.get(FlipY) + 4 * m.get(Invert) + 8 * m.get(Fit)); };
+        const auto play = [&] { return m.text(Speed) + m.text(Loops) + m.text(Start) + m.text(Stop) + m.text(Way) + std::to_string(m.get(Style)); };
+        const std::string wasLook = look(), wasPlay = play();
+        std::set<std::string> plays, looks; bool room = true;
+        for (int i = 0; i < 12; ++i)
+        {
+            m.tap(RandomPlay); m.run(60); plays.insert(play());
+            room &= num(Speed) >= 50 && num(Speed) <= 200 && look() == wasLook;
+        }
+        check(plays.size() > 3, "the dice on PLAY rolls something different nearly every time");
+        check(room, "within half speed and double, and LOOK is left alone");
+        check(m.text(Status) == "Random settings. Undo on PADS", "and it says where to undo it");
+        const std::string rolled = play();
+        for (int i = 0; i < 12; ++i)
+        {
+            m.tap(RandomLook); m.run(60); looks.insert(look());
+            room &= num(Zoom) >= 100 && num(Zoom) <= 250 && num(Color) <= 200 && num(Dark) <= 100 && std::abs(num(Hue)) <= 180;
+        }
+        check(looks.size() > 3, "and the dice on LOOK");
+        check(room && play() == rolled, "within its own ranges, leaving PLAY alone");
+        for (int i = 0; i < 24; ++i) { m.tap(Undo); m.run(30); }
+        check(play() == wasPlay && look() == wasLook, "and Undo takes every roll back");
         m.run(1500);
 
         // moving start or stop while videos play: that picture shows, and then they come back
@@ -856,6 +917,9 @@ static void get(void* lib)   // Download from YouTube, with a pretend yt-dlp (te
         const std::string at = m.text(Address);
         check(listAt(m) == 3 && at.size() <= 31 && where() == corner, "with a code in the preview's place, and the address on the page");
         check(row(m, "clip 1") >= 0 && pointer(m) == 0, "the list stays");
+        // the code belongs to that view of the page: leave it and the code leaves the screen, so what was behind it is back
+        m.tap(Change); m.run(250); check(listAt(m) != 3 && !covered(), "browsing takes the code off the screen");
+        m.tap(Change); m.run(350); check(listAt(m) == 3 && where() == corner, "and coming back to the page puts it there again");
         check(!phone(at + "x/get", "youtu.be/good_______") && !phone(at + "/get", "nothing") && phone(at + "/get", "https://youtu.be/slow_______?si=x"), "a phone sends a link");
         check(wait(m, 3000, [&] { return m.text(Status).rfind("Downloading ", 0) == 0; }), "the page says how far it is"); std::string first = m.text(Status);
         check(phone(at + "/get", "youtu.be/fail_______") && phone(at + "/get", "youtu.be/good_______") && wait(m, 3000, [&] { return m.text(Status).find(". 2 more") != std::string::npos; }), "and how many wait"); check(m.text(Status) != first, "it counts");
@@ -994,7 +1058,7 @@ static void sounding(void* lib)   // a clip's own sound comes out, and what is o
     m.set(Sound, .4f); m.run(200); check(m.text(Sound) == "40%", "turned down to 40");
     std::vector<uint8_t> saved = save(m);
     const size_t at = std::string(saved.begin(), saved.end()).rfind("TUBE");
-    check(at != std::string::npos && saved[at + 4] == 4, "the project says version 4");
+    check(at != std::string::npos && saved[at + 4] == 5, "the project says version 5");
     saved[at + 4] = 2;   // what 0.7 wrote: those bytes of `how` were padding then, always 0
     { Mpc back(lib); load(back, saved); back.run(300); check(back.text(Sound) == "100%", "an older project comes up with its sound all the way up"); }
 

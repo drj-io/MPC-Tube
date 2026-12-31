@@ -81,12 +81,18 @@ def window():   # the preview's window is a button. The video covers it while it
     return button('preview', 'Preview Pad', L['preview'])
 
 
+def corners():   # and a button in each of its corners: which corner of the MPC's screen the preview plays in
+    k = L['corners']
+    x, y, w, h = L['preview']
+    return [button('corner%d' % i, k['param'], (x + i % 2 * (w - k['w']), y + i // 2 * (h - k['h']), k['w'], k['h']), i, 4) for i in range(4)]
+
+
 def only(b):   # when a button or some words are there at all
     return 'IndexedEnabling/%d/4/%s' % (b['list'], P('List Shows')) if 'list' in b else None
 
 
 def buttons(page):
-    return [window()] + [picture(page + '_' + w['id'], w['box'], only(w)) for w in L[page].get('words', [])] + \
+    return [window()] + corners() + [picture(page + '_' + w['id'], w['box'], only(w)) for w in L[page].get('words', [])] + \
            [button(page + '_' + b['id'], b['param'], b['box'], b.get('at', 1), b.get('of', 1), only(b)) for b in L[page]['buttons']]
 
 
@@ -229,7 +235,8 @@ kinds = [{'key': P('Row Kind %d' % (i + 1)), 'value': ['Empty', 'Dim', 'Folder',
 page = {'version': 1, 'componentDefinitions': {'version': 2, 'importFiles': [], 'localComponentDefinitions': [{'key': 'browser', 'value': browser}, {'key': 'padpicker', 'value': picker}]},
         'replacementStrings': onoff + [{'key': P('Scene Ends'), 'value': ['MPC screen', 'Loop', 'Hold']}, {'key': P('Play Style'), 'value': ['One shot', 'Loop', 'Freeze', 'While held']}, {'key': P('Direction'), 'value': ['Forward', 'Backwards', 'Bounce']},
                                          {'key': pointer, 'value': ['None'] + [str(n) for n in range(1, 9)] + ['Upper', 'Lower']}, {'key': P('Pad Place'), 'value': ['None'] + [str(n) for n in range(1, 17)]}, {'key': P('List Shows'), 'value': ['Videos', 'Drives', 'Folder', 'Get']},
-                                         {'key': P('Key'), 'value': ['Off', 'Green', 'Blue', 'Black', 'White', 'Luma']}, {'key': P('Behind'), 'value': ['Black', 'White', 'Pink', 'MPC']}] + kinds,
+                                         {'key': P('Key'), 'value': ['Off', 'Green', 'Blue', 'Black', 'White', 'Luma']}, {'key': P('Behind'), 'value': ['Black', 'White', 'Pink', 'MPC']},
+                                         {'key': P('Preview Corner'), 'value': ['Top left', 'Top right', 'Lower left', 'Lower right']}] + kinds,
         'info': {'version': 1, 'type': 'CompleteDescription'}, 'tabs': [tab('PADS', 0, pads + [pad_picker()], 'pads.png'), tab('VIDEOS', 1, [page_of_videos, pad_picker()], 'videos.png'),
                                                                          tab('PLAY', 2, play + [pad_picker()], 'play.png'), tab('LOOK', 3, look + [pad_picker()], 'look.png'),
                                                                          tab('LAYER', 4, layer + [pad_picker()], 'layer.png'), tab('SOUND', 5, sound + [pad_picker()], 'sound.png')]}

@@ -8,7 +8,7 @@
 #include <string.h>
 
 #define TUBE_MAGIC 0x45425554u /* "TUBE" */
-#define TUBE_VERSION 15u
+#define TUBE_VERSION 16u
 #define TUBE_NOTES 128
 #define TUBE_RING 64u          /* a power of two */
 #define TUBE_SOUND 32768u      /* sound frames the ring holds, a power of two. Two thirds of a second */
@@ -19,8 +19,13 @@
 #define TUBE_DEMO "demo:"      /* a path that starts with this is a file in the plugin's own Content folder */
 
 /* Where the small preview sits on the MPC's 1280 x 800 screen: x, y, width, height. Bottom left, just above the row of
- * function keys. make_skin.py checks that the frame drawn on our pages is in the same place. */
+ * function keys. make_skin.py checks that the frame drawn on our pages is in the same place, and puts the four corner
+ * buttons on that frame. */
 #define TUBE_PREVIEW 32, 482, 384, 240
+/* Which corner it plays in, so it keeps out of the way of whatever the MPC itself is showing. Lower left is the one our
+ * own pages draw the frame in; the other three are its mirror image, the same distance from the edges they touch.
+ * A spot with 1 in it is on the right, one with 2 in it is in the lower half: see corner() in stage.c. */
+enum { TUBE_SPOT_TOP_LEFT = 0, TUBE_SPOT_TOP_RIGHT = 1, TUBE_SPOT_LOW_LEFT = 2, TUBE_SPOT_LOW_RIGHT = 3 };
 
 enum { TUBE_HIT = 1,           /* play this note's video from the top */
        TUBE_HIT_OR_STOP = 2,   /* the same, unless it's up already and freezes at its end: then give the screen back.
@@ -47,6 +52,9 @@ enum { TUBE_AFTER_MPC = 0, TUBE_AFTER_LOOP = 1, TUBE_AFTER_HOLD = 2 };
 enum { TUBE_STARTING = 0, TUBE_LOADING = 1, TUBE_READY = 2 };
 /* What a pad does. PAGE: whatever the setting "Scene Ends" says, as every pad did before 0.3 */
 enum { TUBE_STYLE_PAGE = 0, TUBE_STYLE_ONCE = 1, TUBE_STYLE_LOOP = 2, TUBE_STYLE_FREEZE = 3, TUBE_STYLE_HELD = 4 };
+/* What a pad does when it is hit. A pad whose job is STOP holds no video: it gives the MPC's screen back, as STOP does.
+ * Only the plugin reads this -- it never sends the stage a hit for such a pad, only TUBE_CLEAR. */
+enum { TUBE_JOB_VIDEO = 0, TUBE_JOB_STOP = 1 };
 
 /* why the stage stopped (its exit code) */
 enum { TUBE_EXIT_OK = 0, TUBE_EXIT_BUSY = 10, TUBE_EXIT_NO_SCREEN = 11, TUBE_EXIT_SCREEN = 12, TUBE_EXIT_MEMORY = 14, TUBE_EXIT_LINK = 15 };
@@ -70,6 +78,9 @@ struct tube_how {
     uint8_t bounce;            /* since 0.6.7: 1 plays there and back. Speed is above 0 then */
     int16_t tune;              /* since 0.8.1: how far it is tuned, in cents, -2400 to 2400. This is what plays; `speed`
                                 * is the same setting as a rounded percent, kept in step. 0 is as filmed */
+    uint8_t job;               /* since 0.8.9: TUBE_JOB_... A pad that stops the video has no path. This byte was
+                                * padding before, and padding has always been written as 0, so older projects read as
+                                * TUBE_JOB_VIDEO. loadExtraState makes sure of it anyway */
 };
 struct tube_pad { struct tube_how how; char path[TUBE_PATH]; }; /* no path: nothing on this pad */
 struct tube_shared_pad { uint32_t seq; struct tube_pad pad; };
@@ -114,6 +125,7 @@ struct tube_link {
     uint32_t head;             /* plugin: events written */
     uint32_t tail;             /* stage: events read */
     uint32_t video, after;     /* plugin: settings */
+    uint32_t spot;             /* plugin: which corner the preview plays in, TUBE_SPOT_... */
     uint32_t state;            /* stage: TUBE_STARTING... */
     uint32_t shown;            /* stage: hits that reached the screen */
     uint32_t last_us;          /* stage: how long the last one took */

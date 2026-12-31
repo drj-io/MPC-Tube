@@ -45,6 +45,8 @@ await p.evaluate((L, pages) => {
     }
   }
   put('pads', '', L.preview, '<div class="window"><i></i><b class="go">Tap to preview</b><b class="end">Tap to stop</b></div>', 'preview');
+  const q = L.corners;
+  for (let i = 0; i < 4; i++) put('pads', '', [px + (i % 2) * (pw - q.w), py + Math.floor(i / 2) * (ph - q.h), q.w, q.h], `<div class="corner c${i}"><i></i></div>`, 'corner' + i);
   const s = L.sliders;
   for (const page of ['play', 'look', 'layer', 'sound']) for (const [param, text, , y, when] of L[page].sliders) {
     if (when) { put(page, 'cap', [s.caption[0], y, s.caption[1], s.h], text, `cap-${param}`.replace(/ /g, '').toLowerCase() + '-' + when); continue; }   // comes and goes: a picture of its own
@@ -86,6 +88,11 @@ for (const [id, page, k] of [['card', 'pads', L.pads.cards], ['row', 'videos', L
   await show(id, on);
   await shot(`${skins}${id}_${on ? 'on' : 'off'}.png`, page, k.x - k.glow, k.y - k.glow, k.w + 2 * k.glow, k.h + 2 * k.glow, true);
 }
+{ const q = L.corners, [px, py, pw, ph] = L.preview;
+  for (let i = 0; i < 4; i++) for (const on of [false, true]) {
+    await show('corner' + i, on);
+    await shot(`${skins}corner${i}_${on ? 'on' : 'off'}.png`, 'pads', px + (i % 2) * (pw - q.w), py + Math.floor(i / 2) * (ph - q.h), q.w, q.h, true);
+  } }
 for (const on of [false, true]) {
   const k = L.pads.cards;
   await show('preview', on);

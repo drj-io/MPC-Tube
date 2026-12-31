@@ -99,7 +99,7 @@ static struct surface buf[4];                /* 0 and 1 are solid, 2 and 3 can b
 static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t cv = PTHREAD_COND_INITIALIZER;
 static int job = NONE, job_done, job_failed; /* guarded by mu */
-static struct place spot;                    /* so is this: where the picture goes */
+static struct place going;                   /* so is this: where the picture goes */
 static double job_ms;
 static void *switcher(void *arg) {
     (void)arg;
@@ -107,7 +107,7 @@ static void *switcher(void *arg) {
     for (;;) {
         while (job == NONE || job_done) pthread_cond_wait(&cv, &mu);
         int j = job;
-        struct place to = spot;
+        struct place to = going;
         pthread_mutex_unlock(&mu);
         double t = now();
         int bad = j == HIDE ? display_hide(&d) : display_show_at(&d, &buf[j], to);
@@ -117,14 +117,19 @@ static void *switcher(void *arg) {
     }
     return 0;
 }
-/* The preview's place, in the direction the MPC draws its screen: a quarter turn clockwise on the XL, three on the Live III */
-static struct place corner(int turn) {
-    const int p[4] = {TUBE_PREVIEW}, x = p[0], y = p[1], w = p[2], h = p[3];
-    return turn == 3 ? (struct place){y, (int)d.h - x - w, h, w} : (struct place){(int)d.w - y - h, x, h, w};
+/* The preview's place, in the direction the MPC draws its screen: a quarter turn clockwise on the XL, three on the
+ * Live III. `spot` is the corner it plays in: TUBE_PREVIEW says where the lower left one is, and the other three are
+ * its mirror image, the same distance from the edges they touch. W and H are the screen the way we talk about it on
+ * the page, 1280 across; the screen itself is that turned on its side. */
+static struct place corner(int turn, int spot) {
+    const int p[4] = {TUBE_PREVIEW}, w = p[2], h = p[3], W = (int)d.h, H = (int)d.w;
+    const int x = spot & 1 ? W - p[0] - w : p[0], y = spot & 2 ? p[1] : H - p[1] - h;
+    return turn == 3 ? (struct place){y, W - x - w, h, w} : (struct place){H - y - h, x, h, w};
 }
+static int elsewhere(struct place a, struct place b) { return a.x != b.x || a.y != b.y || a.w != b.w || a.h != b.h; }
 static void ask(int j, struct place to) {
     pthread_mutex_lock(&mu);
-    job = j; job_done = 0; spot = to;
+    job = j; job_done = 0; going = to;
     pthread_cond_signal(&cv);
     pthread_mutex_unlock(&mu);
 }
@@ -300,8 +305,9 @@ int main(int argc, char **argv) {
     tube_set(&l->state, TUBE_READY);
 
     up[0].k = up[1].k = NONE;
-    const struct place whole = {0, 0, (int)d.w, (int)d.h}, small = corner(setup.turn);
-    int placed = TUBE_VIDEO_FULL;             /* how the picture on screen, or on its way there, is placed */
+    const struct place whole = {0, 0, (int)d.w, (int)d.h};
+    int spot = (int)tube_get(&l->spot);       /* the corner the preview plays in. The plugin can move it while we run */
+    struct place small = corner(setup.turn, spot), at_now = whole;   /* at_now: where the picture on screen, or on its way there, is */
     int front = NONE, coming = NONE;          /* the buffer on screen, and the job under way (a buffer, HIDE or NONE) */
     int waiting = NONE, hits = 0, overtaken = 0, given = 0, rc = TUBE_EXIT_OK, notready = 0, beat = 0, cards = 0, tries = 0;
     struct side *fresh = 0;                   /* the last hit, until it's on screen */
@@ -317,6 +323,11 @@ int main(int argc, char **argv) {
     double peek_until = 0;
     while (!stop) {
         if (++beat % 20 == 0 && plugin_gone()) break;
+        if ((int)tube_get(&l->spot) != spot) {   /* the preview was sent to another corner */
+            spot = (int)tube_get(&l->spot);
+            small = corner(setup.turn, spot);
+            scan = 0;                            /* so the phone's code is drawn again, in the new corner */
+        }
         /* 1. did a switch finish? */
         if (coming != NONE) {
             double ms; int failed;
@@ -327,7 +338,7 @@ int main(int argc, char **argv) {
                 front = j == HIDE ? NONE : j;
                 if (dry && front == NONE) unlink("covered");
                 else if (dry) { /* tests read which part of the screen is covered */
-                    struct place at = placed == TUBE_VIDEO_PREVIEW ? small : whole;
+                    struct place at = at_now;
                     FILE *f = fopen("covered.new", "w");
                     if (f) { fprintf(f, "%d %d %d %d", at.x, at.y, at.w, at.h); fclose(f); rename("covered.new", "covered"); }
                 }
@@ -487,13 +498,16 @@ int main(int argc, char **argv) {
         if (fresh && !(n && fresh == in[0]) && !(n == 2 && fresh == in[1])) fresh = 0; /* it's over already, or hidden */
         if (!n) {
             lacking = 0; drawn[0] = drawn[1] = 0;
-            unsigned want = fetch_code();
+            /* The phone's code is part of the Download from YouTube view. Tap Change folder and that view is gone from
+             * the page, so the code comes off the screen too and whatever was behind it is back. Cancel brings it
+             * back. The download goes on either way. */
+            unsigned want = library_browsing() ? 0u : fetch_code();
             if (coming == NONE && want && want != scan) {
                 int b = front == 0;
                 fetch_paint(&buf[b], (int)d.w, (int)d.h, setup.turn);
                 if (dry) save(b, -1, -1);
                 scan = want;
-                ask(coming = b, small); placed = TUBE_VIDEO_PREVIEW;
+                ask(coming = b, small); at_now = small;
             } else if (coming == NONE && !want && front != NONE) { ask(coming = HIDE, whole); scan = 0; }
         } else {
             scan = 0; /* a video takes its place. It comes back afterwards */
@@ -537,9 +551,10 @@ int main(int argc, char **argv) {
                     paint(b, NONE, in, pic, n, clear);
                     if (dry && still) save(b, -1, in[0]->v.note);
                     given++;
-                    ask(coming = b, to); placed = video;
+                    ask(coming = b, to); at_now = to;
                 } else {
-                    if (coming == NONE && front != NONE && placed != video) { ask(coming = front, to); placed = video; } /* Full or Preview was tapped while a picture stands still */
+                    /* Full or Preview was tapped, or the preview moved to another corner, while a picture stands still */
+                    if (coming == NONE && front != NONE && elsewhere(at_now, to)) { ask(coming = front, to); at_now = to; }
                     go = 0;
                 }
                 if (go) {

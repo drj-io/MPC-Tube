@@ -177,7 +177,7 @@ A video's own sound comes out of the plugin's track, so the MPC's mixer gives us
 | Stage crashes | Give the screen back, restart it, keep the music going |
 | A download fails, or YouTube changed | Say why, leave no half file, and offer to update yt-dlp |
 | Clip is missing | The pad says "File not found", and other pads still work |
-| You need the MPC's screen mid-show | STOP hides the video, also when no sequence is playing |
+| You need the MPC's screen mid-show | STOP hides the video, also when no sequence is playing. So does a pad set to **All stop**, which is the way to do it without reaching for the transport, and the way a sequence can do it |
 | The MPC restarts | The plugin loads with the project and starts the stage itself (**Bet**) |
 
 ## Limits we accept

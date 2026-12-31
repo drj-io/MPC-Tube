@@ -2837,6 +2837,122 @@
         "version": 2,
         "componentData": {
          "version": 1,
+         "name": "corner0",
+         "type": "Button",
+         "data": {
+          "version": 2,
+          "onImage": "corner0_on.png",
+          "offImage": "corner0_off.png",
+          "buttonId": 0,
+          "numButtonsInGroup": 4,
+          "handleName": "Parameter 253",
+          "gestureBehaviour": "Instant"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": []
+        },
+        "bounds": {
+         "version": 1,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "32 372 64 48"
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "corner1",
+         "type": "Button",
+         "data": {
+          "version": 2,
+          "onImage": "corner1_on.png",
+          "offImage": "corner1_off.png",
+          "buttonId": 1,
+          "numButtonsInGroup": 4,
+          "handleName": "Parameter 253",
+          "gestureBehaviour": "Instant"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": []
+        },
+        "bounds": {
+         "version": 1,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "352 372 64 48"
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "corner2",
+         "type": "Button",
+         "data": {
+          "version": 2,
+          "onImage": "corner2_on.png",
+          "offImage": "corner2_off.png",
+          "buttonId": 2,
+          "numButtonsInGroup": 4,
+          "handleName": "Parameter 253",
+          "gestureBehaviour": "Instant"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": []
+        },
+        "bounds": {
+         "version": 1,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "32 564 64 48"
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
+         "name": "corner3",
+         "type": "Button",
+         "data": {
+          "version": 2,
+          "onImage": "corner3_on.png",
+          "offImage": "corner3_off.png",
+          "buttonId": 3,
+          "numButtonsInGroup": 4,
+          "handleName": "Parameter 253",
+          "gestureBehaviour": "Instant"
+         }
+        },
+        "handle remapping": {
+         "version": 1,
+         "map": []
+        },
+        "bounds": {
+         "version": 1,
+         "acceptsHWFocus": "No",
+         "showWhenDataModelInvalid": "Hide",
+         "whenVisible": "Always",
+         "boundsType": "Absolute",
+         "bounds": "352 564 64 48"
+        }
+       },
+       {
+        "version": 2,
+        "componentData": {
+         "version": 1,
          "name": "videos_pick",
          "type": "Image",
          "data": {
@@ -3955,6 +4071,15 @@
      "White",
      "Pink",
      "MPC"
+    ]
+   },
+   {
+    "key": "Parameter 253",
+    "value": [
+     "Top left",
+     "Top right",
+     "Lower left",
+     "Lower right"
     ]
    },
    {
@@ -6963,6 +7088,122 @@
        "version": 2,
        "componentData": {
         "version": 1,
+        "name": "corner0",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "corner0_on.png",
+         "offImage": "corner0_off.png",
+         "buttonId": 0,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 253",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "32 372 64 48"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "corner1",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "corner1_on.png",
+         "offImage": "corner1_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 253",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "352 372 64 48"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "corner2",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "corner2_on.png",
+         "offImage": "corner2_off.png",
+         "buttonId": 2,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 253",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "32 564 64 48"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "corner3",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "corner3_on.png",
+         "offImage": "corner3_off.png",
+         "buttonId": 3,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 253",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "352 564 64 48"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
         "name": "pads_show0",
         "type": "Button",
         "data": {
@@ -7072,7 +7313,7 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "148 202 90 72"
+        "bounds": "148 202 74 72"
        }
       },
       {
@@ -7101,7 +7342,7 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "248 202 90 72"
+        "bounds": "227 202 74 72"
        }
       },
       {
@@ -7130,7 +7371,7 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "348 202 90 72"
+        "bounds": "306 202 74 72"
        }
       },
       {
@@ -7159,7 +7400,36 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "448 202 90 72"
+        "bounds": "385 202 74 72"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "pads_allstop",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "pads_allstop_on.png",
+         "offImage": "pads_allstop_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 252",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "464 202 74 72"
        }
       },
       {
@@ -8136,6 +8406,122 @@
        "version": 2,
        "componentData": {
         "version": 1,
+        "name": "corner0",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "corner0_on.png",
+         "offImage": "corner0_off.png",
+         "buttonId": 0,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 253",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "32 372 64 48"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "corner1",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "corner1_on.png",
+         "offImage": "corner1_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 253",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "352 372 64 48"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "corner2",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "corner2_on.png",
+         "offImage": "corner2_off.png",
+         "buttonId": 2,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 253",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "32 564 64 48"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "corner3",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "corner3_on.png",
+         "offImage": "corner3_off.png",
+         "buttonId": 3,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 253",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "352 564 64 48"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
         "name": "play_style0",
         "type": "Button",
         "data": {
@@ -8158,7 +8544,7 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "560 118 164 72"
+        "bounds": "560 118 148 72"
        }
       },
       {
@@ -8187,7 +8573,7 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "734 118 165 72"
+        "bounds": "718 118 148 72"
        }
       },
       {
@@ -8216,7 +8602,7 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "909 118 165 72"
+        "bounds": "876 118 148 72"
        }
       },
       {
@@ -8245,7 +8631,36 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "1084 118 164 72"
+        "bounds": "1034 118 148 72"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "play_random",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "play_random_on.png",
+         "offImage": "play_random_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 254",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "1192 118 56 72"
        }
       },
       {
@@ -9069,6 +9484,122 @@
        "version": 2,
        "componentData": {
         "version": 1,
+        "name": "corner0",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "corner0_on.png",
+         "offImage": "corner0_off.png",
+         "buttonId": 0,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 253",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "32 372 64 48"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "corner1",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "corner1_on.png",
+         "offImage": "corner1_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 253",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "352 372 64 48"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "corner2",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "corner2_on.png",
+         "offImage": "corner2_off.png",
+         "buttonId": 2,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 253",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "32 564 64 48"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "corner3",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "corner3_on.png",
+         "offImage": "corner3_off.png",
+         "buttonId": 3,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 253",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "352 564 64 48"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
         "name": "look_fit",
         "type": "Button",
         "data": {
@@ -9091,7 +9622,7 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "448 118 192 72"
+        "bounds": "448 118 176 72"
        }
       },
       {
@@ -9120,7 +9651,7 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "650 118 193 72"
+        "bounds": "634 118 176 72"
        }
       },
       {
@@ -9149,7 +9680,7 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "853 118 193 72"
+        "bounds": "820 118 176 72"
        }
       },
       {
@@ -9178,7 +9709,36 @@
         "showWhenDataModelInvalid": "Hide",
         "whenVisible": "Always",
         "boundsType": "Absolute",
-        "bounds": "1056 118 192 72"
+        "bounds": "1006 118 176 72"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "look_random",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "look_random_on.png",
+         "offImage": "look_random_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 1,
+         "handleName": "Parameter 255",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "1192 118 56 72"
        }
       },
       {
@@ -10634,6 +11194,122 @@
        "version": 2,
        "componentData": {
         "version": 1,
+        "name": "corner0",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "corner0_on.png",
+         "offImage": "corner0_off.png",
+         "buttonId": 0,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 253",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "32 372 64 48"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "corner1",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "corner1_on.png",
+         "offImage": "corner1_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 253",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "352 372 64 48"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "corner2",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "corner2_on.png",
+         "offImage": "corner2_off.png",
+         "buttonId": 2,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 253",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "32 564 64 48"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "corner3",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "corner3_on.png",
+         "offImage": "corner3_off.png",
+         "buttonId": 3,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 253",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "352 564 64 48"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
         "name": "layer_key0",
         "type": "Button",
         "data": {
@@ -11648,6 +12324,122 @@
         "whenVisible": "Always",
         "boundsType": "Absolute",
         "bounds": "32 372 384 240"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "corner0",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "corner0_on.png",
+         "offImage": "corner0_off.png",
+         "buttonId": 0,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 253",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "32 372 64 48"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "corner1",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "corner1_on.png",
+         "offImage": "corner1_off.png",
+         "buttonId": 1,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 253",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "352 372 64 48"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "corner2",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "corner2_on.png",
+         "offImage": "corner2_off.png",
+         "buttonId": 2,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 253",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "32 564 64 48"
+       }
+      },
+      {
+       "version": 2,
+       "componentData": {
+        "version": 1,
+        "name": "corner3",
+        "type": "Button",
+        "data": {
+         "version": 2,
+         "onImage": "corner3_on.png",
+         "offImage": "corner3_off.png",
+         "buttonId": 3,
+         "numButtonsInGroup": 4,
+         "handleName": "Parameter 253",
+         "gestureBehaviour": "Instant"
+        }
+       },
+       "handle remapping": {
+        "version": 1,
+        "map": []
+       },
+       "bounds": {
+        "version": 1,
+        "acceptsHWFocus": "No",
+        "showWhenDataModelInvalid": "Hide",
+        "whenVisible": "Always",
+        "boundsType": "Absolute",
+        "bounds": "352 564 64 48"
        }
       },
       {

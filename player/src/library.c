@@ -411,7 +411,14 @@ void library_done(struct cue *c) {
 enum { UP = 2 };
 struct entry { int folder; double secs; char *name, *path; }; /* folder: 0, 1 or UP. secs: 0 not looked at yet, -1 can't be played */
 static struct entry *list;
-static int count, room_for, first, start = -1, browsing; /* start: where the wheel starts, -1 for the buttons above the list */
+static int count, room_for, first, start = -1; /* start: where the wheel starts, -1 for the buttons above the list */
+/* Only the browser thread below changes this, and the stage's own thread reads it through library_browsing, so it is
+ * written and read as one. 1 while the list shows the drives or a folder's contents. */
+static int browsing;
+static void browse(int yes) { __atomic_store_n(&browsing, yes, __ATOMIC_RELAXED); }
+/* 1 while the Download from YouTube view is not what the page is showing. The phone's code comes off the screen then:
+ * it belongs to that view, and whatever was behind it is back. The download itself carries on. */
+int library_browsing(void) { return __atomic_load_n(&browsing, __ATOMIC_RELAXED) != 0; }
 static uint32_t opened, jumped;
 static char here[TUBE_PATH], folder[TUBE_PATH], pick[TUBE_PATH]; /* here: "" is the list of drives */
 static int64_t folder_time;       /* when the folder in use last changed */
@@ -602,7 +609,7 @@ static void act(const struct tube_event *e) {
     int i = first + (int)e->n;
     switch (e->kind) {
         case TUBE_BROWSE:
-            browsing = !browsing; first = 0; opened++; pick[0] = 0; failed = 0;
+            browse(!browsing); first = 0; opened++; pick[0] = 0; failed = 0;
             if (browsing) { snprintf(here, sizeof here, "%s", folder); go(); if (failed) { here[0] = 0; go(); } }
             else { open_folder(); start = count ? 0 : -1; }
             break;
@@ -610,7 +617,7 @@ static void act(const struct tube_event *e) {
         case TUBE_USE:
             if (!browsing || !here[0]) break;
             snprintf(folder, sizeof folder, "%s", here);
-            browsing = 0; first = 0; opened++;
+            browse(0); first = 0; opened++;
             open_folder(); start = count ? 0 : -1;
             break;
         case TUBE_ROW:
@@ -657,7 +664,7 @@ static void *browser(void *x) {
                 loaded = s; f[TUBE_PATH - 1] = 0;
                 if (strcmp(f, folder)) { /* the plugin also echoes the folder we just told it about */
                     memcpy(folder, f, sizeof folder);
-                    browsing = first = 0; opened++; pick[0] = 0;
+                    browse(0); first = 0; opened++; pick[0] = 0;
                     open_folder(); start = count ? 0 : -1;
                     changed = 1;
                 }
